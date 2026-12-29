@@ -1,0 +1,908 @@
+"""Auswertungen: Weboberfläche hinter Home Assistant Ingress."""
+import asyncio
+import json
+import io
+import base64
+import logging
+import os
+import pathlib
+import re
+import time
+from datetime import date, datetime, timedelta
+
+from aiohttp import web
+
+import abrechnung
+import analyse
+import entitaeten
+import geraete
+import assistent
+import baukasten
+import entwurf as en
+import entwurf_excel
+import entwurf_pdf
+import excel
+import grunddaten
+import ha
+import klima as klima_
+import kosten as kosten_
+import pdf
+import texte
+import sprache
+import vorlagen
+import zaehler as zm
+from daten import AKKU, HEIZ, PV, THEMEN, AB, ABSCHLAG, ENDE, MON, PREISE, TEXTE, Speicher, sichere_einstellungen, zahl
+from daten import datum as als_datum
+from sprache import JETZT, T, zahl_lesen
+
+log = logging.getLogger("auswertungen")
+ORDNER = pathlib.Path(os.environ.get("BERICHTE", "/media/auswertungen"))
+# Die Versionsnummer steht nur in config.yaml, im Image liegt eine Kopie neben server.py
+VERSION = next((m[1] for f in (pathlib.Path(__file__).parent / "config.yaml", pathlib.Path(__file__).parent.parent / "config.yaml") if f.is_file() and (m := re.search(r'^version: "?([\w.-]+)', f.read_text("utf-8"), re.M))), "")
+STATISCH = pathlib.Path(__file__).parent / "static"
+ERLAUBT = os.environ.get("ERLAUBT", "172.30.32.2,127.0.0.1").split(",")
+TYP = {"pdf": "application/pdf", "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}
+BER = ["strom", "gas", "wasser", "pkw"]
+sp = Speicher()
+sp.zaehler = zm.Zaehler(sp)
+sp.grund = gd = grunddaten.Grunddaten()
+sp.kosten = ks = kosten_.Kosten()
+sp.klima = kl = klima_.Klima(sp)
+en_l = en.Entwuerfe(sp)
+en_l.kosten, en_l.klima = ks, kl
+vl = vorlagen.Vorlagen(en_l)
+BILD = asyncio.Lock()
+R = web.RouteTableDef()
+
+
+class Eingabe(Exception):
+    pass
+
+
+@web.middleware
+async def rahmen(req, handler):
+    if req.remote not in ERLAUBT and "*" not in ERLAUBT:
+        return web.Response(status=403, text="Nur über Home Assistant erreichbar.")
+    JETZT.set(app_sprache())
+    try:
+        r = await handler(req)
+    except web.HTTPException:
+        raise
+    except (Eingabe, zm.Falsch, ha.HaFehler) as e:
+        return web.json_response({"error": str(e)}, status=502 if isinstance(e, ha.HaFehler) else 400)
+    except Exception:
+        log.exception("Fehler bei %s", req.path)
+        return web.json_response({"error": "Das hat nicht geklappt. Einzelheiten stehen im Protokoll der App."}, status=500)
+    r.headers["Cache-Control"] = "no-cache"
+    r.headers["X-Content-Type-Options"] = "nosniff"
+    return r
+
+
+def app_sprache():
+    """Sprache der Oberfläche: gewählt oder wie in Home Assistant"""
+    s = sp.e.get("sprache") or sp.ha_sprache
+    return s if s in sprache.SPRACHEN else "de" if s.startswith("de") or not s else "en"
+
+
+def bericht_sprache(e=None):
+    s = (e or {}).get("sprache") or sp.e.get("sprache_bericht")
+    return s if s in sprache.SPRACHEN else app_sprache()
+
+
+@R.get("/api/sprache")
+async def sprache_lesen(req):
+    if not sp.ha_sprache:
+        try:
+            sp.ha_sprache = (await ha.frage({"type": "get_config"}, zeit=10))[0].get("language") or "de"
+        except ha.HaFehler:
+            pass
+    s = app_sprache()
+    return web.json_response({"version": VERSION, "sprache": s, "sprachen": sprache.SPRACHEN, "woerter": sprache.woerter(s), "gewaehlt": sp.e.get("sprache", ""), "bericht": sp.e.get("sprache_bericht", "")})
+
+
+@R.put("/api/sprache")
+async def sprache_setzen(req):
+    b = await req.json()
+    for k, z in (("sprache", "sprache"), ("bericht", "sprache_bericht")):
+        if k in b:
+            sp.e[z] = b[k] if b[k] in sprache.SPRACHEN else ""
+    sichere_einstellungen(sp.e)
+    return web.json_response({"ok": True})
+
+
+def spanne(q):
+    v, b = als_datum(q.get("von")), als_datum(q.get("bis"))
+    if not v or not b or v > b or (b - v).days > 3660:
+        raise Eingabe("Der Zeitraum stimmt nicht. Das Ende muss nach dem Anfang liegen.")
+    return v, b
+
+
+def dateiname(e):
+    return "".join(w.capitalize() for w in zm.slug(e["name"]).split("_"))[:50] + "-" + e["id"][:4]
+
+
+def seiten():
+    """Standardseiten, die der Nutzer selbst gestaltet hat"""
+    return [e["id"][4:] for e in en_l.l if e["id"].startswith("std-")]
+
+
+def einrichtung():
+    """Was schon erledigt ist und ob der Assistent beim Öffnen von selbst erscheint"""
+    q, P, t = sp.quellen(), sp.P, sp.e.get("themen")
+    heiz = [k for k in HEIZ if t and k in t]
+    ab = any((zahl(sp.S.get(i, {}).get("state"), 0) or 0) > 0 for i in ABSCHLAG.values())
+    alle = {"strom": bool(sp.z.get("strom")) and P.jetzt["s_ap"] > 0, "heizung": bool(heiz) and all(any(x in q for x in HEIZ[k]) for k in heiz), "wasser": "wasser" in q and P.jetzt["w_ap"] > 0, "pkw": "pkw" in q, "pv": any(x in q for x in PV) and "einspeisung" in q and ("akku" not in (t or []) or any(f"{a}_aus" in q for a in AKKU)),
+            "klima": bool(kl.raeume), "mieter": bool(gd.d["parteien"]), "kosten": bool(ks.l), "betrieb": any(x["art"] != "gebaeude" for x in ks.stellen), "zaehler": bool(sp.zaehler.l)}
+    s = {k: v for k, v in alle.items() if ((k in t or k == "heizung" and heiz) if t is not None else k == "strom")}
+    if t is None or {"strom", "gas", "wasser"} & set(t):
+        s["abschlag"] = ab
+    if t is None or {"pkw", "mieter"} & set(t):
+        s["grunddaten"] = bool(gd.d["absender"]["name"] and gd.d["absender"]["ort"])
+    s["bericht"] = any(not e["id"].startswith("std-") for e in en_l.l)
+    return {"schritte": s, "neu": t is None and not alle["strom"] and not sp.e.get("eingerichtet") and not sp.zaehler.l, "karte": not sp.e.get("eingerichtet"), "zaehler": len(sp.zaehler.l), "hand": [{"id": z["id"], "name": z["name"]} for z in sp.zaehler.l], "buchungen": len(ks.l)}
+
+
+@R.put("/api/themen")
+async def themen_setzen(req):
+    """Auswahl vom ersten Start. Abgewähltes wird nur ausgeblendet, gelöscht wird nichts."""
+    l = (await req.json()).get("themen")
+    if not isinstance(l, list) or not [x for x in THEMEN if x in l]:
+        raise Eingabe("Wähl mindestens einen Punkt aus.")
+    sp.e["themen"] = [x for x in THEMEN if x in l]
+    sichere_einstellungen(sp.e)
+    await sp.lade(True)
+    return web.json_response({"ok": True})
+
+
+def en_kurz():
+    return [{"id": e["id"], "name": e["name"], "rubrik": e["rubrik"], "datei": dateiname(e)} for e in en_l.l if not e["id"].startswith("std-")]
+
+
+@R.get("/api/basis")
+async def basis(req):
+    await sp.lade("neu" in req.query)
+    return web.json_response({"heute": sp.heute().isoformat(), "anfang": sp.anfang.isoformat(), "erst": {k: v.isoformat() for k, v in sp.erst.items()}, "stand": sp.stand, "kennzeichen": sp.text("kennzeichen"), "sprachen": sprache.SPRACHEN, "einrichtung": einrichtung(), "themen": sp.e.get("themen"), "weg": sp.weg(), "parteien": [{"id": p["id"], "name": p["name"]} for p in gd.d["parteien"]], "raeume": len(kl.raeume), "entwuerfe": en_kurz(), "seiten": seiten()})
+
+
+@R.get("/api/auswertung")
+async def auswertung(req):
+    await sp.lade()
+    return web.json_response(sp.auswertung(*spanne(req.query)))
+
+
+@R.get("/api/verbraucher")
+async def verbraucher(req):
+    await sp.lade()
+    return web.json_response(await sp.verbraucher(*spanne(req.query)))
+
+
+# ---------- Tarife ----------
+@R.get("/api/tarife")
+async def tarife(req):
+    await sp.lade()
+    P = sp.P
+    zeige = lambda d: d.isoformat() if d else ""
+    aus = {"preise": [{"feld": f, "gruppe": g, "name": n, "einheit": e, "wert": P.jetzt[f], "neu": P.neu.get(f) or (zahl(sp.S.get(i2, {}).get("state"), 0) if i2 else None) or None, "hatneu": bool(i2 and i2 in sp.S), "da": i in sp.S} for f, (i, i2, g, n, e) in PREISE.items()],
+           "ab": {g: zeige(d) for g, d in P.ab.items()}, "ende": {g: zeige(als_datum(sp.S.get(i, {}).get("state"))) for g, i in ENDE.items()},
+           "abschlag": {g: zahl(sp.S.get(i, {}).get("state"), 0) for g, i in ABSCHLAG.items()}, "texte": {k: sp.text(k) for k in TEXTE}, "frueher": sp.e["frueher"], "helfer": any(not sp.S[p[0]].get("app") for p in PREISE.values())}
+    return web.json_response(aus)
+
+
+@R.put("/api/tarife")
+async def tarife_setzen(req):
+    """Schreibt nur geänderte Werte in die vorhandenen Helfer, damit Dashboard und App denselben Stand haben."""
+    b, rufe = await req.json(), []
+    def zahl_in(i, v):
+        s = sp.S.get(i)
+        if not s:
+            raise Eingabe(f"Der Helfer {i} fehlt in Home Assistant.")
+        v, a = zahl_lesen(v or 0), s["attributes"]
+        if v is None or not a.get("min", 0) <= v <= a.get("max", 1e9):
+            raise Eingabe(f"{a.get('friendly_name', i)}: Erlaubt sind Werte von {a.get('min')} bis {a.get('max')}.")
+        if abs(v - (zahl(s["state"], 0) or 0)) > 1e-9:
+            rufe.append(("input_number", "set_value", i, {"value": v}))
+    def datum_in(i, v):
+        s = sp.S.get(i)
+        neu = als_datum(v) if v else date(1970, 1, 1)
+        if v and not neu:
+            raise Eingabe("Ein Datum ist ungültig.")
+        if s and (als_datum(s["state"]) or date(1970, 1, 1)) != neu:
+            rufe.append(("input_datetime", "set_datetime", i, {"date": neu.isoformat()}))
+    for f, v in (b.get("preise") or {}).items():
+        zahl_in(PREISE[f][0], v)
+    for f, v in (b.get("neu") or {}).items():
+        zahl_in(PREISE[f][1], v)
+    for g, v in (b.get("abschlag") or {}).items():
+        zahl_in(ABSCHLAG[g], v)
+    for g, v in (b.get("ab") or {}).items():
+        datum_in(AB[g], v)
+    for g, v in (b.get("ende") or {}).items():
+        datum_in(ENDE[g], v)
+    for k, v in (b.get("texte") or {}).items():
+        s = sp.S.get(TEXTE[k])
+        if s and str(v).strip() != sp.text(k):
+            if len(str(v)) > int(s["attributes"].get("max", 255)):
+                raise Eingabe("Ein Text ist zu lang.")
+            rufe.append(("input_text", "set_value", TEXTE[k], {"value": str(v).strip()}))
+    eigen = [r for r in rufe if sp.S[r[2]].get("app")]
+    if eigen:
+        for _, _, i, x in eigen:
+            sp.e.setdefault("werte", {})[i] = next(iter(x.values()))
+        sichere_einstellungen(sp.e)
+        sp.ergaenze()
+    rufe, anzahl = [r for r in rufe if r not in eigen], len(rufe)
+    if eigen and not rufe:
+        for _, _, i, x in eigen:
+            sp.S[i]["state"] = str(next(iter(x.values())))
+        sp.rechne()
+    if rufe:
+        await ha.frage(*[{"type": "call_service", "domain": d, "service": s, "service_data": x, "target": {"entity_id": i}} for d, s, i, x in rufe])
+        await asyncio.sleep(0.5)
+        sp.stand = 0
+        await sp.lade()
+    return web.json_response({"geaendert": anzahl})
+
+
+@R.put("/api/frueher")
+async def frueher(req):
+    l = []
+    for e in await req.json():
+        g, d = e.get("gruppe"), als_datum(e.get("bis"))
+        if g not in {x[2] for x in PREISE.values()} or not d:
+            raise Eingabe("Bitte gib an, bis wann der frühere Preis galt.")
+        w = {f: zahl_lesen(v) for f, v in e.get("werte", {}).items() if f in PREISE and PREISE[f][2] == g and str(v).strip()}
+        if not w or any(v is None or v < 0 for v in w.values()):
+            raise Eingabe("Bitte trage mindestens einen gültigen Preis ein.")
+        l.append({"gruppe": g, "bis": d.isoformat(), "werte": w})
+    sp.e["frueher"] = sorted(l, key=lambda x: (x["gruppe"], x["bis"]))
+    sichere_einstellungen(sp.e)
+    await sp.lade()
+    sp.rechne()
+    return web.json_response({"ok": True})
+
+
+# ---------- Einstellungen ----------
+@R.get("/api/einstellungen")
+async def einstellungen(req):
+    l = (await ha.frage({"type": "recorder/list_statistic_ids"}))[0]
+    await sp.lade()
+    art = lambda x: "temperatur" if x.get("unit_class") == "temperature" else {"energy": "energie", "volume": "volumen", "distance": "strecke"}.get(x.get("unit_class"), "menge" if x["statistic_id"][:13] == "auswertungen:" else None) if x.get("has_sum") else None
+    l = [x for x in l if not sp.zaehler.fremd(x["statistic_id"])]
+    ids = [{"id": x["statistic_id"], "art": art(x), "name": x.get("name") or (sp.S.get(x["statistic_id"], {}).get("attributes") or {}).get("friendly_name", "")} for x in l if art(x)]
+    try:
+        prefs = (await ha.frage({"type": "energy/get_prefs"}))[0] or {}
+    except ha.HaFehler:  # Energie-Dashboard noch nicht eingerichtet
+        prefs = {}
+    vor = analyse.vorschlaege(prefs, {x["id"]: (x["name"], x["art"]) for x in ids}, sp.e["quellen"])
+    return web.json_response({"vorschlag": vor, "anlage": sp.e["anlage"], "quellen": sp.e["quellen"], "auto": sp.e["auto"], "auswahl": sorted(ids, key=lambda x: (x["name"] or x["id"]).lower()), "ordner": str(ORDNER)})
+
+
+@R.get("/api/passend")
+async def passend(req):
+    """Entitäten, die auf einen Platz passen könnten, die beste zuerst"""
+    await sp.lade()
+    platz, name = req.query.get("platz", "")[:60], req.query.get("name", "")[:120]
+    k = vorlagen.AUS_QUELLE.get(platz, platz)
+    vor, dash = None, set()
+    if k in sp.e["quellen"]:
+        l = (await ha.frage({"type": "recorder/list_statistic_ids"}))[0]
+        art = {"energy": "energie", "volume": "volumen", "distance": "strecke", "temperature": "temperatur"}
+        try:
+            prefs = (await ha.frage({"type": "energy/get_prefs"}))[0] or {}
+        except ha.HaFehler:
+            prefs = {}
+        dash = {v for x in prefs.get("energy_sources", []) for y in (x, *(x.get("flow_from") or []), *(x.get("flow_to") or [])) for v in y.values() if isinstance(v, str)}
+        vor = analyse.vorschlaege(prefs, {x["statistic_id"]: (x.get("name") or (sp.S.get(x["statistic_id"], {}).get("attributes") or {}).get("friendly_name", ""), art.get(x.get("unit_class"))) for x in l}, {}).get(k)
+    return web.json_response(await geraete.passend(en_l, vor, dash, k, name))
+
+
+@R.put("/api/einstellungen")
+async def einstellungen_setzen(req):
+    b = await req.json()
+    for k, v in (b.get("quellen") or {}).items():
+        if k in sp.e["quellen"]:
+            if v and not re.fullmatch(r"[a-z0-9_]+[.:][a-z0-9_]+", v):
+                raise Eingabe(f"„{v}“ ist keine gültige Entität.")
+            sp.e["quellen"][k] = v
+            if k == "oel":  # Tankstand der App zählt Liter, Volumenzähler liefern m³
+                m = (await ha.frage({"type": "recorder/list_statistic_ids"}))[0]
+                sp.e["oel_m3"] = any(x["statistic_id"] == v and x.get("unit_class") == "volume" for x in m)
+    for k, v in (b.get("anlage") or {}).items():
+        if k.endswith("_dc"):
+            v = bool(v)
+        elif k.endswith("start"):
+            if v and not als_datum(v):
+                raise Eingabe("Ein Datum ist ungültig.")
+            v = v or ""
+        else:
+            leer = v in (None, "")
+            if isinstance(v, str) and k not in ("kwp", "akku_kwh") and re.fullmatch(r"\s*\d{1,3}(\.\d{3})+\s*", v):
+                v = v.replace(".", "")  # 11.000 sind hier elftausend
+            v = None if leer else zahl_lesen(v)
+            if not leer and (v is None or not 0 <= v < 1e7):
+                raise Eingabe("Eine Zahl liegt außerhalb des Üblichen.")
+        if k in sp.e["anlage"]:
+            sp.e["anlage"][k] = v
+    if "absender" in b:
+        sp.e["absender"] = str(b["absender"])[:400]
+    if "ki" in b:
+        sp.e["ki"] = str(b["ki"])[:120]
+    if "auto" in b:
+        a = b["auto"]
+        sp.e["auto"] = {**{k: bool(a.get(k)) for k in ("monat", "jahr", "pdf", "xlsx", "melden")}, "bereiche": [x for x in BER if x in a.get("bereiche", [])] or BER, "eigene": [e["id"] for e in en_l.l if e["id"] in a.get("eigene", [])]}
+    sichere_einstellungen(sp.e)
+    if b.get("quellen") or b.get("anlage"):
+        en_l.vergiss()
+        await sp.lade(True)
+    return web.json_response({"ok": True})
+
+
+# ---------- Grunddaten, Texte, Assistent ----------
+@R.get("/api/grunddaten")
+async def grunddaten_lesen(req):
+    return web.json_response({**gd.d, "rollen": grunddaten.ROLLEN, "schluessel": {k: v[0] for k, v in grunddaten.SCHLUESSEL.items()}})
+
+
+@R.put("/api/grunddaten")
+async def grunddaten_setzen(req):
+    return web.json_response(gd.setze(await req.json()))
+
+
+@R.get("/api/texte")
+async def textliste(req):
+    JETZT.set(bericht_sprache())
+    l = texte.liste(gd.d["texte"])
+    return web.json_response([x if x["eigen"] else {**x, "text": T(x["text"])} for x in l])
+
+
+def uebersetze(l):
+    """Mitgelieferte Texte in der Sprache der Berichte anlegen, damit sie dort auch bearbeitbar sind"""
+    for x in l:
+        for k in ("titel", "text", "ergebnis"):
+            if x.get(k):
+                x[k] = T(x[k])
+        for z in x.get("zeilen") or []:
+            for k in ("name", "schluessel", "hinweis") + (("text",) if x["typ"] == "angaben" else ()):
+                if z.get(k):
+                    z[k] = T(z[k])
+
+
+@R.post("/api/assistent")
+async def assistent_(req):
+    """Bericht aus den Antworten bauen und anlegen"""
+    b = await req.json()
+    await sp.lade()
+    en_l.vergiss()
+    await en_l.lade_meta()
+    JETZT.set(bericht_sprache())
+    name, l, an = assistent.baue(str(b.get("art")), b, gd, ks, kl, en_l)
+    name = str(b.get("name") or "").strip()[:60] or T(name)
+    uebersetze(l)
+    if not l:
+        raise Eingabe("Wähl mindestens einen Teil für den Bericht aus.")
+    if b.get("brief") and not an:
+        an = assistent.brief(str(b.get("an") or ""), "{bericht} {zeitraum}", "{anrede}\n\nanbei erhalten Sie die Auswertung für den Zeitraum {von} bis {bis}.")
+    if an:
+        uebersetze(an["bausteine"])
+        if an.get("name"):
+            an["name"] = T(an["name"])
+    n, k = name, 2
+    while any(e["name"].lower() == name.lower() for e in en_l.l):
+        name, k = f"{n[:55]} {k}", k + 1
+    p = gd.d["parteien"]
+    e = en_l.speichere({"name": name, "rubrik": b.get("rubrik") or "Eigene Berichte", "bausteine": l, "pdf": assistent.layout(l, an if b.get("brief") else None), "partei": b.get("partei") or (p[0]["id"] if b.get("art") == "mieter" and p else "")})
+    return web.json_response({"entwurf": {"id": e["id"], "name": e["name"]}, "entwuerfe": en_kurz(), "seiten": seiten()})
+
+
+@R.put("/api/eingerichtet")
+async def eingerichtet(req):
+    sp.e["eingerichtet"] = bool((await req.json()).get("ja", True))
+    sichere_einstellungen(sp.e)
+    return web.json_response({"einrichtung": einrichtung()})
+
+
+# ---------- Kosten ----------
+def kosten_liste():
+    return {"stellen": ks.stellen, "buchungen": ks.l, "arten": kosten_.ARTEN, "kategorien": kosten_.KATEGORIEN, "takte": kosten_.TAKT}
+
+
+@R.get("/api/kosten")
+async def kosten_lesen(req):
+    von, bis = spanne(req.query)
+    await sp.lade()
+    await en_l.lade_meta()
+    W = ks.werte()
+    ids = [i for i in W if i[:9] == "kosten:k_" or i == "kosten:alle" or any(i in (f"kosten:s_{s['id']}", f"kosten:e_{s['id']}") for s in ks.stellen)]
+    z = sorted({s["laufzeit"] for s in ks.stellen if s["laufzeit"]} & set(en_l.meta))
+    D = await en_l.daten([(i, False) for i in [*ids, *z]], von, bis)
+    su = lambda i: (D["werte"].get(i) or {}).get("summe")
+    je = [{"id": s["id"], "summe": su(f"kosten:s_{s['id']}") or 0, "strom": su(f"kosten:e_{s['id']}"), "stunden": su(s["laufzeit"]) if s["laufzeit"] else None} for s in ks.stellen]
+    strom = [r for r in (D["werte"].get(f"kosten:e_{s['id']}") for s in ks.stellen) if r]
+    kat = [{"name": W[i][0], "summe": su(i) or 0, "reihe": D["werte"][i]["reihe"]} for i in ids if i[:9] == "kosten:k_"]
+    if strom:
+        kat.append({"name": "Strom laut Zähler", "summe": sum(r["summe"] or 0 for r in strom), "reihe": [sum(x or 0 for x in t) for t in zip(*[r["reihe"] for r in strom])]})
+    return web.json_response({**kosten_liste(), "je": je, "kat": sorted(kat, key=lambda x: -x["summe"]), "keys": D["keys"], "stufe": D["stufe"], "titel": D["titel"]})
+
+
+def kosten_neu():
+    en_l.vergiss()
+    return web.json_response(kosten_liste())
+
+
+@R.post("/api/kosten")
+async def kosten_buchen(req):
+    ks.buche(await req.json())
+    return kosten_neu()
+
+
+@R.delete("/api/kosten/{id}")
+async def kosten_weg(req):
+    ks.loesche(req.match_info["id"])
+    return kosten_neu()
+
+
+@R.post("/api/kostenstelle")
+async def stelle_neu(req):
+    s = ks.stelle_speichern(await req.json())
+    en_l.vergiss()
+    return web.json_response({"id": s["id"], **kosten_liste()})
+
+
+@R.delete("/api/kostenstelle/{id}")
+async def stelle_weg(req):
+    ks.stelle_loeschen(req.match_info["id"])
+    return kosten_neu()
+
+
+# ---------- Lüften und Raumklima ----------
+@R.get("/api/klima")
+async def klima_lesen(req):
+    return web.json_response(await kl.auswertung(*spanne(req.query), en_l))
+
+
+@R.get("/api/klima/raeume")
+async def klima_auswahl(req):
+    return web.json_response(await kl.auswahl())
+
+
+@R.put("/api/klima/raeume")
+async def klima_setzen(req):
+    kl.setze(await req.json())
+    en_l.vergiss()
+    try:
+        await kl.zaehle()
+    except ha.HaFehler as e:
+        log.warning("Fensterverlauf noch nicht gelesen: %s", e)
+    return web.json_response({"raeume": kl.raeume})
+
+
+# ---------- Zähler ohne Sensor ----------
+@R.get("/api/zaehler")
+async def zaehler_liste(req):
+    await sp.lade()
+    etagen, ber = await ha.frage({"type": "config/floor_registry/list"}, {"type": "config/area_registry/list"})
+    et = {f["floor_id"]: (f.get("level") if f.get("level") is not None else 99, f["name"]) for f in etagen}
+    b = sorted(({"id": a["area_id"], "name": a["name"], "etage": et.get(a.get("floor_id"), (100, "Ohne Etage"))} for a in ber), key=lambda x: (x["etage"][0], x["etage"][1], x["name"]))
+    return web.json_response({"zaehler": [sp.zaehler.zeige(z) for z in sp.zaehler.l], "arten": [{"id": k, "name": v[0], "einheit": v[1], "messart": {"energy": "energie", "volume": "volumen", "distance": "strecke"}.get(v[3], ""), "gruppe": v[5], "was": v[6], "farbe": v[7], "zeichen": v[8], "nachkomma": v[9], "sinkt": k in zm.SINKT} for k, v in zm.ARTEN.items()], "bereiche": [{**x, "etage": x["etage"][1]} for x in b], "ki": zm.ki_liste(sp.S), "ki_wahl": sp.e.get("ki") or "lokal"})
+
+
+@R.post("/api/zaehler")
+async def zaehler_speichern(req):
+    return web.json_response({"id": (await sp.zaehler.speichere(await req.json()))["id"]})
+
+
+@R.delete("/api/zaehler/{id}")
+async def zaehler_weg(req):
+    await sp.zaehler.loesche(req.match_info["id"])
+    en_l.vergiss()
+    return web.json_response({"ok": True})
+
+
+@R.post("/api/zaehler/{id}/ablesung")
+async def ablesung(req):
+    await sp.zaehler.ablesen(req.match_info["id"], await req.json())
+    en_l.vergiss()
+    return web.json_response({"ok": True})
+
+
+@R.delete("/api/zaehler/{id}/ablesung/{a}")
+async def ablesung_weg(req):
+    await sp.zaehler.loesche_ablesung(req.match_info["id"], req.match_info["a"])
+    en_l.vergiss()
+    return web.json_response({"ok": True})
+
+
+@R.post("/api/zaehler/{id}/foto")
+async def foto_neu(req):
+    return web.json_response(await zm.erkenne(sp, sp.zaehler.hole(req.match_info["id"]), await req.read()))
+
+
+@R.get("/api/foto/{name:.+}")
+async def foto(req):
+    return web.FileResponse(zm.foto_pfad(req.match_info["name"]), headers={"Content-Type": "image/jpeg"})
+
+
+@R.get("/api/zaehler/{id}/abgleich")
+async def abgleich(req):
+    await sp.lade()
+    return web.json_response(await sp.zaehler.abgleich(req.match_info["id"]))
+
+
+# ---------- Entitäten ----------
+@R.get("/api/entitaeten")
+async def entitaeten_(req):
+    return web.json_response(entitaeten.gefiltert(await entitaeten.bestand()))
+
+
+@R.get("/api/entitaeten/{id}")
+async def entitaet(req):
+    t = req.query.get("tage", "30")
+    r = await entitaeten.eine(en_l, req.match_info["id"], int(t) if t in ("7", "30", "365") else 30)
+    if not r:
+        raise Eingabe("Diese Entität gibt es nicht mehr.")
+    return web.json_response(r)
+
+
+@R.post("/api/entitaeten/liste")
+async def entitaeten_liste(req):
+    """Die gefilterte Liste als PDF oder Excel ablegen"""
+    b = await req.json()
+    ids, fo = {str(x) for x in b.get("ids") or []}, [x for x in TYP if x in b.get("formate", [])]
+    l = [x for x in (await entitaeten.bestand())["l"] if x["id"] in ids]
+    if not l or not fo:
+        raise Eingabe("Die Liste ist leer.")
+    await sp.lade()
+    JETZT.set(bericht_sprache())
+    titel = str(b.get("titel") or "").strip()[:80] or T("Entitäten in Home Assistant")
+    stand = f"{len(l)} Entitäten, Stand {datetime.now(sp.tz):%d.%m.%Y, %H:%M} Uhr"
+    aus = []
+    for f in fo:
+        aus += await lege_ab(f"{'Entitaeten' if JETZT.get() == 'de' else 'Entities'}_{sp.heute()}", lambda m, f=f: {"pdf": entitaeten.liste_pdf, "xlsx": entitaeten.liste_excel}[f](l, titel, stand), [f])
+    return web.json_response({"dateien": aus})
+
+
+# ---------- Selbst entworfene Berichte ----------
+@R.get("/api/werte")
+async def werte(req):
+    return web.json_response(await en_l.baum())
+
+
+@R.get("/api/entwurf/{id}")
+async def entwurf(req):
+    return web.json_response(en_l.hole(req.match_info["id"]))
+
+
+@R.post("/api/entwurf")
+async def entwurf_speichern(req):
+    b = await req.json()
+    if b.pop("eindeutig", False):  # vom Assistenten: gleiche Namen durchzählen
+        JETZT.set(bericht_sprache())
+        b["name"] = T(b["name"])
+        n, k = b["name"], 2
+        while any(x["name"].lower() == b["name"].lower() for x in en_l.l):
+            b["name"], k = f"{n[:55]} {k}", k + 1
+    e = en_l.speichere(b)
+    return web.json_response({"entwurf": e, "entwuerfe": en_kurz(), "seiten": seiten()})
+
+
+@R.delete("/api/entwurf/{id}")
+async def entwurf_weg(req):
+    en_l.loesche(req.match_info["id"])
+    sp.e["auto"]["eigene"] = [x for x in sp.e["auto"].get("eigene", []) if x != req.match_info["id"]]
+    sichere_einstellungen(sp.e)
+    return web.json_response({"entwuerfe": en_kurz(), "seiten": seiten()})
+
+
+@R.post("/api/entwurfsdaten")
+async def entwurfsdaten(req):
+    b = await req.json()
+    l = [(str(w["id"]), bool(w.get("kosten"))) for w in b.get("werte", [])][:200]
+    D = await en_l.daten(l, *spanne(b), b.get("stufe") if b.get("stufe") in ("tag", "monat") else None)
+    return web.json_response({k: v for k, v in D.items() if k != "_A"})
+
+
+@R.post("/api/bausteindaten")
+async def bausteindaten(req):
+    b = await req.json()
+    l = en_l.bausteine(b.get("bausteine"))
+    name = str(b.get("name") or "Bericht")[:60]
+    pa = str(b.get("partei") or "")
+    r = {x["id"]: await abrechnung.rechne(en_l, x, name, *spanne(b), pa) for x in l if x["typ"] in abrechnung.TYPEN}
+    await sp.lade()
+    an = next((x["an"] for x in l if x["typ"] == "briefkopf"), "")
+    return web.json_response({**r, "_k": abrechnung.ergebnis(abrechnung.kontext(sp, name, *spanne(b), pa, an), r.values())})
+
+
+@R.post("/api/vorschau")
+async def vorschau(req):
+    """Die PDF-Seiten als Bilder, damit sie auch in der Handy-App zu sehen sind"""
+    b = await req.json()
+    e = {**en_l.pruefe({**b["entwurf"]}), "id": str(b["entwurf"].get("id") or "")}
+    von, bis = spanne(b)
+    if von > sp.heute():
+        raise Eingabe("Für diesen Zeitraum gibt es noch keine Messwerte.")
+    JETZT.set(bericht_sprache(e))
+    D = await eigene_daten(e, von, bis, "pdf")
+    def bilder():
+        import pypdfium2
+        d = pypdfium2.PdfDocument(entwurf_pdf.bericht(sp, e, D))
+        aus = []
+        for i in range(min(len(d), 15)):
+            f = io.BytesIO()
+            d[i].render(scale=1.7).to_pil().save(f, "PNG")
+            aus.append(base64.b64encode(f.getvalue()).decode())
+        return {"seiten": aus, "anzahl": len(d)}
+    async with BILD:  # PDFium verträgt nur einen Aufruf zur Zeit
+        return web.json_response(await asyncio.to_thread(bilder))
+
+
+# ---------- Vorlagen ----------
+@R.get("/api/vorlagen")
+async def vorlagenliste(req):
+    return web.json_response(vl.liste())
+
+
+@R.get("/api/vorlagen/{id}")
+async def vorlage(req):
+    v = vl.hole(req.match_info["id"])
+    return web.json_response({**v, "plaetze": await vl.plaetze(v)})
+
+
+@R.post("/api/vorlagen")
+async def vorlage_neu(req):
+    await vl.speichere(await req.json())
+    return web.json_response(vl.liste())
+
+
+@R.delete("/api/vorlagen/{id}")
+async def vorlage_weg(req):
+    vl.loesche(req.match_info["id"])
+    return web.json_response(vl.liste())
+
+
+@R.post("/api/vorlagen/{id}/fuellen")
+async def vorlage_fuellen(req):
+    """Vorlage mit den gewählten Geräten, noch nicht gespeichert"""
+    zu = {str(k): str(v) for k, v in ((await req.json()).get("zu") or {}).items() if v}
+    i = req.match_info["id"]
+    for k, w in vorlagen.AUS_QUELLE.items():
+        if sp.quellen().get(w):
+            zu.setdefault(k, sp.quellen()[w])
+    v = vl.ersetze(vl.hole(i), zu)
+    if i.startswith("fertig-"):
+        await sp.lade()
+        v["bausteine"] = en_l.passend(v["bausteine"])
+        JETZT.set(bericht_sprache())
+        uebersetze(vorlagen.alle_bausteine(v))
+        if v["pdf"]:
+            v["pdf"]["betreff"] = T(v["pdf"]["betreff"])
+    return web.json_response({k: v[k] for k in ("bausteine", "excel", "pdf")})
+
+
+# ---------- Baukasten ----------
+@R.get("/api/baukasten")
+async def baukasten_(req):
+    """Kapitel, Aufbau und fertige Zusammenstellungen, passend zu den vorhandenen Geräten"""
+    await sp.lade()
+    l = [{k: v[k] for k in ("id", "gruppe", "name", "was", "themen", "fehlt")} for v in vl.liste() if "bericht" in v["teile"]]
+    ok = {v["id"] for v in l if not v["fehlt"] and (not v["themen"] or any(sp.aktiv(t) for t in v["themen"]))}
+    p = [{"name": n, "was": w, "kapitel": [f"fertig-{k}" for k in ks if f"fertig-{k}" in ok], "pdf": a, "excel": b, "akzent": c} for n, w, ks, a, b, c in baukasten.PAKETE]
+    kurz = lambda x: [{"id": i, "name": n, "was": w} for i, n, w in x]
+    return web.json_response({"kapitel": l, "pakete": [x for x in p if len(x["kapitel"]) > 1], "pdf": kurz(baukasten.PDF), "excel": kurz(baukasten.EXCEL)})
+
+
+@R.post("/api/baukasten")
+async def baukasten_bauen(req):
+    """Bericht aus den gewählten Kapiteln, noch nicht gespeichert. offen: Plätze ohne Gerät"""
+    b = await req.json()
+    await sp.lade()
+    JETZT.set(bericht_sprache())
+    kapitel, offen, zu = [], [], {str(k): str(v) for k, v in (b.get("zu") or {}).items() if v}
+    for i in [str(x) for x in (b.get("kapitel") or [])][:20]:
+        v = vl.hole(i)
+        for p in await vl.plaetze(v):
+            if not p["da"] and p["id"] not in zu:
+                if p["vorschlag"]:
+                    zu[p["id"]] = p["vorschlag"]
+                elif p["id"] not in [o["id"] for o in offen]:
+                    offen.append(p)
+        n = vl.ersetze(v, zu)
+        l = n["bausteine"]
+        if i.startswith("fertig-"):
+            l = en_l.passend(l)
+            uebersetze(l)
+        kapitel.append((T(v["name"]) if i.startswith("fertig-") else v["name"], l))
+    wahl = lambda k, l: b.get(k) if b.get(k) in [x[0] for x in l] else l[0][0]
+    e = baukasten.baue(kapitel, str(b.get("name") or "").strip()[:60] or "Mein Bericht", str(b.get("rubrik") or "Eigene Berichte"), wahl("pdf", baukasten.PDF), wahl("excel", baukasten.EXCEL), min(8, max(0, int(b.get("akzent") or 0))))
+    return web.json_response({"entwurf": en_l.pruefe(e), "offen": offen})
+
+
+@R.get("/api/vorlagen/{id}/datei")
+async def vorlage_datei(req):
+    d = await vl.datei(req.match_info["id"], req.query.get("privat") == "1")
+    return web.Response(text=json.dumps(d, ensure_ascii=False, indent=1), content_type="application/json", headers={"Content-Disposition": f'attachment; filename="Vorlage_{zm.slug(d["name"])}.json"'})
+
+
+@R.post("/api/vorlagen/einlesen")
+async def vorlage_einlesen(req):
+    try:
+        d = json.loads((await req.read()).decode("utf-8-sig"))
+    except ValueError as e:
+        raise Eingabe("Die Datei ist keine Vorlage.") from e
+    v = vl.lies(d)
+    return web.json_response({"name": v["name"], "vorlagen": vl.liste()})
+
+
+async def eigene_daten(e, von, bis, art=""):
+    """Alles, was PDF oder Excel für einen entworfenen Bericht braucht"""
+    werte, geraete = en.alle_werte(e, art)
+    D = await en_l.daten(werte, von, bis, e[art]["stufe"] if art and e.get(art) else None)
+    seite = e["id"][4:] if e["id"].startswith("std-") else ""
+    teile = {b["id"]: await abrechnung.rechne(en_l, b, e["name"], von, bis, e.get("partei", "")) for b in en.bausteine_von(e, art) if b["typ"] in abrechnung.TYPEN}
+    return {**D, "teile": teile, "k": abrechnung.ergebnis(abrechnung.kontext(sp, e["name"], von, bis, e.get("partei", ""), next((b["an"] for b in en.bausteine_von(e, art) if b["typ"] == "briefkopf"), "")), teile.values()), "absender": "\n".join(gd.absender()) or sp.e.get("absender", ""), "seite": "alle" if seite == "uebersicht" else seite, "verbraucher": await sp.verbraucher(von, bis) if geraete else {"geraete": []}}
+
+
+async def erstelle_eigen(i, von, bis, formate, entwurf_=None, partei=None):
+    e = {**en_l.pruefe(entwurf_), "id": i} if entwurf_ else en_l.hole(i)
+    if partei == "alle":  # je Wohnung eine eigene Abrechnung
+        aus = []
+        for p in gd.d["parteien"]:
+            aus += await erstelle_eigen(i, von, bis, formate, entwurf_, p["id"])
+        return aus
+    if partei:
+        e = {**e, "partei": partei}
+    JETZT.set(bericht_sprache(e))
+    if von > sp.heute():
+        raise Eingabe("Für diesen Zeitraum gibt es noch keine Messwerte.")
+    if not e["bausteine"] and not e.get("excel") and not e.get("pdf"):
+        raise Eingabe("Der Bericht ist noch leer.")
+    aus = []
+    for f in formate:
+        D = await eigene_daten(e, von, bis, "excel" if f == "xlsx" else "pdf")
+        n = e["name"].replace("Ü", "Ue") if i.startswith("std-") else dateiname(e) + ("-" + zm.slug(gd.partei(partei)["name"]).replace("_", "-") if partei and gd.partei(partei) else "")
+        aus += await lege_ab(f"{n}_{zeitkurz(von, bis, D['titel'])}", lambda m: {pdf: entwurf_pdf, excel: entwurf_excel}[m].bericht(sp, e, D), [f])
+    return aus
+
+
+# ---------- Berichte ----------
+def zeitkurz(von, bis, titel):
+    return str(von.year) if titel.isdigit() else f"{von:%Y-%m}" if titel.split()[0] in MON else f"{von}_{bis}"
+
+
+def ablage(name):
+    if not re.fullmatch(r"[A-Za-z0-9_-]+\.(pdf|xlsx)", name) or not (ORDNER / name).is_file():
+        raise web.HTTPNotFound()
+    return ORDNER / name
+
+
+def namensteil(w):
+    return w if JETZT.get() == "de" else {"Zaehlerstaende": "Meter_readings", "Nebenkosten": "Utility_costs", "Strom": "Electricity", "Gas": "Gas", "Wasser": "Water", "Ladestrom": "Car_charging"}[w]
+
+
+async def erstelle(art, bereiche, von, bis, formate, tarife=True):
+    JETZT.set(bericht_sprache())
+    await sp.lade()
+    if art == "zaehler":
+        if von > sp.heute():
+            raise Eingabe("Der Ablesetag liegt in der Zukunft.")
+        namen, bau = namensteil("Zaehlerstaende") + f"_{von}", lambda m: m.zaehlerstaende(sp, von)
+    else:
+        if von > sp.heute():
+            raise Eingabe("Für diesen Zeitraum gibt es noch keine Messwerte.")
+        bereiche = [b for b in bereiche if sp.aktiv(b)] or bereiche
+        A = sp.auswertung(von, bis)
+        z = zeitkurz(von, bis, A["titel"])
+        wer = "Nebenkosten" if len(bereiche) > 1 else {"strom": "Strom", "gas": "Gas", "wasser": "Wasser", "pkw": "Ladestrom"}[bereiche[0]]
+        namen, bau = f"{namensteil(wer)}_{z}", lambda m: m.bericht(sp, A, bereiche, tarife, eigen[m])
+        # Selbst gestaltete Standardseiten übernehmen, die Abrechnung für den Arbeitgeber bleibt immer im Original
+        wahl = [k for k in (["uebersicht"] if len([b for b in bereiche if b != "pkw"]) > 1 else []) + [b for b in bereiche if b != "pkw"] if en_l.seite(k)]
+        eigen = {m: {k: (en_l.seite(k), await eigene_daten(en_l.seite(k), von, bis, "excel" if m is excel else "pdf")) for k in wahl} for m in (pdf, excel)}
+    return await lege_ab(namen, bau, formate)
+
+
+async def lege_ab(namen, bau, formate):
+    ORDNER.mkdir(parents=True, exist_ok=True)
+    aus = []
+    for f in formate:
+        inhalt = await asyncio.to_thread(bau, {"pdf": pdf, "xlsx": excel}[f])
+        ziel = ORDNER / f"{namen}.{f}"
+        tmp = ziel.with_suffix(".neu")
+        tmp.write_bytes(inhalt)
+        tmp.replace(ziel)
+        aus.append(ziel.name)
+    return aus
+
+
+@R.get("/api/berichte")
+async def berichte(req):
+    l = [{"name": f.name, "bytes": f.stat().st_size, "am": f.stat().st_mtime} for f in ORDNER.glob("*") if f.suffix in (".pdf", ".xlsx")] if ORDNER.is_dir() else []
+    return web.json_response(sorted(l, key=lambda x: -x["am"]))
+
+
+@R.post("/api/berichte")
+async def bericht_neu(req):
+    b = await req.json()
+    ber, fo = [x for x in BER if x in b.get("bereiche", [])], [x for x in TYP if x in b.get("formate", [])]
+    if not fo:
+        raise Eingabe("Wähle PDF, Excel oder beides.")
+    if b.get("art") == "eigen":
+        return web.json_response({"dateien": await erstelle_eigen(str(b.get("entwurf")), *spanne(b), fo, None, str(b.get("partei") or "") or None)})
+    if b.get("art") != "zaehler" and not ber:
+        raise Eingabe("Wähle mindestens einen Bereich.")
+    return web.json_response({"dateien": await erstelle(b.get("art"), ber, *spanne(b), fo, b.get("tarife", True))})
+
+
+@R.get("/api/berichte/{name}")
+async def bericht_laden(req):
+    f = ablage(req.match_info["name"])
+    return web.FileResponse(f, headers={"Content-Type": TYP[f.suffix[1:]], "Content-Disposition": f'{"attachment" if "dl" in req.query else "inline"}; filename="{f.name}"'})
+
+
+@R.delete("/api/berichte/{name}")
+async def bericht_weg(req):
+    ablage(req.match_info["name"]).unlink()
+    return web.json_response({"ok": True})
+
+
+@R.get("/api/gesund")
+async def gesund(req):
+    return web.json_response({"ok": True})
+
+
+@R.get("/")
+async def start(req):
+    return web.FileResponse(STATISCH / "index.html")
+
+
+async def automatik(app):
+    """Am 1. des Monats ab 6 Uhr den Bericht für den Vormonat ablegen, im Januar zusätzlich den Jahresbericht."""
+    async def lauf():
+        while True:
+            try:
+                if kl.raeume and datetime.now(sp.tz).hour >= 1 or not kl.tage:
+                    await kl.zaehle()
+                a, jetzt = sp.e["auto"], datetime.now(sp.tz)
+                if (a["monat"] or a["jahr"]) and jetzt.day <= 5 and (jetzt.day > 1 or jetzt.hour >= 6):
+                    ende = jetzt.date().replace(day=1) - timedelta(1)
+                    for art, an, von in (("monat", a["monat"], ende.replace(day=1)), ("jahr", a["jahr"] and ende.month == 12, ende.replace(month=1, day=1))):
+                        if an and sp.e["zuletzt"].get(art) != ende.isoformat():
+                            fo = [f for f in TYP if a[f]] or ["pdf"]
+                            d = await erstelle("bericht", a["bereiche"], von, ende, fo)
+                            for i in a.get("eigene", []):
+                                try:
+                                    d += await erstelle_eigen(i, von, ende, fo)
+                                except (Eingabe, zm.Falsch) as e:
+                                    log.warning("Eigener Bericht ausgelassen: %s", e)
+                            sp.e["zuletzt"][art] = ende.isoformat()
+                            sichere_einstellungen(sp.e)
+                            log.info("Automatisch erstellt: %s", ", ".join(d))
+                            if a["melden"]:
+                                await ha.frage({"type": "call_service", "domain": "persistent_notification", "service": "create", "service_data": {"notification_id": f"auswertungen_{art}", "title": T("Neuer Bericht"), "message": T(f"{', '.join(d)} liegt in der App „HA Entity Report“ unter Berichte bereit.")}})
+            except Exception as e:  # noqa: BLE001 – der nächste Lauf versucht es erneut
+                log.warning("Automatischer Bericht nicht möglich: %s", e)
+            await asyncio.sleep(900)
+    async def korrektur():
+        while True:
+            try:
+                if any(z.get("korrektur") for z in sp.zaehler.l):
+                    sp.S = {s["entity_id"]: s for s in (await ha.frage({"type": "get_states"}))[0]} if sp.S else sp.S
+                    sp.ergaenze()
+                    await sp.zaehler.melde_korrigiert()
+            except Exception as e:  # noqa: BLE001 – der nächste Lauf versucht es erneut
+                log.warning("Korrigierter Stand nicht möglich: %s", e)
+            await asyncio.sleep(300)
+    t, t2 = asyncio.create_task(lauf()), asyncio.create_task(korrektur())
+    yield
+    t.cancel()
+    t2.cancel()
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    logging.getLogger("aiohttp.access").setLevel(logging.WARNING)
+    app = web.Application(middlewares=[rahmen], client_max_size=12 * 2**20)
+    app.add_routes(R)
+    app.router.add_static("/s/", STATISCH)
+    app.cleanup_ctx.append(automatik)
+    log.info("Auswertungen gestartet")
+    web.run_app(app, port=int(os.environ.get("PORT", "8099")), print=None)

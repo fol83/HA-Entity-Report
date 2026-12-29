@@ -1,0 +1,458 @@
+# Loslegen
+
+## [ueberblick] Was HA Entity Report macht
+Die App wertet aus, was Home Assistant ohnehin misst: Strom, Gas, Wasser, Ladestrom, Temperatur und Luftfeuchte. Dazu kommen Zähler, die du von Hand abliest, und Kosten, die du einträgst. Am Ende steht ein Bericht als PDF oder Excel, auf Wunsch mit Anschreiben.
+
+Das Menü folgt dem Ablauf:
+
+| Bereich | Das findest du dort |
+|---|---|
+| Übersicht | alle Kosten auf einen Blick |
+| Auswerten | Strom, Solaranlage, Heizung, Gas, Wasser, Firmenwagen, Raumklima |
+| Manuelle Ablesungen | Zähler ohne Sensor anlegen und ablesen, auch per Foto |
+| Kosten | Versicherung, Müll, Wartung eintragen |
+| Berichte | erstellen, selbst entwerfen, Vorlagen |
+| Einstellungen | Grunddaten, Messgeräte, Preise, Automatik, Sprache |
+
+Das Fragezeichen oben rechts hilft dir auf jeder Seite weiter: Es zeigt dir die Stellen in einer kurzen Tour oder öffnet das passende Kapitel hier im Handbuch.
+
+## [funktionen] Alle Funktionen auf einen Blick
+**Auswerten**
+
+| Funktion | Was sie macht |
+|---|---|
+| Kosten und Verbrauch | Strom, Gas, Wasser und Abwasser je Tag, Monat oder Jahr |
+| Vergleich mit dem Vorjahr | nur über Tage, für die es in beiden Jahren Werte gibt |
+| Hochrechnung | erwartete Kosten bis zum Ende des Zeitraums, mit Nachzahlung oder Guthaben |
+| Solaranlage | Eigenverbrauch, Autarkiegrad, Amortisation, Speicher, freier Solarstrom je Stunde |
+| Heizung | Gas, Öl, Pellets, Fernwärme, Wärmepumpe und Elektroöfen im Vergleich |
+| Witterungsbereinigt | Verbrauch bei gleichem Wetter, je Heizgradtag |
+| Stromfresser | Kosten und Dauerlast je Gerät, was mehr geworden ist |
+| Sensor-Check | Lücken, Sprünge, Stillstand, schwache Batterien |
+| Grundlast | was rund um die Uhr läuft und was es kostet |
+| Wer verbraucht was? | Einzelmessungen aus dem Energie-Dashboard, nach Gerät oder Bereich |
+| Raumklima | wie oft gelüftet wird, Luftfeuchte und geschätztes Schimmelrisiko |
+
+**Erfassen**
+
+| Funktion | Was sie macht |
+|---|---|
+| Zähler ohne Sensor | 27 Vorlagen, vom Wärmezähler bis zu Betriebsstunden |
+| Fotoerkennung | liest den Stand vom Foto, auf Wunsch ganz ohne Internet |
+| Vorräte | Verbrauch aus sinkendem Tankstand oder Pelletvorrat |
+| Kontrollablesung | zeigt, wie genau ein Sensor misst |
+| Kosten | einmalig oder wiederkehrend, auch je Maschine und Betriebsstunde |
+
+**Berichte**
+
+| Funktion | Was sie macht |
+|---|---|
+| Assistent | führt in wenigen Schritten zum fertigen Bericht |
+| Designer | Diagramme, Tabellen und Rechnungen auf die Fläche ziehen |
+| Anschreiben | Briefkopf nach DIN 5008, Textbausteine, Grußformel, Unterschrift |
+| Verteilung | Kosten nach Fläche, Personen, Einheiten oder Anteilen auf Wohnungen |
+| Excel | eigene Blätter mit echten Diagrammen und Summenformeln |
+| Baukasten | Berichte aus Kapiteln zusammenstellen, 5 Layouts für PDF und 3 für Excel |
+| Vorlagen | 34 fertige Auswertungen und Abrechnungen, eigene speichern und weitergeben |
+| Automatik | Berichte am Monatsanfang von selbst |
+
+## [einrichtung] Erste Einrichtung
+Beim ersten Öffnen wählst du aus, was dich interessiert. Daraus entsteht dein Plan mit einem Schritt je Punkt. Beim Strom geht es zum Beispiel so weiter:
+
+1. **Zähler wählen:** Misst dein Zähler schon in Home Assistant, tippst du ihn an. Sonst wählst du „Ich lese selbst ab“.
+2. **Preis eintragen:** Arbeitspreis und Grundpreis stehen auf deiner letzten Rechnung. Trag sie mit Mehrwertsteuer ein.
+3. **Bericht ansehen:** Wähl aus, was hinein soll. Danach steht der Bericht im Menü unter „Eigene Berichte“.
+
+Du kannst jederzeit abbrechen. Über „Neue Auswertung“ geht es weiter, dort gibt es auch Solaranlage, Heizung, Wasser, Firmenwagen, Mieterabrechnung, Raumklima und Maschinen. Unter **Einstellungen, Einrichtung** siehst du, was noch fehlt.
+
+## [rundgang] So entsteht ein Bericht, in Bildern
+**1. Übersicht ansehen.** Oben wählst du Monat, Jahr oder einen freien Zeitraum.
+
+![Übersicht der Kosten](bilder/de/uebersicht.webp)
+
+**2. Neue Auswertung starten.** Der Assistent fragt nur das Nötigste ab.
+
+![Auswahl im Assistenten](bilder/de/assistent.webp)
+
+**3. Im Designer anpassen.** Zieh Werte deiner Geräte auf die Bausteine. Jede Änderung wird von selbst gespeichert.
+
+![Designer mit Rechnung](bilder/de/designer.webp)
+
+**4. Anschreiben und Seitenansicht.** Im Schritt „PDF“ siehst du die echten Seiten.
+
+![Seitenansicht mit Briefkopf](bilder/de/anschreiben.webp)
+
+**5. Exportieren.** Auf der Seite des Berichts tippst du auf „Export“ und wählst PDF, Excel oder beides.
+
+## [auswahl] Nur sehen, was du brauchst
+Beim ersten Start fragt dich die App, was du auswerten willst. Bei Heizung und Solaranlage fragt sie kurz nach: Womit heizt du, und hast du einen Speicher? Danach richtet sich, was du siehst:
+
+- **Menü:** Ohne Gas gibt es keine Seite für Gas, ohne Mieter keine Wohnungen. Zähler ablesen kannst du immer.
+- **Berichte:** Zu jedem Thema schlägt die App Berichte vor, für die deine Messwerte reichen.
+- **Einrichtung:** Für jeden gewählten Punkt steht ein Schritt in deinem Plan.
+- **Assistent und Vorlagen:** Passendes steht vorn, alles andere hinter „Weitere Auswertungen“ und „Alle Vorlagen anzeigen“.
+- **PDF und Excel** lassen Spalten weg, die du nicht brauchst.
+
+![Auswahl beim ersten Start](bilder/de/auswahl.webp)
+
+Unter **Einstellungen, Einrichtung** änderst du die Auswahl jederzeit. Abgewähltes wird nur ausgeblendet, deine Daten bleiben erhalten.
+
+## [checkliste] Checkliste fürs Jahr
+**Jeden Monat**
+
+- Zähler ohne Sensor ablesen, am besten mit Foto
+- Rechnungen unter „Kosten“ eintragen
+- Ladestrom an den Arbeitgeber schicken
+
+**Zum Jahreswechsel**
+
+- alle Zähler am 31. Dezember ablesen und den Nachweis unter „Berichte, Erstellen, Zählerstände“ ablegen
+- neue Preise unter „Preise“ vormerken
+- für den Firmenwagen festlegen, ob im neuen Jahr Tarif oder Pauschale gilt
+- Abrechnung für Mieter erstellen, sie muss spätestens zwölf Monate nach Ende des Zeitraums ankommen
+
+# Auswerten
+
+## [auswerten] Strom, Gas und Wasser
+- **Zeitraum:** oben Monat, Jahr oder frei. Die Pfeile blättern.
+- **Säule antippen:** zeigt Einzelheiten. „Tage ansehen“ öffnet den Monat.
+- **Legende antippen:** blendet eine Reihe aus und wieder ein.
+- **Je Monat oder Aufsummiert:** Aufsummiert siehst du früh, ob ein Jahr teurer wird.
+- **Stift oben:** Damit baust du die Seite im Designer um. „Original wiederherstellen“ setzt sie zurück.
+
+Der Vergleich mit dem Vorjahr beginnt erst an dem Tag, ab dem es in beiden Jahren Messwerte gibt. Das Datum steht dann dabei.
+
+**Heizgradtage:** je Tag 20 °C minus Tagesmittel, sobald das Tagesmittel unter 15 °C liegt. Sinkt der Verbrauch je Heizgradtag, hast du bei gleichem Wetter sparsamer geheizt.
+
+## [solar] Solaranlage und Speicher
+Die App braucht drei Zähler: Erzeugung, Einspeisung und Netzbezug. Hast du einen Speicher, kommen Laden und Entladen dazu.
+
+![Seite der Solaranlage](bilder/de/solar.webp)
+
+| Wert | Bedeutung |
+|---|---|
+| Autarkiegrad | Anteil deines Verbrauchs, der nicht aus dem Netz kam |
+| Eigenverbrauchsquote | Anteil des Solarstroms, den du selbst genutzt hast |
+| Nutzen | gesparter Netzstrom plus Einspeisevergütung |
+| Wirkungsgrad Speicher | entladene je geladene Energie |
+| Vollzyklen | entladene Energie geteilt durch die Kapazität |
+
+**Diese Berichte gibt es dazu**
+
+- **Solaranlage auf einen Blick:** Ertrag, Eigenverbrauch und Nutzen im Jahr.
+- **Amortisation:** was verdient ist und wann die Anlage bezahlt ist. Fehlende Monate vor Beginn der Messung schätzt die App und sagt es dazu.
+- **Speicher-Bericht:** Wirkungsgrad, Vollzyklen, Verluste und Nutzen.
+- **Lohnt sich ein Speicher?** Rechnet mit deinen Stundenwerten durch, was Speicher von 1 bis 15 kWh gebracht hätten.
+- **Verbraucher in die Sonne legen:** zu welcher Stunde Strom übrig ist und was viel verbraucht.
+
+**Speicher direkt an den Modulen:** Bei manchen Speichern für Balkonkraftwerke misst der Solarzähler erst hinter dem Speicher. Schalte dann „hängt direkt an den Modulen“ ein, sonst zählt die App den Strom doppelt.
+
+Steuern, Zinsen und künftige Strompreise sind nicht enthalten. Die Ergebnisse sind Schätzungen, keine Zusage.
+
+## [heizung] Heizung
+Wähl aus, womit du heizt. Mehreres zusammen geht auch, die App rechnet alles in Kilowattstunden Wärme um und vergleicht den Preis.
+
+| Heizung | Das brauchst du |
+|---|---|
+| Gas | Gaszähler |
+| Heizöl, Pellets | Tankstand oder Vorrat, von Hand abgelesen oder per Sensor |
+| Fernwärme | Wärmezähler |
+| Wärmepumpe | Stromzähler, für die Arbeitszahl auch ein Wärmezähler |
+| Elektroöfen | je Ofen ein Stromzähler, zum Beispiel eine Messsteckdose |
+
+**Bei gleichem Wetter:** Mit einem Sensor für die Außentemperatur sagt die App, ob du sparsamer geheizt hast oder nur der Winter milder war.
+
+**Arbeitszahl:** Wärme je Kilowattstunde Strom. Dazu steht im Bericht, ab welcher Arbeitszahl die Wärmepumpe günstiger ist als Gas.
+
+**Vorrat:** Bei Öl und Pellets schätzt die App, wie lange der Vorrat reicht und wann du bestellen solltest.
+
+Strom fürs Heizen steckt auch in deinen Stromkosten. Zähl beide deshalb nicht zusammen.
+
+## [firmenwagen] Firmenwagen
+Die Seite zeigt Ladestrom, Erstattung und gefahrene Kilometer. „Abrechnung als PDF“ erstellt den Nachweis für den Arbeitgeber mit Zählerständen, Ladepunkt und Feld für die Unterschrift. Kennzeichen und Ladepunkt trägst du unter **Einstellungen, Preise** ein.
+
+Wie du einen eigenen Brief dazu machst, steht unter „Ladestrom beim Arbeitgeber abrechnen“.
+
+## [raumklima] Raumklima
+Je Raum wählst du Fensterkontakte, Luftfeuchte und Temperatur. Die App schlägt dir passende Sensoren aus den Bereichen in Home Assistant vor.
+
+![Raumklima je Raum](bilder/de/raumklima.webp)
+
+- **Fenster werden ab der Auswahl mitgezählt.** Home Assistant hebt diesen Verlauf nur wenige Tage auf, die App merkt sich jeden Tag dauerhaft.
+- **Empfohlen sind 40 bis 60 Prozent Luftfeuchte** (Umweltbundesamt).
+- **Kalte Wandstellen** werden aus Innenluft und Außentemperatur geschätzt, mit einem Temperaturfaktor von 0,7. Eine Messung ersetzt das nicht.
+- **Zimmertüren besser nicht mitzählen,** sonst sieht es aus, als stünde das Fenster den halben Tag offen.
+- Ob ein Fenster gekippt oder ganz offen ist, erkennt ein einfacher Kontakt nicht.
+
+## [entitaeten] Entitäten
+Unter „Entitäten“ steht alles, was Home Assistant kennt, mit Bereich, Gerät, Labels und Integration. Abgeschaltete Entitäten fehlen.
+
+- **Suchen und filtern:** nach Name, Bereich, Label, Integration und Art
+- **Auffälliges zuerst:** nicht erreichbar, verwaist, ohne Bereich, ohne Label oder Batterie schwach
+- **Verlauf:** Tipp eine Entität an. Zahlen erscheinen als Diagramm, Schalter und Kontakte mit Dauer und Anzahl der Wechsel.
+- **Eigener Bericht:** Aus einer Entität mit Langzeitstatistik wird mit einem Tipp ein Bericht mit Diagramm und Tabelle.
+- **Liste ausgeben:** Die gefilterte Liste gibt es als PDF und Excel, zum Beispiel als Bestandsliste fürs Haus.
+
+![Alle Entitäten mit Suche und Filtern](bilder/de/entitaeten.webp)
+
+Dazu gibt es fünf fertige Kapitel für deine Berichte:
+
+| Kapitel | Was es zeigt |
+|---|---|
+| Inventur | Geräte und Entitäten je Bereich |
+| Ordnung | Geräte ohne Bereich oder Label, leere Bereiche, doppelte Namen, verwaiste Entitäten |
+| Nicht erreichbar | welche Geräte gerade ausgefallen sind und seit wann |
+| Batterien | Stand, Verlust im Monat und wie lange sie etwa noch reichen |
+| Laufzeiten | wie lange Lampen und Schalter an waren und wie oft geschaltet wurde |
+
+Laufzeiten gehen nur so weit zurück, wie Home Assistant den Verlauf aufhebt. Üblich sind zehn Tage. Nach einem Neustart zählt „seit wann“ ab dem Neustart.
+
+# Erfassen
+
+## [zaehler] Zähler ohne Sensor
+Unter **Manuelle Ablesungen** legst du an, was Home Assistant nicht selbst misst. Jeder Zähler steht dort einzeln im Menü.
+
+1. „Neuer Zähler“ antippen und eine Vorlage wählen, zum Beispiel Gartenwasser, Wärme oder Betriebsstunden.
+2. Name, Bereich und Zählernummer eintragen.
+3. Den ersten Stand eintragen. Ab der zweiten Ablesung gibt es einen Verbrauch.
+
+![Vorlagen für Zähler](bilder/de/zaehler.webp)
+
+Der Zähler erscheint in Home Assistant als Gerät mit Bereich und Label. Seine Statistik kannst du auch im Energie-Dashboard auswählen. Dafür muss die MQTT-Integration laufen.
+
+**Zähler gewechselt?** Schalte beim Ablesen „Zähler wurde gewechselt“ ein. Oben steht dann der letzte Stand des alten Zählers, darunter der Anfangsstand des neuen.
+
+**Kontrollablesung:** Wähl beim Zähler einen Sensor zum Vergleich. Ab der zweiten Ablesung siehst du, wie stark er abweicht.
+
+**Korrigierter Sensor:** Schalte ihn beim Zähler ein, wenn ein Sensor abweicht. Die App legt dann in Home Assistant einen zweiten Sensor an. Er zählt mit dem Original weiter, gleicht die gemessene Abweichung aus und stimmt nach jeder Ablesung wieder. Das Original bleibt unverändert. Im Energie-Dashboard kannst du den korrigierten Sensor auswählen.
+
+## [fotos] Stand per Foto ablesen
+Tipp auf „Ablesen“ und dann auf „Foto“. Die App liest den Stand und trägt ihn ein. Gespeichert wird erst, wenn du ihn bestätigst.
+
+- Geh nah heran und vermeide Spiegelungen.
+- Trag die Zahl der Nachkommastellen ein, am Zähler sind sie meist rot.
+- Ein älteres Bild aus der Mediathek bringt seinen Zeitpunkt mit.
+
+**Als Nachweis:** Bestätigte Fotos liegen in Home Assistant unter Medien, auswertungen, Zaehlerfotos. Jeder Zähler hat dort einen Ordner und darin einen je Jahr. Datum, Uhrzeit und Stand stehen im Dateinamen, zum Beispiel `Gas_Keller/2026/2026-12-29_13-05_1234-567_m3.jpg`. Löschst du eine Ablesung oder den Zähler, sind auch die Fotos weg.
+
+Von Haus aus liest die App das Foto selbst, ohne Internet. Unter „Fotoerkennung“ kannst du stattdessen einen KI-Dienst aus Home Assistant wählen. Dann geht das Foto dorthin, und es können Kosten entstehen.
+
+## [vorrat] Heizöl, Flüssiggas und Pellets
+Hier trägst du ein, was noch da ist. Der Verbrauch ist die Abnahme zwischen zwei Ablesungen.
+
+Nach dem Tanken schaltest du „Wurde aufgefüllt“ ein und trägst ein:
+
+- **Stand vor dem Auffüllen:** so viel war noch im Tank.
+- **Menge:** Den Stand danach rechnet die App aus. Zeigt der Tank etwas anderes an, änderst du ihn.
+- **Preis:** je 100 Liter, bei Pellets je Tonne. Oder du trägst den Rechnungsbetrag ein.
+
+**Mischpreis:** Der Rest zählt zum alten Preis, die neue Menge zum neuen. Beispiel: 500 L zu 90 € und 3.000 L zu 110 € je 100 L ergeben 107,14 €. Mit dem Mischpreis rechnet die App ab dem Tag nach dem Tanken deine Heizkosten. Er geht dem Preis unter Einstellungen vor.
+
+Bei der ersten Ablesung kannst du eintragen, wann du zuletzt getankt hast und was es gekostet hat. Damit der Tank in den Heizkosten zählt, tippst du beim Zähler auf „In die Auswertung übernehmen“.
+
+## [kosten] Kosten eintragen
+Unter **Kosten** steht alles, was keinen Zähler hat: Grundsteuer, Versicherung, Müllabfuhr, Wartung.
+
+![Erfasste Kosten](bilder/de/kosten.webp)
+
+| Eintrag | So zählt er |
+|---|---|
+| Einmalig | an dem Tag, den du einträgst |
+| Einmalig mit Enddatum | gleichmäßig auf den Zeitraum verteilt |
+| Jeden Monat, jedes Quartal, jedes Jahr | gleichmäßig auf die Tage, bis zum Enddatum |
+
+Alle Werte findest du im Designer unter „Erfasste Kosten“. Von dort ziehst du sie in Diagramme und Rechnungen.
+
+## [maschinen] Maschinen und Betrieb
+Leg für jede Maschine, jedes Fahrzeug oder jeden Raum eine Kostenstelle an. Ordnest du einen Stromzähler zu, zählt der Strom mit dem Arbeitspreis zu den Kosten. Mit einem Zähler für Betriebsstunden siehst du auch die Kosten je Stunde.
+
+Das Diagrammzeichen neben der Kostenstelle erstellt daraus einen Bericht.
+
+# Berichte
+
+## [erstellen] Berichte erstellen
+Unter **Berichte, Erstellen** wählst du Bereiche, Zeitraum und Format. „Zählerstände“ erstellt einen Nachweis aller Stände an einem Tag.
+
+Fertige Dateien stehen rechts und liegen zusätzlich im Ordner `/media/auswertungen`.
+
+## [designer] Eigene Berichte entwerfen
+Links stehen Bausteine und die Werte deiner Geräte, in der Mitte die Fläche, rechts die Einstellungen.
+
+1. Einen Baustein auf die Fläche ziehen, zum Beispiel „Säulen“.
+2. Werte auf den Baustein ziehen. Am Handy hältst du dafür kurz gedrückt, antippen geht auch.
+3. Den Baustein antippen und rechts einstellen.
+
+Jede Änderung wird von selbst gespeichert. Oben stehen Rückgängig und Wiederholen.
+
+Der Designer hat drei Schritte: **Bericht**, **PDF** und **Excel**. Was du im Bericht änderst, kommt auch in PDF und Excel an. Was du dort selbst angepasst hast, bleibt stehen. „An den Bericht angleichen“ holt den Stand aus dem Bericht zurück.
+
+| Taste | Wirkung |
+|---|---|
+| Strg + Z | rückgängig |
+| Entf | Baustein löschen |
+| Alt + Pfeil | Baustein verschieben |
+
+## [rechnung] Der Baustein Rechnung
+Eine Rechnung besteht aus Positionen. Jede hat eine Menge und einen Preis:
+
+- **Menge mal Preis:** Die Menge kommt aus einem Messwert oder ist fest.
+- **Preis je Monat:** für Grundpreise, angefangene Monate zählen anteilig.
+- **Fester Betrag** und **Prozent der Summe:** für Bonus, Rabatt oder Zuschlag.
+
+Kommt der Preis aus „Einstellungen, Preise“ und ändert er sich im Zeitraum, entstehen zwei Zeilen. Vorauszahlungen zieht die App ab und nennt Nachzahlung oder Guthaben.
+
+## [brief] Anschreiben mit Briefkopf
+Im Schritt „PDF“ setzt „Anschreiben voranstellen“ eine erste Seite vor den Bericht: Briefkopf, Text und Grußformel.
+
+- **Absender** stammt aus den Grunddaten, den **Empfänger** wählst du aus deinen Kontakten.
+- Der Briefkopf folgt den Maßen der **DIN 5008**. Form B lässt oben mehr Platz, Form A mehr Platz für Text. Beide passen in Fensterumschläge.
+- Links stehen Falzmarken und eine Lochmarke. Druck in Originalgröße, ohne „An Seite anpassen“.
+- **Unterschrift:** In den Grunddaten kannst du sie zeichnen und in der Grußformel einschalten. Ob das genügt, entscheidet der Empfänger.
+
+## [texte] Textbausteine und Platzhalter
+Im Baustein „Text“ fügt „Textbaustein einfügen“ einen fertigen Text ein. Eigene Texte speicherst du dort ebenfalls.
+
+Wörter in geschweiften Klammern füllt die App aus, zum Beispiel `{zeitraum}`, `{empfaenger}` oder `{betrag}`. Die ganze Liste steht unter dem Textfeld.
+
+**Verwende nur Sätze, die auf deinen Fall zutreffen.** Die Texte sind keine Steuer- oder Rechtsberatung.
+
+## [excel] Excel gestalten
+Ohne eigenes Layout sieht die Datei aus wie der Bericht. Mit „Excel gestalten“ legst du Blätter an und ziehst Bausteine darauf. Nur in Excel gibt es Trendlinien, Datenbalken, Farbverläufe, Filter und Minidiagramme.
+
+Diagramme und Summen sind echt. Du kannst also in Excel weiterrechnen.
+
+## [vorlagen] Vorlagen
+Unter **Berichte, Vorlagen** findest du fertige Abrechnungen, zum Beispiel für Strom, Gas, Wasser, Mieter, Elektro- und Hybrid-Firmenwagen oder Wärmepumpe. Dazu kommen Berichte je Thema, etwa Amortisation, Speicher-Check, Heizungsbericht oder Grundlast. Reichen deine Messwerte für eine Vorlage nicht, steht sie unter „Dafür fehlt noch etwas“ mit dem Grund. Fehlt nur ein Gerät, wählst du es beim Anlegen aus.
+
+Eigene Vorlagen speicherst du im Designer. Als Datei weitergegeben enthalten sie nur Platzhalter statt deiner Geräte, persönliche Angaben fehlen, solange du sie nicht ausdrücklich einschließt.
+
+## [baukasten] Bericht frei zusammenstellen
+Unter **Berichte, Zusammenstellen** baust du aus fertigen Kapiteln deinen eigenen Bericht.
+
+1. Eine fertige Mischung antippen, zum Beispiel „Spar-Check“, oder die Kapitel einzeln wählen.
+2. Die Reihenfolge mit den Pfeilen ändern.
+3. Den Aufbau wählen, getrennt für PDF und Excel. Die Vorschau zeigt sofort das Ergebnis.
+4. Namen eintragen und anlegen. Danach steht der Bericht im Menü.
+
+| PDF | Excel |
+|---|---|
+| Kapitel für Kapitel | Ein Blatt je Kapitel |
+| Fortlaufend | Alles auf einem Blatt |
+| Kurzfassung | Nur Zahlen |
+| Querformat | |
+| Mit Anschreiben | |
+
+Im Designer kannst du danach jeden Baustein ändern. Höchstens 60 Bausteine passen in einen Bericht.
+
+## [geraete] Stromfresser und Sensor-Check
+**Stromfresser und Standby** zeigt je Gerät Verbrauch, Kosten und Dauerlast. Dauerlast ist, was ein Gerät auch in seinen ruhigsten Stunden zieht. Am besten klappt das, wenn deine Geräte im Energie-Dashboard unter „Einzelne Geräte“ stehen.
+
+**Sensor-Check** prüft die Sensoren, mit denen die App rechnet: fehlende Tage, Sprünge, Stillstand, rückwärts zählende Werte und schwache Batterien. „Handeln“ heißt, dass deine Berichte dadurch falsch sein können.
+
+## [mieter] Nebenkosten auf Wohnungen verteilen
+1. Unter **Einstellungen, Grunddaten, Haus und Wohnungen** alle Wohnungen eintragen, auch leere und selbst bewohnte. Dazu Wohnfläche, Personen und Vorauszahlung.
+2. Unter **Kosten** die umlagefähigen Kosten des Jahres eintragen.
+3. **Neue Auswertung, Nebenkosten für Mieter** starten und den Schlüssel wählen.
+4. Beim Export „Alle, je eine Datei“ wählen. So entsteht für jede Wohnung eine Abrechnung.
+
+Maßgeblich ist der Schlüssel aus dem Mietvertrag. Einzelne Positionen kannst du anders verteilen, zum Beispiel Müll nach Personen. Heizung und Warmwasser rechnest du nach der Heizkostenverordnung getrennt ab. Ein- und Auszüge mitten im Jahr rechnet die App nicht anteilig.
+
+## [arbeitgeber] Ladestrom beim Arbeitgeber abrechnen
+Für Firmenwagen, die du auch privat nutzen darfst, kann der Arbeitgeber den Strom steuerfrei erstatten. Grundlage ist das Schreiben des Bundesfinanzministeriums vom 11.11.2025.
+
+- **Eigener Zähler:** Die Menge muss ein gesonderter Zähler messen, zum Beispiel in der Wallbox oder im Fahrzeug.
+- **Preis:** entweder dein Stromtarif mit anteiligem Grundpreis oder die Strompreispauschale, 2026 sind das 34 Cent je kWh.
+- **Wahlrecht:** Die Wahl gilt für ein ganzes Kalenderjahr und für alle Firmenwagen.
+- **Nachweis:** unveränderte Ladedaten, zum Beispiel Zählerfotos, Wallbox-Protokoll oder Auswertung des Fahrzeugs. Eine selbst erstellte Aufstellung allein reicht nicht.
+
+**Neue Auswertung, Firmenwagen laden** baut Bericht und Anschreiben. Sprich vorher mit deinem Arbeitgeber ab, was er braucht.
+
+# Einstellungen
+
+## [grunddaten] Grunddaten
+Absender, Kontakte und Wohnungen trägst du einmal ein. Briefkopf, Texte und Verteilung greifen darauf zu. Änderst du etwas, gilt es ab sofort in allen Berichten.
+
+## [messgeraete] Messgeräte
+Mit diesen Sensoren rechnen die Standardseiten. Am PC ziehst du ein Gerät auf den passenden Platz, am Handy tippst du den Platz an. Darunter steht der Verbrauch der letzten 30 Tage zur Kontrolle.
+
+**Vorschläge:** Was dein Energie-Dashboard schon kennt, bietet die App von selbst an. Weitere Geräte sucht sie über den Namen. Prüfe die Vorschläge, bevor du sie übernimmst.
+
+Überall, wo du ein Gerät auswählst, steht oben „Passt wahrscheinlich“. Darunter siehst du, warum: etwa weil es im Energie-Dashboard steht oder der Name passt. Die App warnt auch, wenn ein Wert nur je Tag zählt, gerade nicht erreichbar oder schon vergeben ist.
+
+**Gartenwasser** zieht die App beim Abwasser ab. Das gilt nur, wenn dein Entsorger den Abzugszähler anerkennt.
+
+## [preise] Preise
+- **Aktuelle Preise** gelten für alle Tage, zu denen nichts anderes hinterlegt ist.
+- **Preisänderung vormerken:** Der neue Preis gilt ab dem Stichtag von selbst.
+- **Frühere Preise:** Ohne sie rechnet die App auch alte Monate mit dem heutigen Preis.
+- **Abschlag:** Damit siehst du, ob eine Nachzahlung droht.
+- **Solaranlage:** Kosten, Förderung, Leistung und Einspeisevergütung, für die Amortisation.
+- **Heizung:** Preise für Heizöl, Pellets, Fernwärme und einen eigenen Wärmepumpentarif.
+
+Gibt es in Home Assistant passende Helfer, benutzt die App diese. Sonst speichert sie die Preise selbst.
+
+## [automatik] Berichte von selbst
+Unter **Einstellungen, Automatik** erstellt die App am 1. des Monats ab 6 Uhr den Bericht für den Vormonat, im Januar auch den Jahresbericht. Auf Wunsch meldet sich Home Assistant, sobald er fertig ist.
+
+## [sprache] Sprache
+Die App folgt der Sprache von Home Assistant. Unter **Einstellungen, Einrichtung** stellst du sie fest ein, dazu getrennt die Sprache der Berichte. Im Designer kannst du die Sprache auch für einen einzelnen Bericht wählen, zum Beispiel für einen englischsprachigen Mieter.
+
+# Daten und Sicherheit
+
+## [daten] Wo liegen die Daten?
+| Was | Wo |
+|---|---|
+| Einstellungen, Grunddaten, Kosten, Entwürfe | im Datenordner der App |
+| Fertige Berichte | `/media/auswertungen` |
+| Zählerfotos | `/media/auswertungen/fotos` |
+| Messwerte | in der Langzeitstatistik von Home Assistant |
+
+Die App schickt nichts ins Internet. Einzige Ausnahme: Du wählst selbst einen KI-Dienst für die Fotoerkennung.
+
+## [zugriff] Wer darf was?
+Die App ist nur nach Anmeldung in Home Assistant erreichbar und erscheint nur bei Administratoren im Menü. Einen eigenen Zugang von außen hat sie nicht.
+
+## [sicherung] Sichern und aktualisieren
+Eine Sicherung von Home Assistant enthält die Daten der App, wenn du sie dabei auswählst. Nimm den Ordner „Medien“ dazu, dort liegen Berichte und Fotos.
+
+Lies vor einem Update das Änderungsprotokoll und leg eine Sicherung an.
+
+## [probleme] Wenn etwas hakt
+| Problem | Das hilft |
+|---|---|
+| Keine Messwerte | Unter „Messgeräte“ prüfen, ob der richtige Sensor gewählt ist. Er braucht eine Langzeitstatistik. |
+| Ein Gerät fehlt in der Auswahl | Der Sensor braucht in Home Assistant eine Zustandsklasse, sonst entsteht keine Statistik. |
+| Zähler lässt sich nicht anlegen | Die MQTT-Integration muss laufen. |
+| Kosten sind null | Unter „Preise“ fehlt der Arbeitspreis. |
+| Vergleich mit dem Vorjahr fehlt | Im Vorjahr gab es noch keine Messwerte. |
+| Raumklima zeigt kein Lüften | Es muss erst ein ganzer Tag nach der Auswahl vergangen sein. |
+
+Hilft das nicht, sieh in das Protokoll der App.
+
+# Über dieses Projekt
+
+## [hinweise] Was du wissen solltest
+- **Privates Hobbyprojekt:** Dahinter steht keine Firma. Es gibt keinen Kundendienst und keine zugesagten Updates.
+- **Von KI geschrieben:** Der größte Teil des Codes, der Texte und der Übersetzungen stammt von einer KI. Die App wird getestet, aber niemand Unabhängiges hat ihre Sicherheit geprüft.
+- **Ohne Gewähr:** Du nutzt die App auf eigene Verantwortung, soweit das Gesetz nichts anderes vorschreibt. Verbindlich sind die geeichten Zähler und die Rechnung deines Versorgers.
+- **Keine Beratung:** Prüfe jede Abrechnung, bevor du sie verschickst. Steuer- und Mietrecht ändern sich. Frag im Zweifel Steuerberater, Finanzamt oder Mieterverein.
+- **Kostenlos:** Die App hat keine Werbung und meldet nichts an den Entwickler.
+
+## [datenschutz] Datenschutz
+Du betreibst die App selbst. Messwerte, Berichte und Fotos bleiben auf deinem Gerät. Nur wenn du für Zählerfotos einen KI-Dienst aus Home Assistant auswählst, geht das Foto an diesen Dienst.
+
+Berichte und Zählerfotos liegen im Medienordner und können persönliche Angaben enthalten. Rechnest du für Mieter ab, bist du für deren Daten verantwortlich.
+
+## [lizenzen] Lizenzen
+HA Entity Report ist freie Software unter der GNU AGPL-3.0. Du darfst sie benutzen, verändern und weitergeben. Bietest du eine veränderte Fassung über ein Netz an, musst du deren Nutzern den Quellcode geben.
+
+| Baustein | Wofür | Lizenz |
+|---|---|---|
+| aiohttp | Webserver | Apache-2.0 und MIT |
+| ReportLab | PDF-Berichte | BSD-3-Clause |
+| XlsxWriter | Excel-Berichte | BSD-2-Clause |
+| pypdfium2 mit PDFium | Vorschau der Seiten | BSD-3-Clause und Apache-2.0 |
+| RapidOCR, ONNX Runtime | Zählerstand vom Foto lesen | Apache-2.0 und MIT |
+| Liberation Fonts | Schrift in PDF-Berichten | SIL OFL 1.1 |
+
+Genannte Marken wie Home Assistant oder Excel gehören ihren Inhabern. Es besteht keine Verbindung zu ihnen.

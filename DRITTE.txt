@@ -1,0 +1,81 @@
+HA Entity Report: verwendete Bausteine / third-party components
+
+HA Entity Report selbst steht unter der GNU AGPL-3.0. Es ist ein privates Hobbyprojekt, der Code stammt zum größten Teil von einer KI.
+HA Entity Report itself is licensed under the GNU AGPL-3.0. It is a private hobby project, most of the code was written by an AI.
+
+Dieses Projekt enthält keinen fremden Programmcode. Die folgenden Bausteine werden erst beim Bauen der App auf deinem Gerät geladen und bleiben unter ihren eigenen Lizenzen.
+This project contains no third-party source code. The components below are downloaded when the app is built on your device and remain under their own licences.
+
+DIREKT VERWENDET / USED DIRECTLY
+- aiohttp 3.14.5: Apache-2.0 AND MIT, https://github.com/aio-libs/aiohttp
+  aiohttp contributors
+- reportlab 5.1.3: BSD-3-Clause, https://www.reportlab.com
+  Copyright (c) 2000-2024 ReportLab Inc.
+- XlsxWriter 3.3.5: BSD-2-Clause, https://github.com/jmcnamara/XlsxWriter
+  Copyright (c) 2013-2026 John McNamara
+- pypdfium2 5.16.1: BSD-3-Clause, Apache-2.0, https://github.com/pypdfium2-team/pypdfium2
+  enthält PDFium / includes PDFium
+- rapidocr 3.10.1: Apache-2.0, https://github.com/RapidAI/RapidOCR
+  Copyright (c) 2021 RapidOCR Authors
+- onnxruntime 1.32.0: MIT, https://github.com/microsoft/onnxruntime
+  Copyright (c) Microsoft Corporation
+- tzdata 2026.6: Apache-2.0, https://github.com/python/tzdata
+  Copyright (c) 2020 Paul Ganssle (Google)
+
+KOMMEN MIT DIESEN PAKETEN / INSTALLED ALONG WITH THEM
+- aiohappyeyeballs: PSF-2.0
+- aiosignal, frozenlist, multidict, propcache, yarl: Apache-2.0
+- attrs: MIT
+- certifi: MPL-2.0
+- charset-normalizer, colorlog, pyclipper, PyYAML, six, urllib3: MIT
+- flatbuffers, requests: Apache-2.0
+- idna, protobuf: BSD-3-Clause
+- numpy: BSD-3-Clause AND 0BSD AND MIT AND CC0-1.0
+- omegaconf: BSD-3-Clause
+- opencv-python-headless: Apache-2.0, enthält FFmpeg / includes FFmpeg (LGPL-2.1)
+- packaging: Apache-2.0 OR BSD-2-Clause
+- pillow: MIT-CMU
+- shapely: BSD-3-Clause, enthält GEOS / includes GEOS (LGPL-2.1)
+- tqdm: MPL-2.0 AND MIT
+
+IM CONTAINER / IN THE CONTAINER
+- Python 3.13: PSF-2.0, https://docs.python.org/3/license.html
+- Debian (Image python:3.13-slim): Texte unter / texts in /usr/share/doc, https://sources.debian.org
+- Liberation Fonts (Schrift in PDF-Berichten / font in PDF reports): SIL Open Font License 1.1, https://github.com/liberationfonts
+- Modelle für die Texterkennung / text recognition models: PaddleOCR, Apache-2.0, https://github.com/PaddlePaddle/PaddleOCR
+
+Die vollständigen Lizenzdateien liegen im Container neben jedem Paket (Ordner *.dist-info).
+The complete licence files are in the container next to each package (folders *.dist-info).
+
+MARKEN / TRADEMARKS
+HA Entity Report ist ein unabhängiges Freizeitprojekt und mit keinem der genannten Unternehmen und Projekte verbunden. Home Assistant ist eine Marke der Open Home Foundation. Excel ist eine Marke der Microsoft-Unternehmensgruppe. Weitere genannte Produkt- und Herstellernamen gehören ihren Inhabern. Sie stehen hier nur, um zu beschreiben, womit die App zusammenarbeitet.
+HA Entity Report is an independent spare-time project and is not affiliated with any of the companies and projects mentioned. Home Assistant is a trademark of the Open Home Foundation. Excel is a trademark of the Microsoft group of companies. Other product and manufacturer names belong to their owners and are only mentioned to describe what the app works with.
+
+QUELLEN FÜR RICHTWERTE / SOURCES OF REFERENCE VALUES
+- Wasserverbrauch je Person / water use per person: BDEW
+- Luftfeuchte in Wohnräumen / indoor humidity: Umweltbundesamt
+
+LIZENZTEXTE / LICENCE TEXTS
+
+MIT
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+BSD-2-Clause, BSD-3-Clause
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+3. (nur BSD-3-Clause / BSD-3-Clause only) Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+Apache-2.0: https://www.apache.org/licenses/LICENSE-2.0
+MPL-2.0: https://www.mozilla.org/MPL/2.0/
+PSF-2.0: https://docs.python.org/3/license.html
+SIL OFL 1.1: https://openfontlicense.org
+LGPL-2.1: https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html
+GNU AGPL-3.0: Datei / file AGPL-3.0.txt

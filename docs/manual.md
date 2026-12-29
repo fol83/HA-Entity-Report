@@ -1,0 +1,639 @@
+# HA Entity Report: Manual
+
+Version 1.11.0. This manual is also in the app under “Settings, Help”, with search, guided tours and printing.
+
+- **Getting started**
+  - [What HA Entity Report does](#ueberblick)
+  - [All features at a glance](#funktionen)
+  - [First setup](#einrichtung)
+  - [How a report is made, in pictures](#rundgang)
+  - [See only what you need](#auswahl)
+  - [Checklist for the year](#checkliste)
+- **Explained step by step**
+  - [Quick tour](#tour-rundgang)
+  - [Read a meter](#tour-zaehler)
+  - [Enter costs](#tour-kosten)
+  - [Your first report](#tour-bericht)
+  - [Set up](#tour-einrichten)
+- **Analyse**
+  - [Electricity, gas and water](#auswerten)
+  - [Solar system and battery](#solar)
+  - [Heating](#heizung)
+  - [Company car](#firmenwagen)
+  - [Indoor climate](#raumklima)
+  - [Entities](#entitaeten)
+- **Record**
+  - [Meters without a sensor](#zaehler)
+  - [Read the meter from a photo](#fotos)
+  - [Heating oil, LPG and pellets](#vorrat)
+  - [Enter costs](#kosten)
+  - [Machines and small businesses](#maschinen)
+- **Reports**
+  - [Create reports](#erstellen)
+  - [Design your own reports](#designer)
+  - [The invoice block](#rechnung)
+  - [Cover letter with letterhead](#brief)
+  - [Text blocks and placeholders](#texte)
+  - [Design the Excel file](#excel)
+  - [Templates](#vorlagen)
+  - [Combine your own report](#baukasten)
+  - [Power guzzlers and sensor check](#geraete)
+  - [Split running costs between flats](#mieter)
+  - [Claiming charging costs from your employer](#arbeitgeber)
+- **Settings**
+  - [Basic data](#grunddaten)
+  - [Meters and sensors](#messgeraete)
+  - [Prices](#preise)
+  - [Automatic reports](#automatik)
+  - [Language](#sprache)
+- **Data and security**
+  - [Where is the data?](#daten)
+  - [Who may do what?](#zugriff)
+  - [Back up and update](#sicherung)
+  - [If something goes wrong](#probleme)
+- **About this project**
+  - [What you should know](#hinweise)
+  - [Privacy](#datenschutz)
+  - [Licences](#lizenzen)
+
+## Getting started
+
+<a name="ueberblick"></a>
+### What HA Entity Report does
+
+The app evaluates what Home Assistant measures anyway: electricity, gas, water, charging, temperature and humidity. You can add meters you read by hand and costs you enter yourself. The result is a report as PDF or Excel, with a cover letter if you like.
+
+The menu follows the workflow:
+
+| Area | What you find there |
+|---|---|
+| Overview | all costs at a glance |
+| Analyse | electricity, solar system, heating, gas, water, company car, indoor climate |
+| Manual readings | add and read meters without a sensor, also by photo |
+| Costs | enter insurance, refuse collection, maintenance |
+| Reports | create, design your own, templates |
+| Settings | basic data, meters, prices, automation, language |
+
+The question mark at the top right helps on every page: it shows you around in a short tour or opens the matching chapter of this manual.
+
+<a name="funktionen"></a>
+### All features at a glance
+
+**Analyse**
+
+| Feature | What it does |
+|---|---|
+| Costs and consumption | electricity, gas, water and waste water by day, month or year |
+| Comparison with last year | only over days that have readings in both years |
+| Projection | expected costs to the end of the period, with additional payment or credit |
+| Solar system | self-consumption, self-sufficiency, payback, battery, spare solar power by hour |
+| Heating | gas, oil, pellets, district heating, heat pump and electric heaters compared |
+| Weather-adjusted | consumption in the same weather, per heating degree day |
+| Power guzzlers | costs and continuous load per device, what has increased |
+| Sensor check | gaps, jumps, standstill, weak batteries |
+| Base load | what runs around the clock and what it costs |
+| Who uses what? | individual devices from the energy dashboard, by device or area |
+| Indoor climate | how often you air the rooms, humidity and estimated mould risk |
+
+**Record**
+
+| Feature | What it does |
+|---|---|
+| Meters without a sensor | 27 templates, from heat meters to operating hours |
+| Photo recognition | reads the meter from a photo, without internet if you like |
+| Stocks | consumption from a falling tank level or pellet stock |
+| Check reading | shows how accurate a sensor is |
+| Costs | one-off or recurring, also per machine and operating hour |
+
+**Reports**
+
+| Feature | What it does |
+|---|---|
+| Assistant | takes you to a finished report in a few steps |
+| Designer | drag charts, tables and invoices onto the page |
+| Cover letter | letterhead to DIN 5008, text blocks, closing, signature |
+| Allocation | split costs between flats by area, people, units or shares |
+| Excel | your own sheets with real charts and sum formulas |
+| Combine | build reports from chapters, 5 layouts for PDF and 3 for Excel |
+| Templates | 34 ready-made analyses and statements, save and share your own |
+| Automation | reports at the start of the month, all by themselves |
+
+<a name="einrichtung"></a>
+### First setup
+
+When you open the app for the first time, you choose what interests you. This becomes your plan, with one step for each item. For electricity, for example, it goes on like this:
+
+1. **Choose the meter:** if Home Assistant already measures it, tap it. Otherwise choose to read it yourself.
+2. **Enter the price:** the unit price and base price are on your last bill. Enter them including VAT.
+3. **See the report:** choose what goes in. The report then appears in the menu under your own reports.
+
+You can stop at any time. Carry on with “New analysis”, which also offers solar system, heating, water, company car, tenant statement, indoor climate and machines. **Settings, Setup** shows what is still missing.
+
+<a name="rundgang"></a>
+### How a report is made, in pictures
+
+**1. Look at the overview.** At the top you choose a month, a year or any period.
+
+<a href="../ha_entity_report/app/static/hilfe/bilder/en/uebersicht.webp"><img src="../ha_entity_report/app/static/hilfe/bilder/en/uebersicht.webp" alt="Cost overview" width="640"></a>
+
+**2. Start a new analysis.** The assistant only asks what it needs.
+
+<a href="../ha_entity_report/app/static/hilfe/bilder/en/assistent.webp"><img src="../ha_entity_report/app/static/hilfe/bilder/en/assistent.webp" alt="Choices in the assistant" width="640"></a>
+
+**3. Adjust it in the designer.** Drag readings from your devices onto the blocks. Every change is saved automatically.
+
+<a href="../ha_entity_report/app/static/hilfe/bilder/en/designer.webp"><img src="../ha_entity_report/app/static/hilfe/bilder/en/designer.webp" alt="Designer with an invoice" width="640"></a>
+
+**4. Cover letter and page preview.** The “PDF” step shows the real pages.
+
+<a href="../ha_entity_report/app/static/hilfe/bilder/en/anschreiben.webp"><img src="../ha_entity_report/app/static/hilfe/bilder/en/anschreiben.webp" alt="Page preview with letterhead" width="640"></a>
+
+**5. Export.** On the report page, tap “Export” and choose PDF, Excel or both.
+
+<a name="auswahl"></a>
+### See only what you need
+
+When you start the app for the first time, it asks what you want to analyse. For heating and solar it asks a short follow-up: how do you heat, and do you have a battery? That decides what you see:
+
+- **Menu:** without gas there is no gas page, without tenants no flats. You can always read meters.
+- **Reports:** for each topic the app suggests reports your readings are sufficient for.
+- **Setup:** your plan has one step for each item you chose.
+- **Assistant and templates:** what fits comes first, everything else is behind “More analyses” and “Show all templates”.
+- **PDF and Excel** leave out columns you do not need.
+
+<a href="../ha_entity_report/app/static/hilfe/bilder/en/auswahl.webp"><img src="../ha_entity_report/app/static/hilfe/bilder/en/auswahl.webp" alt="Choices on first start" width="640"></a>
+
+You can change your choice at any time under **Settings, Setup**. What you deselect is only hidden, your data is kept.
+
+<a name="checkliste"></a>
+### Checklist for the year
+
+**Every month**
+
+- read meters without a sensor, ideally with a photo
+- enter bills under costs
+- send the charging statement to your employer
+
+**At the turn of the year**
+
+- read all meters on 31 December and keep the record from the meter readings report
+- enter new prices in advance
+- decide whether the tariff or the flat rate applies to the company car in the new year
+- create the statement for tenants; in Germany it must arrive within twelve months of the end of the period
+
+## Explained step by step
+
+<a name="tour-rundgang"></a>
+### Quick tour
+
+1. The menu follows the workflow: analyse, record, report, set up.
+2. Choose a month, a year or any period here. The arrows step through.
+3. The key figures, compared with last year.
+4. Tap a bar to see details. Tapping the legend hides a series.
+5. “New analysis” starts an assistant that takes you to a finished report.
+6. The question mark is on every page. It helps right where you are.
+
+<a name="tour-zaehler"></a>
+### Read a meter
+
+1. Add a meter here. Templates fill in the unit and type for you.
+2. Every meter has a card. “Read meter” opens the entry form, with a photo if you like.
+3. From the second reading on you see the consumption. Home Assistant gets the meter as a device with its own statistics.
+
+<a name="tour-kosten"></a>
+### Enter costs
+
+1. Enter anything without a meter here, for example insurance or refuse collection.
+2. Recurring costs are spread evenly over the days, so they fit any period.
+3. Use cost centres to assign costs to a machine, a vehicle or a room.
+
+<a name="tour-bericht"></a>
+### Your first report
+
+1. Choose what you want to evaluate. The assistant then only asks what it needs.
+2. Create ready-made standard reports here, as PDF, Excel or both.
+3. Templates for typical statements are here. You can save and share your own.
+4. Your own reports are here. Tap one to change it in the designer.
+
+<a name="tour-einrichten"></a>
+### Set up
+
+1. Assign the meters first. The consumption of the last 30 days helps you check.
+2. Then enter the prices from your last bill. New prices can be entered in advance with a start date.
+3. Enter sender, contacts and flats just once. Cover letters and allocation use them.
+4. Finally, you can have reports created automatically at the start of the month.
+5. See what is still missing here, change what you analyse and set the language.
+
+## Analyse
+
+<a name="auswerten"></a>
+### Electricity, gas and water
+
+- **Period:** month, year or custom at the top. The arrows step through.
+- **Tap a bar:** shows details. From a month you can open its days.
+- **Tap the legend:** hides a series and shows it again.
+- **Per month or cumulative:** cumulative shows early whether a year is getting more expensive.
+- **Pencil at the top:** rebuild the page in the designer. You can restore the original at any time.
+
+The comparison with last year only starts on the first day that has readings in both years. The date is shown next to it.
+
+**Heating degree days:** for each day, 20 °C minus the daily mean, as soon as the mean is below 15 °C. If consumption per degree day falls, you heated more economically in the same weather.
+
+<a name="solar"></a>
+### Solar system and battery
+
+The app needs three meters: generation, feed-in and grid consumption. If you have a battery, charging and discharging are added.
+
+<a href="../ha_entity_report/app/static/hilfe/bilder/en/solar.webp"><img src="../ha_entity_report/app/static/hilfe/bilder/en/solar.webp" alt="Solar system page" width="640"></a>
+
+| Value | Meaning |
+|---|---|
+| Self-sufficiency | share of your consumption that did not come from the grid |
+| Self-consumption rate | share of the solar power you used yourself |
+| Benefit | grid electricity saved plus feed-in payment |
+| Battery efficiency | energy discharged per energy charged |
+| Full cycles | energy discharged divided by the capacity |
+
+**Reports on this topic**
+
+- **Solar system at a glance:** yield, self-consumption and benefit over the year.
+- **Payback:** what has been earned and when the system is paid off. The app estimates months before measurement began and says so.
+- **Battery report:** efficiency, full cycles, losses and benefit.
+- **Is a battery worth it?** Uses your hourly values to work out what batteries from 1 to 15 kWh would have achieved.
+- **Move consumption into the sun:** at what time power is left over and what uses a lot.
+
+**Battery connected directly to the panels:** with some batteries for balcony systems the solar meter only measures behind the battery. In that case switch on “connected directly to the panels”, otherwise the app counts the power twice.
+
+Taxes, interest and future electricity prices are not included. The results are estimates, not a promise.
+
+<a name="heizung"></a>
+### Heating
+
+Choose how you heat. You can combine several, the app converts everything into kilowatt hours of heat and compares the price.
+
+| Heating | What you need |
+|---|---|
+| Gas | gas meter |
+| Heating oil, pellets | tank level or stock, read by hand or by a sensor |
+| District heating | heat meter |
+| Heat pump | electricity meter, plus a heat meter for the performance factor |
+| Electric heaters | one electricity meter per heater, for example a metering plug |
+
+**In the same weather:** with an outdoor temperature sensor the app tells you whether you heated more economically or the winter was just milder.
+
+**Performance factor:** heat per kilowatt hour of electricity. The report also states from which factor the heat pump is cheaper than gas.
+
+**Stock:** for oil and pellets the app estimates how long the stock lasts and when you should order.
+
+Electricity for heating is also part of your electricity costs, so do not add the two together.
+
+<a name="firmenwagen"></a>
+### Company car
+
+The page shows charging energy, reimbursement and kilometres driven. You can create the statement for your employer as a PDF, with meter readings, charging point and room for a signature. Enter the number plate and charging point under **Settings, Prices**.
+
+How to add your own letter is explained under “Claiming charging costs from your employer”.
+
+<a name="raumklima"></a>
+### Indoor climate
+
+For each room you choose window contacts, humidity and temperature. The app suggests matching sensors from your areas in Home Assistant.
+
+<a href="../ha_entity_report/app/static/hilfe/bilder/en/raumklima.webp"><img src="../ha_entity_report/app/static/hilfe/bilder/en/raumklima.webp" alt="Indoor climate by room" width="640"></a>
+
+- **Windows are counted from the moment you choose them.** Home Assistant keeps this history for a few days only; the app remembers every day permanently.
+- **40 to 60 percent humidity is recommended** (German Environment Agency).
+- **Cold spots on walls** are estimated from indoor air and outdoor temperature, with a temperature factor of 0.7. This does not replace a measurement.
+- **Better leave out interior doors,** otherwise it looks as if the window were open half the day.
+- A simple contact cannot tell whether a window is tilted or wide open.
+
+<a name="entitaeten"></a>
+### Entities
+
+“Entities” lists everything Home Assistant knows, with area, device, labels and integration. Disabled entities are left out.
+
+- **Search and filter:** by name, area, label, integration and type
+- **Problems first:** unavailable, orphaned, without area, without label or low battery
+- **History:** tap an entity. Numbers appear as a chart, switches and contacts with duration and number of changes.
+- **Own report:** one tap turns an entity with long-term statistics into a report with chart and table.
+- **Export the list:** the filtered list is available as PDF and Excel, for example as an inventory of your home.
+
+<a href="../ha_entity_report/app/static/hilfe/bilder/en/entitaeten.webp"><img src="../ha_entity_report/app/static/hilfe/bilder/en/entitaeten.webp" alt="All entities with search and filters" width="640"></a>
+
+There are also five ready-made chapters for your reports:
+
+| Chapter | What it shows |
+|---|---|
+| Inventory | devices and entities per area |
+| Tidiness | devices without area or label, empty areas, duplicate names, orphaned entities |
+| Unavailable | which devices are down right now and since when |
+| Batteries | level, loss per month and roughly how long they will last |
+| Running times | how long lights and switches were on and how often they were switched |
+
+Running times only go back as far as Home Assistant keeps its history, usually ten days. After a restart, “since when” counts from the restart.
+
+## Record
+
+<a name="zaehler"></a>
+### Meters without a sensor
+
+Under **Manual readings** you add what Home Assistant does not measure itself. Each meter has its own entry in the menu there.
+
+1. Add a new meter and choose a template, for example garden water, heat or operating hours.
+2. Enter name, area and meter number.
+3. Enter the first reading. Consumption appears from the second reading on.
+
+<a href="../ha_entity_report/app/static/hilfe/bilder/en/zaehler.webp"><img src="../ha_entity_report/app/static/hilfe/bilder/en/zaehler.webp" alt="Meter templates" width="640"></a>
+
+The meter appears in Home Assistant as a device with an area and a label. Its statistics can also be selected in the energy dashboard. The MQTT integration has to be running.
+
+**Meter replaced?** Switch on the option for a replaced meter when you take the reading. Enter the last reading of the old meter at the top and the first reading of the new one below.
+
+**Check reading:** choose a sensor to compare with. From the second reading on you see how far it is off.
+
+**Corrected sensor:** switch it on for the meter if a sensor is off. The app then creates a second sensor in Home Assistant. It continues counting with the original, compensates for the measured deviation and is right again after every reading. The original stays unchanged. You can select the corrected sensor in the energy dashboard.
+
+<a name="fotos"></a>
+### Read the meter from a photo
+
+Start a reading, then tap the photo button. The app reads the value and fills it in. Nothing is saved until you confirm.
+
+- Get close and avoid reflections.
+- Enter the number of decimal places; on the meter they are usually red.
+- An older picture from your library brings its own time.
+
+**As evidence:** confirmed photos are stored in Home Assistant under Media, auswertungen, Zaehlerfotos. Each meter has a folder there with one subfolder per year. Date, time and reading are in the file name, for example `Gas_cellar/2026/2026-12-29_13-05_1234-567_m3.jpg`. If you delete a reading or the meter, its photos are deleted too.
+
+By default the app reads the photo itself, without internet. Under photo recognition you can choose an AI service from Home Assistant instead. The photo is then sent there, and it may cost money.
+
+<a name="vorrat"></a>
+### Heating oil, LPG and pellets
+
+Here you enter what is left. Consumption is the decrease between two readings.
+
+After a delivery, switch on “Has been refilled” and enter:
+
+- **Level before refilling:** what was still in the tank.
+- **Quantity:** the app works out the level afterwards. If the tank shows something else, change it.
+- **Price:** per 100 litres, for pellets per tonne. Or enter the invoice amount.
+
+**Average price:** the rest counts at the old price, the new quantity at the new one. Example: 500 L at €90 and 3,000 L at €110 per 100 L give €107.14. From the day after the delivery the app uses this average for your heating costs. It takes precedence over the price in Settings.
+
+With the first reading you can enter when you last refilled and what it cost. To include the tank in the heating costs, tap “Include in the analysis” on the meter.
+
+<a name="kosten"></a>
+### Enter costs
+
+**Costs** holds everything without a meter: property tax, insurance, refuse collection, maintenance.
+
+<a href="../ha_entity_report/app/static/hilfe/bilder/en/kosten.webp"><img src="../ha_entity_report/app/static/hilfe/bilder/en/kosten.webp" alt="Recorded costs" width="640"></a>
+
+| Entry | How it counts |
+|---|---|
+| One-off | on the day you enter |
+| One-off with an end date | spread evenly over the period |
+| Every month, quarter or year | spread evenly over the days, until the end date |
+
+In the designer you find all values under recorded costs. Drag them into charts and invoices from there.
+
+<a name="maschinen"></a>
+### Machines and small businesses
+
+Create a cost centre for each machine, vehicle or room. If you assign an electricity meter, its energy is added to the costs at the unit price. With an operating hours meter you also see the cost per hour.
+
+The chart symbol next to the cost centre turns it into a report.
+
+## Reports
+
+<a name="erstellen"></a>
+### Create reports
+
+Under **Reports, Create** you choose areas, period and format. The meter readings report records all readings on one day.
+
+Finished files are listed on the right and are also stored in the folder `/media/auswertungen`.
+
+<a name="designer"></a>
+### Design your own reports
+
+Blocks and the readings of your devices are on the left, the page is in the middle, the settings are on the right.
+
+1. Drag a block onto the page, for example bars.
+2. Drag readings onto the block. On a phone, press and hold briefly; tapping works too.
+3. Tap the block and adjust it on the right.
+
+Every change is saved automatically. Undo and redo are at the top.
+
+The designer has three steps: **Report**, **PDF** and **Excel**. Changes in the report also reach the PDF and Excel. What you adjusted there yourself stays as it is. You can match them to the report again at any time.
+
+| Key | Effect |
+|---|---|
+| Ctrl + Z | undo |
+| Delete | delete the block |
+| Alt + arrow | move the block |
+
+<a name="rechnung"></a>
+### The invoice block
+
+An invoice consists of items. Each has a quantity and a price:
+
+- **Quantity times price:** the quantity comes from a reading or is fixed.
+- **Price per month:** for base prices; part months count pro rata.
+- **Fixed amount** and **percentage of the total:** for bonus, discount or surcharge.
+
+If the price comes from the price settings and changes during the period, you get two lines. The app deducts advance payments and states the additional payment or credit.
+
+<a name="brief"></a>
+### Cover letter with letterhead
+
+In the “PDF” step you can put a cover letter in front of the report: letterhead, text and closing.
+
+- The **sender** comes from the basic data; choose the **recipient** from your contacts.
+- The letterhead follows the German standard **DIN 5008**. Form B leaves more room at the top, form A more room for text. Both fit window envelopes.
+- Fold marks and a punch mark are on the left. Print at actual size, without fitting to the page.
+- **Signature:** draw it in the basic data and switch it on in the closing block. Whether that is enough is up to the recipient.
+
+<a name="texte"></a>
+### Text blocks and placeholders
+
+In a text block you can insert a ready-made text and save your own.
+
+The app fills in words in curly brackets, for example `{zeitraum}` (period), `{empfaenger}` (recipient) or `{betrag}` (amount). The full list is below the text field. The placeholders are the same in every language.
+
+**Only use sentences that are true for you.** The texts are not tax or legal advice.
+
+<a name="excel"></a>
+### Design the Excel file
+
+Without your own layout the file looks like the report. You can also add sheets and drag blocks onto them. Trend lines, data bars, colour scales, filters and mini charts exist only in Excel.
+
+Charts and sums are real, so you can keep calculating in Excel.
+
+<a name="vorlagen"></a>
+### Templates
+
+Under **Reports, Templates** you find ready-made statements, for example for electricity, gas, water, tenants, electric and hybrid company cars or heat pumps. There are also reports by topic, such as payback, battery check, heating report or base load. If your readings are not sufficient for a template, it is listed under “Something is still missing for these” with the reason. If only a device is missing, you choose it when creating the report.
+
+You save your own templates in the designer. When shared as a file they contain only placeholders instead of your devices, and personal details are left out unless you explicitly include them.
+
+<a name="baukasten"></a>
+### Combine your own report
+
+Under **Reports, Combine** you build your own report from ready-made chapters.
+
+1. Tap a ready-made mix, for example “Savings check”, or choose the chapters one by one.
+2. Change the order with the arrows.
+3. Choose the layout, separately for PDF and Excel. The preview shows the result straight away.
+4. Enter a name and create it. The report is then in the menu.
+
+| PDF | Excel |
+|---|---|
+| Chapter by chapter | One sheet per chapter |
+| Continuous | Everything on one sheet |
+| Short version | Numbers only |
+| Landscape | |
+| With cover letter | |
+
+You can change every block in the designer afterwards. A report holds 60 blocks at most.
+
+<a name="geraete"></a>
+### Power guzzlers and sensor check
+
+**Power guzzlers and standby** shows consumption, costs and continuous load for each device. Continuous load is what a device draws even in its quietest hours. It works best if your devices are listed in the energy dashboard under “Individual devices”.
+
+**Sensor check** examines the sensors the app calculates with: missing days, jumps, standstill, values counting backwards and weak batteries. “Act” means that your reports may be wrong because of it.
+
+<a name="mieter"></a>
+### Split running costs between flats
+
+1. Under **Settings, Basic data** enter all flats, including empty ones and your own. Add floor area, people and advance payment.
+2. Under **Costs** enter the year’s allocable costs.
+3. Start a **New analysis** for tenants and choose the allocation key.
+4. When exporting, choose one file per flat. You then get a statement for each one.
+
+The key in the tenancy agreement decides. Single items can be split differently, for example refuse by people. In Germany, heating and hot water are billed separately under the Heating Costs Ordinance. The app does not prorate tenants moving in or out during the year.
+
+<a name="arbeitgeber"></a>
+### Claiming charging costs from your employer
+
+This chapter describes the German rules. For company cars you may also use privately, the employer can reimburse the electricity tax-free. The basis is the letter of the Federal Ministry of Finance dated 11 November 2025.
+
+- **Separate meter:** the energy must be measured by a separate meter, for example in the wallbox or in the car.
+- **Price:** either your tariff with a share of the base price, or the flat electricity rate, which is 34 cents per kWh in 2026.
+- **Choice:** it applies to a whole calendar year and to all company cars.
+- **Proof:** unaltered charging data, for example meter photos, a wallbox log or the car’s own records. A list you made yourself is not enough.
+
+The **New analysis** for company car charging builds the report and the letter. Ask your employer first what they need.
+
+## Settings
+
+<a name="grunddaten"></a>
+### Basic data
+
+Enter sender, contacts and flats once. Letterhead, texts and allocation use them. A change applies to all reports immediately.
+
+<a name="messgeraete"></a>
+### Meters and sensors
+
+The standard pages calculate with these sensors. On a PC you drag a device onto the right slot, on a phone you tap the slot. The consumption of the last 30 days is shown below as a check.
+
+**Suggestions:** the app offers what your energy dashboard already knows. It finds further devices by name. Check the suggestions before you accept them.
+
+Wherever you choose a device, “Probably a match” is at the top. Below it you see why: for example because it is in the energy dashboard or the name matches. The app also warns if a value only counts per day, is currently unavailable or already assigned.
+
+The app deducts **garden water** from the waste water. This only applies if your supplier accepts the deduction meter.
+
+<a name="preise"></a>
+### Prices
+
+- **Current prices** apply to all days without another price.
+- **Price change in advance:** the new price applies automatically from its start date.
+- **Earlier prices:** without them the app uses today’s price for old months too.
+- **Instalment:** shows whether an additional payment is likely.
+- **Solar system:** costs, subsidy, power and feed-in tariff, for the payback.
+- **Heating:** prices for heating oil, pellets, district heating and a separate heat pump tariff.
+
+If Home Assistant has matching helpers, the app uses them. Otherwise it stores the prices itself.
+
+<a name="automatik"></a>
+### Automatic reports
+
+Under **Settings, Automation** the app creates last month’s report on the 1st from 6 a.m., and the annual report in January. Home Assistant can notify you when it is ready.
+
+<a name="sprache"></a>
+### Language
+
+The app follows the language of Home Assistant. Under **Settings, Setup** you can fix it, and set the language of the reports separately. In the designer you can also choose the language for a single report, for example for an English-speaking tenant.
+
+## Data and security
+
+<a name="daten"></a>
+### Where is the data?
+
+| What | Where |
+|---|---|
+| Settings, basic data, costs, designs | in the app’s data folder |
+| Finished reports | `/media/auswertungen` |
+| Meter photos | `/media/auswertungen/fotos` |
+| Readings | in the long-term statistics of Home Assistant |
+
+The app sends nothing to the internet. The only exception: you choose an AI service for photo recognition yourself.
+
+<a name="zugriff"></a>
+### Who may do what?
+
+The app can only be reached after signing in to Home Assistant and appears in the menu only for administrators. It has no access of its own from outside.
+
+<a name="sicherung"></a>
+### Back up and update
+
+A Home Assistant backup includes the app’s data if you select it. Add the media folder too; reports and photos are stored there.
+
+Before an update, read the changelog and make a backup.
+
+<a name="probleme"></a>
+### If something goes wrong
+
+| Problem | What helps |
+|---|---|
+| No readings | Check in the settings whether the right sensor is chosen. It needs long-term statistics. |
+| A device is missing from the list | The sensor needs a state class in Home Assistant, otherwise there are no statistics. |
+| A meter cannot be created | The MQTT integration has to be running. |
+| Costs are zero | The unit price is missing. |
+| No comparison with last year | There were no readings last year. |
+| Indoor climate shows no airing | A whole day has to pass after you chose the sensors. |
+
+If that does not help, look at the app’s log.
+
+## About this project
+
+<a name="hinweise"></a>
+### What you should know
+
+- **Private hobby project:** There is no company behind it, no customer service and no promised updates.
+- **Written by AI:** Most of the code, texts and translations were produced by an AI. The app is tested, but nobody independent has reviewed its security.
+- **No warranty:** You use the app at your own risk, unless the law says otherwise. The calibrated meters and your supplier’s bill are what counts.
+- **No advice:** Check every statement before you send it. Tax and tenancy law change. If in doubt, ask a tax adviser, the tax office or a tenants’ association.
+- **Free of charge:** The app has no ads and reports nothing to the developer.
+
+<a name="datenschutz"></a>
+### Privacy
+
+You run the app yourself. Measurements, reports and photos stay on your device. Only if you choose an AI service from Home Assistant for meter photos is the photo sent to that service.
+
+Reports and meter photos are stored in the media folder and may contain personal details. If you bill tenants, you are responsible for their data.
+
+<a name="lizenzen"></a>
+### Licences
+
+HA Entity Report is free software under the GNU AGPL-3.0. You may use, change and share it. If you offer a changed version over a network, you must give its users the source code.
+
+| Component | Used for | Licence |
+|---|---|---|
+| aiohttp | web server | Apache-2.0 and MIT |
+| ReportLab | PDF reports | BSD-3-Clause |
+| XlsxWriter | Excel reports | BSD-2-Clause |
+| pypdfium2 with PDFium | page preview | BSD-3-Clause and Apache-2.0 |
+| RapidOCR, ONNX Runtime | reading meters from photos | Apache-2.0 and MIT |
+| Liberation Fonts | font in PDF reports | SIL OFL 1.1 |
+
+Trademarks such as Home Assistant or Excel belong to their owners. There is no affiliation with them.

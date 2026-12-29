@@ -1,0 +1,81 @@
+## 1.11.0
+- Neue Seite „Entitäten“: alles in Home Assistant suchen und nach Bereich, Label, Art und Integration filtern, mit Verlauf und Liste als PDF und Excel
+- Neue Berichte: Inventur, Ordnung (fehlende Bereiche und Labels), nicht erreichbare Geräte, Batterien, Laufzeiten
+- Aus einer Entität wird mit einem Tipp ein Bericht
+- Hinweise zu Haftung, Datenschutz, Marken und Lizenzen vervollständigt, Lizenztexte in der Hilfe
+- New “Entities” page with search, filters, history and export; reports on inventory, tidiness, outages, batteries and running times; full licence notes
+
+## 1.10.0
+- Berichte frei zusammenstellen: Kapitel wählen, ordnen, 5 Layouts für PDF und 3 für Excel, mit Vorschau
+- Neu: Stromfresser und Standby, Sensor-Check
+- Korrigierter Sensor: gleicht die Abweichung eines Sensors nach deinen Ablesungen aus
+- Beim Zuordnen schlägt die App passende Entitäten vor und sagt, warum
+- Behoben: Zählerfotos erscheinen wieder in PDF-Berichten
+- Combine reports from chapters, power guzzlers, sensor check, corrected sensor, matching entities
+
+## 1.9.0
+- Zählerfotos liegen als Nachweis geordnet in den Medien: je Zähler und Jahr, mit Datum, Uhrzeit und Stand im Namen
+- Heizöl, Flüssiggas und Pellets: Lieferungen mit Menge und Preis, die App rechnet den Mischpreis aus und nutzt ihn für die Heizkosten
+- Meter photos sorted by meter and year, deliveries with average price for oil, LPG and pellets
+
+## 1.8.0
+- Eigene Rubrik „Manuelle Ablesungen“: jeder Zähler steht einzeln im Menü, dazu „Neuer Zähler“
+- „Kosten“ ist ein eigener Menüpunkt
+- Separate menu section for manual readings, listing every meter
+
+## 1.7.1
+- Behoben: Zähler ohne Sensor lassen sich wieder anlegen und ändern
+- „Erfassen, Zähler“ steht immer im Menü, unabhängig von der Auswahl
+- Was du im Assistenten einrichtest, erscheint danach von selbst im Menü
+- Der Assistent schlägt Zählerstände vor Tageswerten vor und fragt bei der Solaranlage nach dem Speicher
+
+## 1.7.0
+- Solaranlage: Eigenverbrauch, Autarkiegrad, Amortisation, Speicher, freier Solarstrom je Stunde und die Frage, ob sich ein Speicher lohnt
+- Heizung: Gas, Heizöl, Pellets, Fernwärme, Wärmepumpe und Elektroöfen im Vergleich, auf Wunsch bei gleichem Wetter
+- Weitere Berichte: Grundlast, Wasser-Check, Verbrauch des Autos, Betriebskosten-Spiegel, Vorrat und Reichweite
+- 27 fertige Vorlagen. Angeboten wird, wofür deine Messwerte reichen, sonst steht dabei, was fehlt
+- Messgeräte werden aus dem Energie-Dashboard vorgeschlagen
+- Solar system and heating pages, topic-specific reports, suggestions from the energy dashboard
+
+## 1.6.0
+- Deutsch und Englisch: Oberfläche, PDF, Excel und mitgelieferte Texte. Die Sprache der Berichte ist getrennt wählbar, auch je Bericht
+- Beim ersten Start fragt die App, was du auswerten willst. Menü, Einrichtung, Vorlagen und Berichte zeigen danach nur, was dazu passt
+- Die App startet jetzt auch ohne zugeordnete Messgeräte
+- Hilfe in der App: Handbuch mit Suche und Bildern, geführte Touren, Fragezeichen auf jeder Seite
+- Versionsnummer im Menü, in der Hilfe und unter Einrichtung
+- English and German: interface, PDF, Excel and built-in texts, plus a manual with tours
+
+## 1.5.1
+- Neue Auswertung: Der Assistent führt Schritt für Schritt zum fertigen Bericht, zum Einstieg mit dem Stromzähler
+- Menü nach Ablauf geordnet: Auswerten, Erfassen, Berichte, Einstellungen
+- Grunddaten: Absender, Kontakte, Haus und Wohnungen einmal erfassen
+- Anschreiben als erste Seite, Briefkopf nach DIN 5008, Grußformel, Unterschrift
+- Textbausteine, zum Beispiel zum Laden am Wohnort und für Nebenkosten
+- Kosten auf Wohnungen verteilen, nach Fläche, Personen, Einheiten oder Anteilen
+- Kosten von Hand erfassen, auch je Maschine und Betriebsstunde
+- Vorlagen für 27 Zählerarten, auch für Tankstand und Pelletvorrat
+- Raumklima: Lüften, Luftfeuchte und Schimmelrisiko je Raum
+- Der Designer speichert jede Änderung von selbst und übernimmt sie in PDF und Excel
+
+## 1.4.0
+- PDF selbst gestalten: Seiten, Briefkopf, Logo, Hoch- oder Querformat, mit echter Seitenansicht
+- Vorlagen: 14 fertige Abrechnungen und Auswertungen, eigene speichern, weitergeben und einlesen
+- Neue Bausteine: Rechnung, Zählerstände, Angaben, Rechenwert, Zählerfotos, Unterschrift
+
+## 1.3.0
+- Excel-Datei zu jedem Bericht selbst gestalten: Blätter, Diagramme, Tabellen und Hervorhebungen
+- Standardberichte im Designer anpassen und eigene Werte in die Diagramme ziehen
+- Messgeräte per Ziehen zuordnen, mit Verbrauch der letzten 30 Tage zur Kontrolle
+
+## 1.2.0
+- Berichte selbst entwerfen: Bausteine und Werte deiner Geräte auf die Fläche ziehen
+- Eigene Berichte stehen im Menü unter einer Hauptrubrik, mit Export als PDF und Excel
+- Gartenwasser wird beim Abwasser abgezogen
+- Kontrollablesung: Zähler mit einem Sensor vergleichen
+
+## 1.1.0
+- Zähler ohne Sensor: Ablesung von Hand oder per Foto, als Geräte und Statistik in Home Assistant
+- Zählerwechsel, Fotos als Nachweis
+
+## 1.0.0
+- Erste Version

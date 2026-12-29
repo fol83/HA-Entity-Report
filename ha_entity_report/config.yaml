@@ -1,0 +1,22 @@
+name: HA Entity Report
+version: "1.11.0"
+slug: ha_entity_report
+url: https://github.com/fol83/HA-Entity-Report
+description: Entitäten, Energie und Nebenkosten auswerten, als PDF und Excel (German and English)
+arch:
+  - amd64
+  - aarch64
+init: false
+startup: application
+boot: auto
+ingress: true
+ingress_port: 8099
+panel_title: HA Entity Report
+panel_icon: mdi:chart-box-outline
+panel_admin: true
+homeassistant_api: true
+map:
+  - type: media
+    read_only: false
+environment:
+  BERICHTE: /media/auswertungen
