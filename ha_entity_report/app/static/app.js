@@ -1,9 +1,9 @@
 import { LOCALE, VERSION } from './sprache.js';
-import { KOMMA, $, api, btn, de, eur, fill, frage, h, icon, iconBtn, kurztag, marke, mit, MON, schalter, seg, sheet, tag, toast, tu } from './teile.js';
+import { KOMMA, $, api, btn, de, eur, fill, frage, h, icon, iconBtn, kurztag, marke, mehrfach, mit, MON, schalter, seg, sheet, tag, toast, tu } from './teile.js';
 import { diagramm, rang } from './diagramm.js';
 import { zaehlerSeite } from './zaehler.js';
 import { baukastenSeite } from './baukasten.js';
-import { ansehen, designer, entwerfen } from './entwurf.js';
+import { ansehen, designer, entwerfen, loescheEntwuerfe } from './entwurf.js';
 import { vorlagenSeite } from './vorlagen.js';
 import { zuordnen } from './messgeraete.js';
 import { grunddatenSeite } from './grunddaten.js';
@@ -178,8 +178,9 @@ async function berichte(main, n) {
     h('h3', {}, 'Format'), wahl(fo, [['pdf', 'PDF'], ['xlsx', 'Excel']]),
     btn('Bericht erstellen', tu(async () => { const f = a === 'zaehler' ? await erzeuge([], [...fo], `${v2}_${v2}`, { art: 'zaehler' }) : await erzeuge([...ber], [...fo], z === 'frei' ? `${v1}_${v2}` : z, { tarife }); await berichte(main, n); fertig(f); }), { cls: 'main', ic: 'plus' }));
   male();
-  const weg = (x) => iconBtn('trash', 'Löschen', tu(async () => { if (await frage('Bericht löschen?', `${bername(x)} wird endgültig gelöscht. Du kannst den Bericht jederzeit neu erstellen.`, 'Löschen')) { await api('DELETE', pfad(x)); berichte(main, n); } }));
-  fill(main, h('div', { class: 'cols' }, form, h('section', { class: 'panel liste' }, h('header', {}, h('h2', {}, 'Fertige Berichte')), l.length ? l.map((x) => dateizeile(x.name, `${new Date(x.am * 1000).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' })}, ${Math.max(1, Math.round(x.bytes / 1024))} KB`, weg(x.name))) : h('p', { class: 'soft' }, 'Noch keine. Stell hier deinen ersten Bericht zusammen.'))));
+  const loesche = async (w) => { if (!w.length || !await frage(w.length > 1 ? `${w.length} Berichte löschen?` : 'Bericht löschen?', w.length > 1 ? 'Die ausgewählten Dateien werden endgültig gelöscht. Du kannst sie jederzeit neu erstellen.' : `${bername(w[0].name)} wird endgültig gelöscht. Du kannst den Bericht jederzeit neu erstellen.`, 'Löschen')) return; for (const x of w) await api('DELETE', pfad(x.name)); toast(w.length > 1 ? `${w.length} Berichte gelöscht` : 'Bericht gelöscht'); if (n === lauf) await berichte(main, n); };
+  const weg = (x) => iconBtn('trash', 'Löschen', tu(() => loesche([x])));
+  fill(main, h('div', { class: 'cols' }, form, mehrfach('Fertige Berichte', null, l, (x) => dateizeile(x.name, `${new Date(x.am * 1000).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' })}, ${Math.max(1, Math.round(x.bytes / 1024))} KB`, weg(x)), (x) => bername(x.name), loesche, h('p', { class: 'soft' }, 'Noch keine. Stell hier deinen ersten Bericht zusammen.'))));
 }
 
 /* ---------- Preise ---------- */
@@ -252,7 +253,9 @@ const zaehlerRahmen = () => rahmen('Manuelle Ablesungen', null, h('div', { id: '
 const zaehler = (main, n) => { const anlegen = neuerZaehler; neuerZaehler = false; return zaehlerSeite(main, { welcher, zeit, anlegen, noch: () => n === lauf, ordne: async () => ordne(await api('GET', 'api/basis?neu')), bekannt: (l) => { // Menü nachziehen, wenn ein Zähler dazukam, anders heißt oder weg ist
   const E = basis.einrichtung, neu = l.map((z) => ({ id: z.id, name: z.name })); if (JSON.stringify(neu) !== JSON.stringify(E.hand)) { E.hand = neu; E.zaehler = neu.length; zaehlerRahmen(); } } }); };
 
-const entitaeten = (main, n) => entitaetenSeite(main, { noch: () => n === lauf, fertig, gehe: zuSeite, neuGeladen, startFilter: welcher });
+/** Neue Liste übernehmen und das Menü gleich nachziehen */
+const menueNeu = (l, s) => { neuGeladen(l, s); if (seite === 'entitaeten') rahmen('Entitäten'); };
+const entitaeten = (main, n) => entitaetenSeite(main, { noch: () => n === lauf, fertig, gehe: zuSeite, neuGeladen: menueNeu, startFilter: welcher, berichte: () => basis.entwuerfe, ordne: async () => ordne(await api('GET', 'api/basis?neu')), loesche: (b) => loescheEntwuerfe([b], menueNeu) });
 const dashboard = (main, n) => dashboardSeite(main, { noch: () => n === lauf });
 const SEITEN = { dashboard, entitaeten, berichte, baukasten, preise, quellen, automatik, zaehler, entwerfen: entwerfenSeite, vorlagen, kosten, klima, grunddaten, einrichtung, neu: neu_, hilfe: (main, n) => hilfeSeite(main, { noch: () => n === lauf, welcher, zeit }) };
 
@@ -272,7 +275,7 @@ async function route() {
     const neu = iconBtn('neu', 'Messwerte neu laden', tu(async () => { ordne(await api('GET', 'api/basis?neu')); toast('Alle Werte sind neu geladen'); route(); }));
     const eig = eigener(), kopfknopf = (...k) => h('div', { class: 'row', style: 'flex-wrap:nowrap;gap:4px' }, ...k);
     const stift = () => iconBtn('edit', 'Seite bearbeiten', () => { location.hash = `#/entwurf/${zeit}/${entwurfsid()}`; });
-    const main = eig && !eig.std ? rahmen(eig.name, null, kopfknopf(iconBtn('edit', 'Bericht bearbeiten', () => { location.hash = `#/entwurf/${zeit}/${eig.id}`; }), btn('Export', exportieren, { cls: 'small main', ic: 'download' })), zeitleiste()) : B[seite] || TSEITE[seite] ? rahmen(TSEITE[seite] || B[seite].name, seite === 'pkw' ? basis.kennzeichen : null, kopfknopf(neu, stift(), seite === 'uebersicht' && iconBtn('plus', 'Neue Auswertung', () => zuSeite('neu'), { 'data-k': 'neu' }), btn('Export', exportieren, { cls: 'small main', ic: 'download' })), zeitleiste()) : ['kosten', 'klima'].includes(seite) ? rahmen(seite === 'kosten' ? 'Kosten' : 'Raumklima', null, h('div', { id: 'zaktion', class: 'row', style: 'flex-wrap:nowrap;gap:4px' }), zeitleiste()) : seite === 'zaehler' ? zaehlerRahmen() : rahmen({ dashboard: 'Berichte auf dem Dashboard', entitaeten: 'Entitäten', berichte: 'Berichte', baukasten: 'Bericht zusammenstellen', preise: 'Preise', quellen: 'Messgeräte', automatik: 'Automatik', entwerfen: 'Berichte entwerfen', vorlagen: 'Vorlagen', grunddaten: 'Grunddaten', einrichtung: 'Einrichtung', neu: 'Neue Auswertung', hilfe: 'Hilfe' }[seite]);
+    const main = eig && !eig.std ? rahmen(eig.name, null, kopfknopf(iconBtn('trash', 'Bericht löschen', tu(async () => { if (await loescheEntwuerfe([eig], neuGeladen)) zuSeite('entwerfen'); })), iconBtn('edit', 'Bericht bearbeiten', () => { location.hash = `#/entwurf/${zeit}/${eig.id}`; }), btn('Export', exportieren, { cls: 'small main', ic: 'download' })), zeitleiste()) : B[seite] || TSEITE[seite] ? rahmen(TSEITE[seite] || B[seite].name, seite === 'pkw' ? basis.kennzeichen : null, kopfknopf(neu, stift(), seite === 'uebersicht' && iconBtn('plus', 'Neue Auswertung', () => zuSeite('neu'), { 'data-k': 'neu' }), btn('Export', exportieren, { cls: 'small main', ic: 'download' })), zeitleiste()) : ['kosten', 'klima'].includes(seite) ? rahmen(seite === 'kosten' ? 'Kosten' : 'Raumklima', null, h('div', { id: 'zaktion', class: 'row', style: 'flex-wrap:nowrap;gap:4px' }), zeitleiste()) : seite === 'zaehler' ? zaehlerRahmen() : rahmen({ dashboard: 'Berichte auf dem Dashboard', entitaeten: 'Entitäten', berichte: 'Berichte', baukasten: 'Bericht zusammenstellen', preise: 'Preise', quellen: 'Messgeräte', automatik: 'Automatik', entwerfen: 'Berichte entwerfen', vorlagen: 'Vorlagen', grunddaten: 'Grunddaten', einrichtung: 'Einrichtung', neu: 'Neue Auswertung', hilfe: 'Hilfe' }[seite]);
     main.classList.add('laedt');
     try { await (eig ? eigen : B[seite] ? auswertung : SEITEN[seite])(main, n); } catch (e) { if (n === lauf) fill(main, h('div', { class: 'panel empty' }, h('h2', {}, 'Das hat nicht geklappt'), h('p', { class: 'soft' }, e.message), btn('Noch einmal versuchen', route, { cls: 'main' }))); console.error(e); }
     if (n === lauf) main.classList.remove('laedt');

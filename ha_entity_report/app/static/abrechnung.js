@@ -1,6 +1,8 @@
 // Abrechnungsbausteine: Anzeige der vom Server gerechneten Ergebnisse und die Dialoge zum Einstellen
+import { jetzt, neueSuche, sucht, suchkopf, trefferBaum } from './suche.js';
 import { lies } from './sprache.js';
 import { KOMMA, btn, de, fill, h, icon, iconBtn, schalter, sheet, toast } from './teile.js';
+import { formeltext, rechnerSheet } from './rechner.js';
 import { kontaktSheet } from './grunddaten.js';
 import { diagramm } from './diagramm.js';
 
@@ -37,7 +39,7 @@ export function abrInhalt(b, d) {
   }
   if (b.typ === 'zaehler') return !Z.length ? h('p', { class: 'bleer' }, icon('zaehler'), 'Zieh einen Zähler hierher') : h('div', {}, h('div', { class: 'tab' }, h('table', {}, h('thead', {}, h('tr', {}, ['Zähler', d.von, d.bis, 'Verbrauch'].map((t) => h('th', {}, t)))), h('tbody', {}, Z.map((x) => h('tr', {}, h('td', {}, x.name, h('small', { class: x.fehlt ? 'warn' : '' }, [x.nummer && `Nr. ${x.nummer}`, x.fehlt ? 'noch nicht zugeordnet' : x.art].filter(Boolean).join(', '))), h('td', {}, st(x.anfang, x.einheit)), h('td', {}, st(x.ende, x.einheit)), h('td', {}, `${st(x.menge, x.einheit)} ${x.einheit}`)))))), Z.flatMap((x) => [x.gas, x.hinweis].filter(Boolean).map((t) => h('p', { class: 'small soft' }, `${x.name}: ${t}`))));
   if (b.typ === 'angaben') return h('div', { class: 'aang' }, Z.length ? Z.map((x) => h('div', {}, h('small', {}, x.name), h('b', {}, x.text || '–'))) : h('p', { class: 'bleer' }, 'Noch keine Angaben'));
-  if (b.typ === 'formel') return !Z.length ? h('p', { class: 'bleer' }, icon('formel'), 'Zieh zwei Werte hierher, zum Beispiel Wärme und Strom') : h('div', { class: 'bkenn' }, Z.map((x) => h('div', {}, h('span', {}, x.name), h('b', {}, x.wert === null ? '–' : `${de(x.wert, x.stellen)} ${x.einheit}`), h('small', {}, x.hinweis))));
+  if (b.typ === 'formel') return !Z.length ? h('p', { class: 'bleer' }, icon('formel'), 'Zieh Werte hierher und rechne damit') : h('div', { class: 'bkenn' }, Z.map((x) => h('div', {}, h('span', {}, x.name), h('b', {}, x.wert === null ? '–' : `${de(x.wert, x.stellen)} ${x.einheit}`), h('small', {}, x.hinweis))));
   if (b.typ === 'unterschrift') return h('div', { class: 'aunter' }, Z.map((t) => h('span', {}, t)));
   return Z.length ? h('div', { class: 'afotos' }, Z.map((x) => h('figure', {}, h('img', { src: `api/foto/${encodeURIComponent(x.foto)}`, alt: `Zählerfoto ${x.name}`, loading: 'lazy' }), h('figcaption', {}, h('b', {}, `${de(x.stand, 3)} ${x.einheit}`), h('small', {}, `${x.name}, ${x.zeit}`))))) : h('p', { class: 'soft small' }, 'Zu diesem Zeitraum gibt es keine Zählerfotos. Fotos entstehen beim Ablesen unter „Zähler“.');
 }
@@ -49,12 +51,12 @@ export const position = (w, name) => ({ name, art: 'menge', wert: w.id, menge: n
 
 /** Wert aus dem Gerätebaum wählen */
 export function wertSheet(baum, titel, nimm, passt = () => true, rolle = null) {
-  let such = ''; const auf = new Set(), l = h('div', { class: 'ebaum' });
+  const S = neueSuche(), auf = new Set(), l = h('div', { class: 'ebaum' });
   const mal = () => {
-    const w = such.trim().toLowerCase().split(/\s+/).filter(Boolean), g = (baum || []).map((x) => ({ ...x, geraete: x.geraete.map((d) => ({ ...d, werte: d.werte.filter((y) => passt(y) && w.every((s) => `${x.name} ${d.name} ${y.name} ${y.id}`.toLowerCase().includes(s))) })).filter((d) => d.werte.length) })).filter((x) => x.geraete.length); let n = 0;
-    fill(l, rolle && !w.length && passendBox(rolle, (y) => passt(y), (y) => { s.close(); nimm(y); }), g.map((x) => { const o = w.length > 0 || auf.has(x.name); return [h('button', { type: 'button', class: 'ebereich', 'aria-expanded': String(o), onclick: () => { if (auf.has(x.name)) auf.delete(x.name); else auf.add(x.name); mal(); } }, icon('next'), h('span', {}, x.name), h('small', {}, x.geraete.length)), o && h('div', { class: 'ekinder' }, x.geraete.map((d) => d.werte.map((y) => ((n += 1) > 250 ? null : h('button', { type: 'button', class: 'ewert', title: y.id, onclick: () => { s.close(); nimm({ ...y, geraet: d.name }); } }, h('span', {}, d.name.trim(), h('small', { style: 'display:block' }, y.name)), h('small', {}, y.einheit))))))]; }), !g.length && h('p', { class: 'soft small' }, baum ? 'Nichts gefunden.' : 'Die Geräte sind noch nicht geladen. Versuch es gleich noch einmal.'));
+    const g = trefferBaum(baum, S, passt); let n = 0;
+    fill(l, rolle && !sucht(S) && passendBox(rolle, (y) => passt(y), (y) => { s.close(); nimm(y); }), g.map((x) => { const o = sucht(S) || auf.has(x.name); return [h('button', { type: 'button', class: 'ebereich', 'aria-expanded': String(o), onclick: () => { if (auf.has(x.name)) auf.delete(x.name); else auf.add(x.name); mal(); } }, icon('next'), h('span', {}, x.name), h('small', {}, x.geraete.length)), o && h('div', { class: 'ekinder' }, x.geraete.map((d) => d.werte.map((y) => ((n += 1) > 250 ? null : h('button', { type: 'button', class: 'ewert', title: y.id, onclick: () => { s.close(); nimm({ ...y, geraet: d.name }); } }, h('span', {}, d.name.trim(), h('small', { style: 'display:block' }, y.name)), jetzt(y))))))]; }), !g.length && h('p', { class: 'soft small' }, baum ? 'Nichts gefunden.' : 'Die Geräte sind noch nicht geladen. Versuch es gleich noch einmal.'));
   };
-  const s = sheet(titel, h('div', { class: 'esuche' }, icon('suche'), h('input', { type: 'search', placeholder: 'Gerät oder Wert suchen', 'aria-label': 'Gerät oder Wert suchen', oninput: (e) => { such = e.target.value; mal(); } })), l); auf.add('Auswertung'); mal(); return s;
+  const s = sheet(titel, suchkopf(S, () => baum, mal, { erlaubt: passt }), l); auf.add('Auswertung'); mal(); return s;
 }
 
 const feld = (t, el, z) => h('label', { class: 'f' }, t, z && h('small', {}, z), el), wahl = (o, w, set) => h('select', { onchange: (e) => set(e.target.value) }, o.map(([k, t]) => h('option', { value: k, selected: k === (w ?? '') }, t)));
@@ -73,18 +75,8 @@ export function positionSheet(alt, baum, name, fertig) {
   const d = sheet(alt ? 'Position bearbeiten' : 'Neue Position', box); mal();
 }
 
-/** Einen Rechenwert bearbeiten */
-export function formelSheet(alt, baum, name, fertig) {
-  const z = { name: '', a: '', op: 'geteilt', b: '', faktor: 1, einheit: '', stellen: 1, hinweis: '', ...alt }, box = h('div', { class: 'stack' });
-  const teil = (k, t) => h('div', { class: 'f' }, t, istId(z[k]) ? h('div', { class: 'eplatz' }, h('span', { class: 'grow', style: 'padding:12px 16px' }, name(z[k])), iconBtn('close', 'Wert entfernen', () => { z[k] = ''; mal(); })) : h('div', { class: 'two' }, num(z[k] === '' ? null : Number(z[k]), (w) => { z[k] = w === null ? '' : String(w); }, 'feste Zahl'), btn('Messwert', () => wertSheet(baum(), 'Messwert wählen', (w) => { z[k] = w.id; mal(); }), { cls: 'small', ic: 'geraet' })));
-  const mal = () => fill(box, feld('Bezeichnung', txt(z.name, (w) => { z.name = w; }, 80, 'Arbeitszahl')), teil('a', 'Erster Wert'), feld('Rechenart', wahl([['geteilt', 'geteilt durch'], ['mal', 'mal'], ['plus', 'plus'], ['minus', 'minus']], z.op, (w) => { z.op = w; })), teil('b', 'Zweiter Wert'),
-    h('div', { class: 'two' }, feld('Ergebnis mal', num(z.faktor, (w) => { z.faktor = w ?? 1; }, '1')), feld('Einheit', txt(z.einheit, (w) => { z.einheit = w; }, 20, 'kWh/100 km'))), feld('Nachkommastellen', wahl([0, 1, 2, 3, 4].map((x) => [String(x), String(x)]), String(z.stellen), (w) => { z.stellen = Number(w); })), feld('Erläuterung', txt(z.hinweis, (w) => { z.hinweis = w; }, 160)),
-    btn('Übernehmen', () => { if (!z.name.trim() || z.a === '' || z.b === '') return toast('Bezeichnung und beide Werte müssen ausgefüllt sein.', true); d.close(); return fertig(z); }, { cls: 'main wide' }));
-  const d = sheet(alt ? 'Rechenwert bearbeiten' : 'Neuer Rechenwert', box); mal();
-}
-
 /** Seitenleiste eines Abrechnungsbausteins */
-export function abrEinstellen(b, { aendere, tippen, baum, name, G, partei, neuG }) {
+export function abrEinstellen(b, { aendere, tippen, baum, name, G, partei, neuG, rechne, zeitname }) {
   const hoch = (l, i) => i > 0 && iconBtn('hoch', 'Nach oben', () => aendere(() => { l.splice(i - 1, 0, l.splice(i, 1)[0]); })), weg = (l, i) => iconBtn('close', 'Entfernen', () => aendere(() => { l.splice(i, 1); }));
   const liste = (offen, klein) => h('div', { class: 'stack', style: 'gap:6px' }, b.zeilen.map((z, i) => h('div', { class: 'ezeile' }, h('button', { type: 'button', class: 'aposten', onclick: () => offen(z, i) }, h('span', {}, z.name || 'ohne Namen'), h('small', {}, klein(z))), hoch(b.zeilen, i), weg(b.zeilen, i))));
   const ab = (e) => aendere(e, 'flaeche');
@@ -96,7 +88,7 @@ export function abrEinstellen(b, { aendere, tippen, baum, name, G, partei, neuG 
       h('h3', {}, 'Ergebnis'), feld('Vorauszahlungen abziehen', wahl([['', 'Keine'], ['partei', 'Vorauszahlung der Wohnung'], ['strom', 'Abschlag Strom'], ['gas', 'Abschlag Gas'], ['wasser', 'Abschlag Wasser'], ['monat', 'Eigener Betrag je Monat'], ['fest', 'Eigener Betrag gesamt']], b.voraus_art, (w) => aendere(() => { b.voraus_art = w; }))), ['monat', 'fest'].includes(b.voraus_art) && feld('Betrag in €', h('input', { inputmode: 'decimal', value: zeige(b.voraus), ...tippen(null, (w) => { b.voraus = zahl(w); }) })),
       feld('Mehrwertsteuer ausweisen', wahl([['0', 'Nein'], ['19', '19 %'], ['7', '7 %']], String(b.mwst || 0), (w) => ab(() => { b.mwst = Number(w); }))), feld('Bezeichnung des Ergebnisses', h('input', { value: b.ergebnis, maxlength: 60, placeholder: 'automatisch', ...tippen(null, (w) => { b.ergebnis = w; }) }))];
   }
-  if (b.typ === 'formel') { const oeffne = (z, i) => formelSheet(z, baum, name, (n) => aendere(() => { if (z) b.zeilen[i] = n; else b.zeilen.push(n); })), kurz = (v) => (istId(v) ? name(v) : zeige(v) || '?'); return [h('h3', {}, 'Rechenwerte'), liste(oeffne, (z) => `${kurz(z.a)} ${{ geteilt: '÷', mal: '×', plus: '+', minus: '−' }[z.op]} ${kurz(z.b)}`), btn('Rechenwert hinzufügen', () => oeffne(null), { cls: 'small', ic: 'plus' })]; }
+  if (b.typ === 'formel') { const oeffne = (z, i) => rechnerSheet(z, { baum, name, rechne, zeitname, fertig: (n) => aendere(() => { if (z) b.zeilen[i] = n; else b.zeilen.push(n); }) }); return [h('h3', {}, 'Berechnungen'), liste(oeffne, (z) => formeltext(z, name)), btn('Neue Berechnung', () => oeffne(null), { cls: 'small main', ic: 'plus' })]; }
   if (b.typ === 'angaben') return [h('h3', {}, 'Angaben'), h('div', { class: 'stack', style: 'gap:10px' }, b.zeilen.map((z, i) => h('div', { class: 'aangabe' }, h('div', { class: 'ezeile' }, h('input', { value: z.name, maxlength: 80, placeholder: 'Bezeichnung', 'aria-label': 'Bezeichnung', ...tippen(null, (w) => { z.name = w; }) }), hoch(b.zeilen, i), weg(b.zeilen, i)), h('input', { value: z.text, maxlength: 300, placeholder: 'Inhalt', 'aria-label': 'Inhalt', ...tippen(null, (w) => { z.text = w; }) })))), btn('Angabe hinzufügen', () => aendere(() => { b.zeilen.push({ name: '', text: '' }); }), { cls: 'small', ic: 'plus' }), platzhalter()];
   if (b.typ === 'briefkopf') return [feld('Empfänger', h('select', { onchange: (e) => { const w = e.target.value; if (w === '+') { e.target.value = b.an; kontaktSheet(null, (k) => { neuG(); aendere(() => { b.an = k.id; }); }); } else aendere(() => { b.an = w; }); } }, h('option', { value: '' }, G?.parteien.length ? 'Mieter der gewählten Wohnung' : 'Bitte wählen'), (G?.kontakte || []).map((k) => h('option', { value: k.id, selected: k.id === b.an }, k.name)), h('option', { value: '+' }, 'Neuer Kontakt …'))),
     feld('Betreff', h('input', { value: b.text, maxlength: 200, placeholder: 'Name und Zeitraum', ...tippen(null, (w) => { b.text = w; }) }), 'zum Beispiel Stromkosten {zeitraum}'), feld('Anordnung', wahl([['b', 'DIN 5008 Form B, viel Platz oben'], ['a', 'DIN 5008 Form A, mehr Platz für Text']], b.form || 'b', (w) => ab(() => { b.form = w; })), 'Beide passen in Fensterumschläge.'), schalter('Zeichen anzeigen', 'eigene fortlaufende Nummer', !b.ohne_nummer, (w) => ab(() => { b.ohne_nummer = !w; })), G && !G.absender.name && h('p', { class: 'note' }, 'Dein Absender fehlt noch.'), btn('Absender bearbeiten', () => { location.hash = '#/grunddaten/'; }, { cls: 'small', ic: 'person' })];

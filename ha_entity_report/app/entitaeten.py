@@ -56,9 +56,9 @@ def ohne_ort(x):
     return not x["bereich"] and x["typ"] not in OHNE_ORT and not x["dienst"] and bool(x["gid"])
 
 
-def gefiltert(b):
-    """Für die Oberfläche: Liste und Auswahl der Filter"""
-    return {"liste": [{**{k: x[k] for k in ("id", "name", "typ", "art", "bereich", "geraet", "labels", "integration", "neben", "zustand", "einheit", "seit", "leer")}, "weg": x["weg"] and not x["verwaist"], "waise": x["verwaist"], "ortlos": ohne_ort(x) and not x["verwaist"]} for x in b["l"] if not x["versteckt"]], "labels": b["labels"], "bereiche": sorted({x["name"] for x in b["bereiche"].values()}, key=str.lower)}
+def gefiltert(b, meta):
+    """Für die Oberfläche: Liste und Auswahl der Filter. wert: hat Langzeitstatistik und passt damit in Berichte"""
+    return {"liste": [{**{k: x[k] for k in ("id", "name", "typ", "art", "bereich", "geraet", "labels", "integration", "neben", "zustand", "einheit", "seit", "leer")}, "weg": x["weg"] and not x["verwaist"], "waise": x["verwaist"], "ortlos": ohne_ort(x) and not x["verwaist"], "wert": x["id"] in meta} for x in b["l"] if not x["versteckt"]], "labels": b["labels"], "bereiche": sorted({x["name"] for x in b["bereiche"].values()}, key=str.lower)}
 
 
 def _dauer(sek):

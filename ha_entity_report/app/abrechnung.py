@@ -23,6 +23,56 @@ def ist_id(v):
     return bool(re.fullmatch(ID, str(v or ""))) and not re.fullmatch(r"\d+\.\d+", str(v))
 
 
+ZEICHEN = ("+", "-", "*", "/", "(", ")")
+
+
+def loese(terme, werte):
+    """Formel ausrechnen, Punkt vor Strich und mit Klammern. None, wenn ein Wert fehlt oder die Formel nicht aufgeht"""
+    l, n = list(terme), 0
+
+    def faktor():
+        nonlocal n
+        if n >= len(l):
+            raise ValueError
+        x, n = l[n], n + 1
+        if x == "-":
+            return -faktor()
+        if x == "(":
+            r = summe_()
+            if n >= len(l) or l[n] != ")":
+                raise ValueError
+            n += 1
+            return r
+        if x in ZEICHEN:
+            raise ValueError
+        r = werte.get(x) if ist_id(x) else _zahl(x)
+        if r is None:
+            raise ValueError
+        return r
+
+    def produkt():
+        nonlocal n
+        r = faktor()
+        while n < len(l) and l[n] in "*/":
+            z, n = l[n], n + 1
+            r = r * faktor() if z == "*" else r / faktor()
+        return r
+
+    def summe_():
+        nonlocal n
+        r = produkt()
+        while n < len(l) and l[n] in "+-":
+            z, n = l[n], n + 1
+            r = r + produkt() if z == "+" else r - produkt()
+        return r
+
+    try:
+        r = summe_()
+        return r if n == len(l) and abs(r) < 1e15 else None
+    except (ValueError, ZeroDivisionError, OverflowError):
+        return None
+
+
 def _zahl(x, vor=None):
     try:
         v = float(str(x).replace(",", ".")) if x not in (None, "") else vor
@@ -42,7 +92,8 @@ def zusatz(x):
                 "voraus_art": x.get("voraus_art") if x.get("voraus_art") in (*ABSCHLAG, "fest", "monat", "partei") else "", "alle": bool(x.get("alle")), "voraus": _zahl(x.get("voraus")), "mwst": _zahl(x.get("mwst"), 0) or 0, "ergebnis": t(x.get("ergebnis"), 60)}
     if typ == "formel":
         w = lambda v: t(v, 200) if kennung(v) or _zahl(v) is not None else ""
-        return {"zeilen": [{"name": t(z.get("name"), 80), "a": w(z.get("a")), "op": z.get("op") if z.get("op") in ("geteilt", "mal", "plus", "minus") else "geteilt", "b": w(z.get("b")), "faktor": _zahl(z.get("faktor"), 1), "einheit": t(z.get("einheit"), 20), "stellen": min(4, max(0, int(_zahl(z.get("stellen"), 1)))), "hinweis": t(z.get("hinweis"), 160)} for z in l]}
+        teil = lambda v: v if v in ZEICHEN or kennung(v) else str(_zahl(v)) if _zahl(v) is not None else ""
+        return {"zeilen": [{"name": t(z.get("name"), 80), "terme": [x for x in (teil(str(y)) for y in (z.get("terme") or [])[:120]) if x], "a": w(z.get("a")), "op": z.get("op") if z.get("op") in ("geteilt", "mal", "plus", "minus") else "geteilt", "b": w(z.get("b")), "faktor": _zahl(z.get("faktor"), 1), "einheit": t(z.get("einheit"), 20), "stellen": min(4, max(0, int(_zahl(z.get("stellen"), 1)))), "hinweis": t(z.get("hinweis"), 160)} for z in l]}
     if typ == "angaben":
         return {"zeilen": [{"name": t(z.get("name"), 80), "text": t(z.get("text"), 300)} for z in l]}
     if typ == "briefkopf":
@@ -116,7 +167,7 @@ async def rechne(en, b, name, von, bis, partei=""):
                     l.append({"name": z["name"], "zeit": f"{t:%d.%m.%Y, %H:%M} Uhr", "stand": a["stand"], "einheit": sp.zaehler.zeige(z)["einheit"], "foto": a["foto"]})
         return {"zeilen": l[:24]}
     ist = tage(von, ende) if von <= ende else []
-    brauch = {w["id"] for w in b["werte"]} | {z.get(f) for z in b.get("zeilen", []) for f in ("wert", "a", "b") if ist_id(z.get(f))}
+    brauch = {w["id"] for w in b["werte"]} | {z.get(f) for z in b.get("zeilen", []) for f in ("wert", "a", "b") if ist_id(z.get(f))} | {x for z in b.get("zeilen", []) for x in z.get("terme") or [] if ist_id(x)}
     q = sp.e["quellen"]
     echt = lambda i: (q.get(QUELLE[i[4:]]) or "") if i[:4] == "app:" and i[4:] in QUELLE else i
     ids = sorted({i for i in ({echt(i) for i in brauch} if typ == "zaehler" else brauch) if i in en.meta})
@@ -173,6 +224,10 @@ async def rechne(en, b, name, von, bis, partei=""):
             return _zahl(v)
         l = []
         for z in b["zeilen"]:
+            if z.get("terme"):
+                da = {i: wert(i) for i in dict.fromkeys(z["terme"]) if ist_id(i)}
+                l.append({"name": z["name"], "wert": loese(z["terme"], da), "einheit": z["einheit"], "stellen": z["stellen"], "hinweis": z["hinweis"], "einzeln": da})
+                continue
             x, y = wert(z["a"]), wert(z["b"])
             r = None if x is None or y is None or z["op"] == "geteilt" and not y else {"geteilt": lambda: x / y, "mal": lambda: x * y, "plus": lambda: x + y, "minus": lambda: x - y}[z["op"]]()
             l.append({"name": z["name"], "wert": None if r is None else r * z["faktor"], "einheit": z["einheit"], "stellen": z["stellen"], "hinweis": z["hinweis"]})

@@ -191,6 +191,8 @@ For each room you choose window contacts, humidity and temperature. The app sugg
 - **Problems first:** unavailable, orphaned, without area, without label or low battery
 - **History:** tap an entity. Numbers appear as a chart, switches and contacts with duration and number of changes.
 - **Own report:** one tap turns an entity with long-term statistics into a report with chart and table.
+- **Add and assign:** On a PC, your reports and meters are on the left. Drag an entity onto a report, onto a single chart in it or onto a meter slot. If you open a report there, the plus next to an entity adds it directly. On a phone, tap the plus, or press and hold the row briefly and drag it.
+- **Usable in reports:** You can add everything Home Assistant keeps in its long-term statistics. These rows have a handle.
 - **Export the list:** the filtered list is available as PDF and Excel, for example as an inventory of your home.
 
 ![All entities with search and filters](bilder/en/entitaeten.webp)
@@ -293,6 +295,8 @@ Blocks and the readings of your devices are on the left, the page is in the midd
 2. Drag readings onto the block. On a phone, press and hold briefly; tapping works too.
 3. Tap the block and adjust it on the right.
 
+The device list shows the current value next to each entity. Use “Filter” to narrow it down by area, label and integration.
+
 Every change is saved automatically. Undo and redo are at the top.
 
 The designer has three steps: **Report**, **PDF** and **Excel**. Changes in the report also reach the PDF and Excel. What you adjusted there yourself stays as it is. You can match them to the report again at any time.
@@ -303,6 +307,8 @@ The designer has three steps: **Report**, **PDF** and **Excel**. Changes in the 
 | Delete | delete the block |
 | Alt + arrow | move the block |
 
+**Deleting:** The bin is at the top of the open report and in the list under “Design”. Use “Select” there to delete several at once. PDF and Excel files already created are kept; delete those under “Create”.
+
 ## [rechnung] The invoice block
 An invoice consists of items. Each has a quantity and a price:
 
@@ -311,6 +317,17 @@ An invoice consists of items. Each has a quantity and a price:
 - **Fixed amount** and **percentage of the total:** for bonus, discount or surcharge.
 
 If the price comes from the price settings and changes during the period, you get two lines. The app deducts advance payments and states the additional payment or credit.
+
+## [rechner] The calculator
+Use the “Calculator” block to calculate with your entities, for example `(grid import − car charging) × 0.32`.
+
+1. Drag the block onto the page and choose “New calculation” on the right.
+2. Drag entities from the list into the formula field or tap them. The app adds a plus between two values by itself.
+3. Enter numbers, operators and brackets with the keys or your keyboard.
+
+Multiplication and division come first, brackets before everything. The result for the selected period appears right below. Drag parts of the formula to move them; drag them out of the field to remove them.
+
+Meters count with their consumption in the period, readings such as temperature or power with their mean.
 
 ## [brief] Cover letter with letterhead
 In the “PDF” step you can put a cover letter in front of the report: letterhead, text and closing.

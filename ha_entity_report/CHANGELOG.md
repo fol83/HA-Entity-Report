@@ -1,3 +1,11 @@
+## 1.14.0
+- Entitäten in Berichte einfügen: Berichte und Messgeräte stehen links neben der Liste, ziehen oder mit dem Plus direkt einfügen, am Handy auch mit dem Finger
+- Suche im Designer und bei den Messgeräten jetzt mit Filter nach Bereich, Label und Integration
+- In den Editoren steht neben jeder Entität ihr aktueller Wert
+- Neuer Rechner: Formeln aus Entitäten, Zahlen und Klammern, mit Punkt vor Strich und sofortigem Ergebnis
+- Berichte einfacher löschen: Papierkorb oben im Bericht, mehrere auf einmal in den Listen
+- Add entities to reports by dragging or with the plus, filters by area, label and integration in the designer, current values next to entities, a real calculator with brackets, easier deleting of reports
+
 ## 1.13.0
 - Sichern und umziehen: alles, was du in der App angelegt hast, als eine Datei herunterladen und in einer anderen Installation wieder einspielen
 - Back up and move: download everything you have created in the app as one file and restore it in another installation

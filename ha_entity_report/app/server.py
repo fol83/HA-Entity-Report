@@ -563,7 +563,8 @@ async def karte_lesen(req):
 # ---------- Entitäten ----------
 @R.get("/api/entitaeten")
 async def entitaeten_(req):
-    return web.json_response(entitaeten.gefiltert(await entitaeten.bestand()))
+    await en_l.lade_meta()
+    return web.json_response(entitaeten.gefiltert(await entitaeten.bestand(), en_l.meta))
 
 
 @R.get("/api/entitaeten/{id}")

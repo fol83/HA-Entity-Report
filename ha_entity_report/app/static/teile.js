@@ -55,6 +55,15 @@ export function sheet(titel, ...body) {
 }
 export const frage = (titel, text, ja) => new Promise((ok) => { let j = false; const d = sheet(titel, h('p', {}, text), h('div', { class: 'two' }, btn('Abbrechen', () => d.close()), btn(ja, () => { j = true; d.close(); }, { cls: 'danger' }))); d.addEventListener('close', () => ok(j)); });
 
+/** Liste, in der man mehrere Einträge auswählen und zusammen löschen kann */
+export function mehrfach(titel, knopf, l, zeile, name, loesche, leer) {
+  const box = h('section', { class: 'panel liste' }), an = new Set(); let wahl = false;
+  const mal = () => fill(box, h('header', {}, h('h2', {}, titel), h('div', { class: 'row' }, l.length > 1 && btn(wahl ? 'Abbrechen' : 'Auswählen', () => { wahl = !wahl; an.clear(); mal(); }, { cls: 'small' }), !wahl && knopf)),
+    !l.length ? leer : !wahl ? l.map(zeile) : [l.map((x) => h('label', { class: 'step mwahl' }, h('input', { type: 'checkbox', checked: an.has(x), onchange: (e) => { if (e.target.checked) an.add(x); else an.delete(x); mal(); } }), h('span', { class: 'grow' }, h('b', {}, name(x))))),
+      h('div', { class: 'two' }, btn(an.size === l.length ? 'Keine auswählen' : 'Alle auswählen', () => { if (an.size === l.length) an.clear(); else l.forEach((x) => an.add(x)); mal(); }), btn(an.size ? `${an.size} löschen` : 'Löschen', tu(() => loesche([...an])), { cls: 'danger', ic: 'trash', disabled: !an.size }))]);
+  mal(); return box;
+}
+
 /* Zahlen und Daten */
 export const de = (x, d = 2) => (x === null || x === undefined ? '–' : (Math.abs(x) < 0.5 * 10 ** -d ? 0 : x).toLocaleString(LOCALE, { minimumFractionDigits: d, maximumFractionDigits: d }));
 export const mit = (x, e, d = 0) => (x === null || x === undefined ? '–' : `${de(x, d)} ${e}`);

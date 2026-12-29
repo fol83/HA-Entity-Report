@@ -242,7 +242,7 @@ async def passend(en, prefs_vorschlag, dash, platz, name):
                     p -= 15
                     gr.append(f"schon zugeordnet als {belegt[x['id']]}")
                 if p >= 25:
-                    aus.append({"id": x["id"], "name": x["name"], "geraet": d["name"], "einheit": x["einheit"], "art": x["art"], "gruende": gr, "punkte": p})
+                    aus.append({"id": x["id"], "name": x["name"], "geraet": d["name"], "einheit": x["einheit"], "art": x["art"], **{k: x[k] for k in ("jetzt", "je") if k in x}, "gruende": gr, "punkte": p})
     aus.sort(key=lambda x: (-x["punkte"], len(x["id"])))
     for n, x in enumerate(aus):
         x["sicher"] = n == 0 and x["punkte"] >= 60 and (len(aus) < 2 or aus[1]["punkte"] < x["punkte"])

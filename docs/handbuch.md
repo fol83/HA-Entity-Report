@@ -1,6 +1,6 @@
 # HA Entity Report: Handbuch
 
-Version 1.13.0. Dieses Handbuch steht auch in der App unter „Einstellungen, Hilfe“, dort mit Suche, geführten Touren und zum Drucken.
+Version 1.14.0. Dieses Handbuch steht auch in der App unter „Einstellungen, Hilfe“, dort mit Suche, geführten Touren und zum Drucken.
 
 - **Loslegen**
   - [Was HA Entity Report macht](#ueberblick)
@@ -33,6 +33,7 @@ Version 1.13.0. Dieses Handbuch steht auch in der App unter „Einstellungen, Hi
   - [Berichte auf dem Dashboard](#dashboard)
   - [Eigene Berichte entwerfen](#designer)
   - [Der Baustein Rechnung](#rechnung)
+  - [Der Rechner](#rechner)
   - [Anschreiben mit Briefkopf](#brief)
   - [Textbausteine und Platzhalter](#texte)
   - [Excel gestalten](#excel)
@@ -317,6 +318,8 @@ Unter „Entitäten“ steht alles, was Home Assistant kennt, mit Bereich, Gerä
 - **Auffälliges zuerst:** nicht erreichbar, verwaist, ohne Bereich, ohne Label oder Batterie schwach
 - **Verlauf:** Tipp eine Entität an. Zahlen erscheinen als Diagramm, Schalter und Kontakte mit Dauer und Anzahl der Wechsel.
 - **Eigener Bericht:** Aus einer Entität mit Langzeitstatistik wird mit einem Tipp ein Bericht mit Diagramm und Tabelle.
+- **Einfügen und zuordnen:** Am PC stehen links deine Berichte und Messgeräte. Zieh eine Entität auf einen Bericht, auf ein einzelnes Diagramm darin oder auf einen Messgeräte-Platz. Klappst du einen Bericht auf, fügt das Plus neben einer Entität sie dort direkt ein. Am Handy tippst du auf das Plus oder hältst die Zeile kurz gedrückt und ziehst sie.
+- **Für Berichte nutzbar:** Einfügen lässt sich alles, was Home Assistant in der Langzeitstatistik führt. Diese Zeilen haben einen Griff.
 - **Liste ausgeben:** Die gefilterte Liste gibt es als PDF und Excel, zum Beispiel als Bestandsliste fürs Haus.
 
 <a href="../ha_entity_report/app/static/hilfe/bilder/de/entitaeten.webp"><img src="../ha_entity_report/app/static/hilfe/bilder/de/entitaeten.webp" alt="Alle Entitäten mit Suche und Filtern" width="640"></a>
@@ -435,6 +438,8 @@ Links stehen Bausteine und die Werte deiner Geräte, in der Mitte die Fläche, r
 2. Werte auf den Baustein ziehen. Am Handy hältst du dafür kurz gedrückt, antippen geht auch.
 3. Den Baustein antippen und rechts einstellen.
 
+In der Geräteliste steht neben jeder Entität ihr aktueller Wert. Über „Filter“ grenzt du sie nach Bereich, Label und Integration ein.
+
 Jede Änderung wird von selbst gespeichert. Oben stehen Rückgängig und Wiederholen.
 
 Der Designer hat drei Schritte: **Bericht**, **PDF** und **Excel**. Was du im Bericht änderst, kommt auch in PDF und Excel an. Was du dort selbst angepasst hast, bleibt stehen. „An den Bericht angleichen“ holt den Stand aus dem Bericht zurück.
@@ -444,6 +449,8 @@ Der Designer hat drei Schritte: **Bericht**, **PDF** und **Excel**. Was du im Be
 | Strg + Z | rückgängig |
 | Entf | Baustein löschen |
 | Alt + Pfeil | Baustein verschieben |
+
+**Löschen:** Der Papierkorb steht oben im geöffneten Bericht und in der Liste unter „Entwerfen“. Mit „Auswählen“ löschst du dort mehrere auf einmal. Bereits erstellte PDF- und Excel-Dateien bleiben erhalten, die löschst du unter „Erstellen“.
 
 <a name="rechnung"></a>
 ### Der Baustein Rechnung
@@ -455,6 +462,19 @@ Eine Rechnung besteht aus Positionen. Jede hat eine Menge und einen Preis:
 - **Fester Betrag** und **Prozent der Summe:** für Bonus, Rabatt oder Zuschlag.
 
 Kommt der Preis aus „Einstellungen, Preise“ und ändert er sich im Zeitraum, entstehen zwei Zeilen. Vorauszahlungen zieht die App ab und nennt Nachzahlung oder Guthaben.
+
+<a name="rechner"></a>
+### Der Rechner
+
+Mit dem Baustein „Rechner“ rechnest du mit deinen Entitäten, zum Beispiel `(Netzbezug − Ladestrom) × 0,32`.
+
+1. Baustein auf die Fläche ziehen und rechts „Neue Berechnung“ wählen.
+2. Entitäten aus der Liste in das Formelfeld ziehen oder antippen. Zwischen zwei Werten setzt die App von selbst ein Plus.
+3. Zahlen, Rechenzeichen und Klammern über die Tasten oder die Tastatur eingeben.
+
+Es gilt Punkt vor Strich, Klammern gehen vor. Das Ergebnis für den gewählten Zeitraum steht sofort darunter. Teile der Formel verschiebst du durch Ziehen, aus dem Feld gezogen sind sie weg.
+
+Zähler gehen mit ihrem Verbrauch im Zeitraum ein, Messwerte wie Temperatur oder Leistung mit dem Mittelwert.
 
 <a name="brief"></a>
 ### Anschreiben mit Briefkopf

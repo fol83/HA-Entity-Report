@@ -1,18 +1,24 @@
 // Eigene Berichte: ansehen und im Designer zusammenstellen (ziehen mit Maus oder Finger, alles auch per Antippen)
 import { SPRACHEN } from './sprache.js';
-import { $, api, btn, de, fill, frage, h, icon, iconBtn, marke, schalter, seg, sheet, tag, toast, tu } from './teile.js';
+import { $, api, btn, de, fill, frage, h, icon, iconBtn, marke, mehrfach, schalter, seg, sheet, tag, toast, tu } from './teile.js';
 import { holeGrunddaten, textSheet } from './grunddaten.js';
 import { diagramm, rang, ring } from './diagramm.js';
 import { vorlagenWahl, zuordnungSheet } from './vorlagen.js';
+import { terme } from './rechner.js';
+import { jetzt, neueSuche, sucht, suchkopf, trefferBaum } from './suche.js';
 import { abrEinstellen, abrInhalt, abrNeu, platzhalter, position, wertSheet } from './abrechnung.js';
 
 export const TYPEN = { kennzahl: ['Kennzahl', 'zaehler', 6, 1], saeulen: ['Säulen', 'chart', 6, 2], linie: ['Linie', 'linie', 6, 2], kreis: ['Kreis', 'kreis', 6, 2], rang: ['Rangliste', 'rang', 6, 2], tabelle: ['Tabelle', 'tabelle', 12, 2], text: ['Text', 'text', 12, 1],
-  rechnung: ['Rechnung', 'bericht', 12, 2], zaehler: ['Zählerstände', 'zaehler', 12, 1], angaben: ['Angaben', 'liste', 12, 1], formel: ['Rechenwert', 'formel', 12, 1], fotos: ['Zählerfotos', 'kamera', 12, 2], unterschrift: ['Unterschrift', 'edit', 12, 1], briefkopf: ['Briefkopf', 'brief', 12, 2], gruss: ['Grußformel', 'edit', 12, 1], klima: ['Raumklima', 'fenster', 12, 2], analyse: ['Auswertung', 'suche', 12, 2] };
+  rechnung: ['Rechnung', 'bericht', 12, 2], zaehler: ['Zählerstände', 'zaehler', 12, 1], angaben: ['Angaben', 'liste', 12, 1], formel: ['Rechner', 'formel', 12, 1], fotos: ['Zählerfotos', 'kamera', 12, 2], unterschrift: ['Unterschrift', 'edit', 12, 1], briefkopf: ['Briefkopf', 'brief', 12, 2], gruss: ['Grußformel', 'edit', 12, 1], klima: ['Raumklima', 'fenster', 12, 2], analyse: ['Auswertung', 'suche', 12, 2] };
 const BRIEF = ['briefkopf', 'text', 'gruss', 'unterschrift'], ABR = ['rechnung', 'zaehler', 'angaben', 'formel', 'fotos', 'unterschrift', 'briefkopf', 'gruss', 'klima', 'analyse'], NIMMT = ['rechnung', 'zaehler', 'formel', 'fotos'], DIA = ['kennzahl', 'saeulen', 'linie', 'kreis', 'rang', 'tabelle'], OHNE = ['text', 'fest', 'angaben', 'unterschrift', 'briefkopf', 'gruss', 'klima', 'analyse'];
 const FEST = { kennzahlen: 'Kennzahlen', verbraucher: 'Wer verbraucht was?', abrechnung: 'Abrechnung für den Arbeitgeber' };
 const typname = (b) => (b.typ === 'fest' ? FEST[b.teil] : TYPEN[b.typ][0]), typbild = (b) => (b.typ === 'fest' ? { kennzahlen: 'zaehler', verbraucher: 'rang', abrechnung: 'auto' }[b.teil] : TYPEN[b.typ][1]);
 const GEMISCHT = ['kennzahl', 'tabelle', 'rang'], RNAME = { summe: 'Summe', mittel: 'Mittelwert', min: 'Minimum', max: 'Maximum', stand: 'Zählerstand' };
-const schl = (w) => w.id + (w.kosten ? '|eur' : ''), kopie = (x) => JSON.parse(JSON.stringify(x)), neueId = () => Math.random().toString(36).slice(2, 10);
+export const schl = (w) => w.id + (w.kosten ? '|eur' : ''), kopie = (x) => JSON.parse(JSON.stringify(x)), neueId = () => Math.random().toString(36).slice(2, 10);
+/** Beschriftung aus dem Baum: Gerät und Wert, je einmal */
+export const schild = (w) => (w.id.startsWith('app:') || ['Statistiken', 'Ohne Gerät'].includes(w.geraet) ? w.name : `${w.geraet.trim()} ${w.name}`).replace(/\s+/g, ' ').slice(0, 80);
+/** Eigenes Diagramm für einen Wert, wenn er außerhalb des Designers eingefügt wird */
+export const wertBaustein = (w) => ({ id: neueId(), typ: w.art === 'mittel' ? 'linie' : 'saeulen', titel: schild(w).slice(0, 60), breite: 6, hoehe: 2, werte: [{ id: w.id, name: schild(w), farbe: 1, kosten: false }], gestapelt: true, vergleich: false });
 const stellen = (x, e) => (x === null ? 0 : e === '€' ? 2 : Math.abs(x) >= 1000 ? 0 : Math.abs(x) >= 10 ? 1 : 2);
 export const zeig = (x, e) => (x === null || x === undefined ? '–' : `${de(x, stellen(x, e))} ${e}`.trim());
 const rechnung = (b, v) => (b.rechnung && !(b.rechnung === 'summe' && v.art === 'mittel') && !(b.rechnung === 'stand' && v.stand === null) ? b.rechnung : v.art === 'summe' ? 'summe' : 'mittel');
@@ -60,6 +66,12 @@ export async function ansehen(main, { id, spanne, noch, oeffnen, bearbeiten, fes
 /* ---------- Übersicht der eigenen Berichte ---------- */
 const VORLAGEN = [['Leerer Bericht', 'Du stellst alles selbst zusammen.', []],
   ['Nebenkosten auf einen Blick', 'Kosten, Anteile und Verlauf als Ausgangspunkt.', [['kennzahl', 'Kosten', 12, 1, ['app:summe_eur', 'app:strom_eur', 'app:gas_eur', 'app:wasser_eur'], { vergleich: true }], ['saeulen', 'Kosten im Verlauf', 8, 2, ['app:strom_eur', 'app:gas_eur', 'app:wasser_eur'], { vergleich: true }], ['kreis', 'Anteile', 4, 2, ['app:strom_eur', 'app:gas_eur', 'app:wasser_eur']], ['tabelle', 'Alle Werte', 12, 2, ['app:strom_kwh', 'app:gas_m3', 'app:wasser_m3', 'app:summe_eur']]]]];
+/** Entwürfe nach Rückfrage löschen. Liefert true, wenn gelöscht wurde */
+export async function loescheEntwuerfe(l, neuGeladen) {
+  if (!l.length || !await frage(l.length > 1 ? `${l.length} Berichte löschen?` : 'Bericht löschen?', l.length > 1 ? 'Die ausgewählten Entwürfe werden endgültig gelöscht. Bereits erstellte PDF- und Excel-Dateien bleiben erhalten.' : `Der Entwurf „${l[0].name}“ wird endgültig gelöscht. Bereits erstellte PDF- und Excel-Dateien bleiben erhalten.`, 'Löschen')) return false;
+  for (const b of l) { const r = await api('DELETE', `api/entwurf/${encodeURIComponent(b.id)}`); neuGeladen(r.entwuerfe, r.seiten); }
+  toast(l.length > 1 ? `${l.length} Berichte gelöscht` : 'Bericht gelöscht'); return true;
+}
 export function entwerfen(main, { berichte, rubriken, gehe, neuGeladen, vorlagen }) {
   const neu = () => {
     let v = 0, name = '', rubrik = 'Eigene Berichte'; const wahl = h('div', { class: 'wahl eine' }), rub = rubrikwahl(rubrik, rubriken, (w) => { rubrik = w; });
@@ -68,9 +80,9 @@ export function entwerfen(main, { berichte, rubriken, gehe, neuGeladen, vorlagen
       const r = await api('POST', 'api/entwurf', { name, rubrik, bausteine: VORLAGEN[v][2].map(([typ, titel, breite, hoehe, w, mehr = {}]) => ({ id: neueId(), typ, titel, breite, hoehe, werte: w.map((id, i) => ({ id, farbe: i + 1 })), ...mehr })) }); d.close(); neuGeladen(r.entwuerfe); gehe('entwurf', r.entwurf.id);
     }), { cls: 'main wide' }));
   };
-  const weg = (b) => iconBtn('trash', 'Löschen', tu(async () => { if (await frage('Bericht löschen?', `Der Entwurf „${b.name}“ wird endgültig gelöscht. Bereits erstellte PDF- und Excel-Dateien bleiben erhalten.`, 'Löschen')) { const r = await api('DELETE', `api/entwurf/${b.id}`); neuGeladen(r.entwuerfe); gehe('entwerfen'); } }));
+  const loesche = async (l) => { if (await loescheEntwuerfe(l, neuGeladen)) gehe('entwerfen'); }, weg = (b) => iconBtn('trash', 'Löschen', tu(() => loesche([b])));
   if (!berichte.length) return fill(main, h('section', { class: 'panel empty' }, h('h2', {}, 'Bau dir deinen eigenen Bericht'), h('p', { class: 'soft', style: 'max-width:48ch' }, 'Zieh Diagramme auf die Fläche und lege Werte deiner Geräte darauf. Der fertige Bericht steht danach links im Menü.'), btn('Neuer Bericht', neu, { cls: 'main', ic: 'plus' }), btn('Vorlagen ansehen', vorlagen, { ic: 'kopie' })));
-  fill(main, h('section', { class: 'panel liste' }, h('header', {}, h('h2', {}, 'Eigene Berichte'), btn('Neuer Bericht', neu, { cls: 'small main', ic: 'plus' })), berichte.map((b) => h('div', { class: 'step' }, h('button', { type: 'button', class: 'grow blank', onclick: () => gehe(`e:${b.id}`) }, h('b', {}, b.name), h('small', {}, `im Menü unter ${rubriken.find(([k]) => k === b.rubrik)?.[1] || b.rubrik}`)), iconBtn('edit', `${b.name} bearbeiten`, () => gehe('entwurf', b.id)), weg(b)))));
+  fill(main, mehrfach('Eigene Berichte', btn('Neuer Bericht', neu, { cls: 'small main', ic: 'plus' }), berichte, (b) => h('div', { class: 'step' }, h('button', { type: 'button', class: 'grow blank', onclick: () => gehe(`e:${b.id}`) }, h('b', {}, b.name), h('small', {}, `im Menü unter ${rubriken.find(([k]) => k === b.rubrik)?.[1] || b.rubrik}`)), iconBtn('edit', `${b.name} bearbeiten`, () => gehe('entwurf', b.id)), weg(b)), (b) => b.name, loesche));
 }
 export function rubrikwahl(wert, rubriken, setz) {
   const fest = [...new Map([['Eigene Berichte', 'Eigene Berichte'], ...rubriken]).entries()], da = fest.some(([k]) => k === wert), eig = h('label', { class: 'f', hidden: da }, 'Name der neuen Rubrik', h('input', { maxlength: 24, value: da ? '' : wert, oninput: (e) => setz(e.target.value) }));
@@ -107,7 +119,7 @@ export async function designer(app, { laden, id, zeitname, spanne, rubriken, zur
   let modus = start, blatt = E[start]?.blaetter?.[0]?.id, ansicht = false;
   /** Der Bericht, jedes Excel-Blatt und jede PDF-Seite sind je eine Liste von Bausteinen */
   const X = () => modus !== 'bericht', XL = () => modus === 'excel', C = () => (X() ? E[modus] : null), L = () => (X() ? C()?.blaetter.find((b) => b.id === blatt)?.bausteine || [] : E.bausteine), stufe = () => C()?.stufe || '';
-  const Ds = {}; let D = null, wahl = null, baum = null, tab = 'typen', suche = '', auf = new Set(), schmal = innerWidth < 1000, zu = false, laedt = 0; const alt = [], neu = [];
+  const Ds = {}; let D = null, wahl = null, baum = null, tab = 'typen', auf = new Set(), schmal = innerWidth < 1000, zu = false, laedt = 0; const alt = [], neu = [];
   const flaeche = h('div', { class: 'raster entwurfsflaeche' }), links = h('aside', { class: 'eleiste links' }), rechts = h('aside', { class: 'eleiste rechts' }), unten = h('div', { class: 'eunten' }), kopf = h('header', { class: 'bar ekopf' }), mitte = h('div', { class: 'emitte' }, flaeche);
   const find = (i) => L().find((b) => b.id === i), geaendert = () => JSON.stringify(E) !== gesichert;
   const merke = () => { alt.push(JSON.stringify(E)); if (alt.length > 80) alt.shift(); neu.length = 0; };
@@ -206,7 +218,7 @@ export async function designer(app, { laden, id, zeitname, spanne, rubriken, zur
     const b = find(i); if (!b || OHNE.includes(b.typ)) return wertNeu(w);
     if (NIMMT.includes(b.typ) && !passt(b, w)) return toast(b.typ === 'fotos' ? 'Fotos gibt es nur zu Zählern, die du von Hand abliest.' : 'Hier passen nur Zählerwerte, die sich aufsummieren.', true);
     if (b.typ === 'rechnung') return aendere(() => { b.zeilen.push(position(w, schild(w))); wahl = b.id; });
-    if (b.typ === 'formel') return aendere(() => { const l = b.zeilen.at(-1); if (l && l.b === '') l.b = w.id; else b.zeilen.push({ name: schild(w), a: w.id, op: 'geteilt', b: '', faktor: 1, einheit: '', stellen: 1, hinweis: '' }); wahl = b.id; });
+    if (b.typ === 'formel') return aendere(() => { const l = b.zeilen.at(-1); if (l) { l.terme = [...terme(l), '+', w.id]; l.a = l.b = ''; l.faktor = 1; } else b.zeilen.push({ name: schild(w), terme: [w.id], a: '', op: 'geteilt', b: '', faktor: 1, einheit: w.einheit, stellen: 1, hinweis: '' }); wahl = b.id; toast(l ? 'Dazugezählt. Rechts tippst du die Berechnung an und änderst sie.' : 'Rechts tippst du die Berechnung an und rechnest damit weiter.'); });
     if (b.werte.some((x) => x.id === w.id)) return toast('Dieser Wert ist hier schon enthalten.');
     if (!passt(b, w)) { toast(`${w.einheit || 'Ohne Einheit'} passt nicht zu ${einheitVon(b)}. Der Wert bekommt ein eigenes Diagramm.`); return wertNeu(w, L().indexOf(b) + 1, w.art === 'mittel' ? 'linie' : b.typ); }
     if (!['tabelle', 'rang', 'zaehler', 'fotos'].includes(b.typ) && b.werte.length >= 8) return toast('Mehr als acht Werte sind in einem Diagramm nicht mehr zu unterscheiden. Nimm eine Rangliste oder Tabelle.', true);
@@ -215,8 +227,6 @@ export async function designer(app, { laden, id, zeitname, spanne, rubriken, zur
     if (doppelt) toast('Die Säulen stehen jetzt nebeneinander, sonst würde das Gerät doppelt gezählt.');
     return aendere(() => { if (doppelt) b.gestapelt = false; b.werte.push({ id: w.id, name: schild(w), farbe: farbe(b), kosten: false }); wahl = b.id; });
   }
-  /** Beschriftung aus dem Baum: Gerät und Wert, je einmal */
-  const schild = (w) => (w.id.startsWith('app:') || ['Statistiken', 'Ohne Gerät'].includes(w.geraet) ? w.name : `${w.geraet.trim()} ${w.name}`).replace(/\s+/g, ' ').slice(0, 80);
   const wertNeu = (w, stelle, typ) => { const b = neuerBaustein(typ || (w.art === 'mittel' ? 'linie' : 'saeulen')); b.titel = w.geraet && !['Statistiken', 'Ohne Gerät'].includes(w.geraet) && w.id.slice(0, 4) !== 'app:' ? w.geraet : w.name; b.werte.push({ id: w.id, name: schild(w), farbe: 1, kosten: false }); einfuegen(b, stelle); };
 
   /* Ziehen: ein Weg für Maus, Stift und Finger */
@@ -249,18 +259,18 @@ export async function designer(app, { laden, id, zeitname, spanne, rubriken, zur
   const festBaustein = (t) => ({ ...neuerBaustein('text'), typ: 'fest', teil: t, seite: id.slice(4), breite: t === 'kennzahlen' ? 12 : 6, hoehe: t === 'kennzahlen' ? 1 : 2 });
   const typen = () => [typengruppe(DIA), h('h3', {}, 'Abrechnung'), typengruppe(ABR.filter((t) => !BRIEF.includes(t))), h('h3', {}, 'Brief und Text'), typengruppe(BRIEF)];
   const typengruppe = (l) => h('div', { class: 'etypen' }, Object.entries(TYPEN).filter(([k]) => l.includes(k)).map(([k, [n, ic]]) => h('button', { type: 'button', onpointerdown: (e) => ziehe(e, { art: 'typ', typ: k, name: n, ic }), onclick: () => einfuegen(neuerBaustein(k)) }, icon(ic), XL() && k === 'rang' ? 'Balken' : n)), l === DIA && FESTE.filter((t) => !L().some((b) => b.teil === t)).map((t) => { const b = { typ: 'fest', teil: t }; return h('button', { type: 'button', onpointerdown: (e) => ziehe(e, { art: 'typ', teil: t, name: FEST[t], ic: typbild(b) }), onclick: () => einfuegen(festBaustein(t)) }, icon(typbild(b)), { kennzahlen: 'Eckwerte', verbraucher: 'Verbraucher', abrechnung: 'Abrechnung' }[t]); }));
-  let baumliste;
+  let baumliste; const suche = neueSuche();
   function werte() {
     baumliste = h('div', { class: 'ebaum' });
     if (!baum) { fill(baumliste, h('p', { class: 'liest' }, 'Geräte werden geladen')); } else maleBaum();
-    return [h('div', { class: 'esuche' }, icon('suche'), h('input', { type: 'search', placeholder: 'Gerät oder Wert suchen', value: suche, 'aria-label': 'Gerät oder Wert suchen', oninput: (e) => { suche = e.target.value; maleBaum(); } })), baumliste];
+    return [suchkopf(suche, () => baum, maleBaum, { platz: 'Suchen' }), baumliste];
   }
   function maleBaum() {
-    const w = suche.trim().toLowerCase().split(/\s+/).filter(Boolean), drin = new Set(L().flatMap((b) => b.werte.map((x) => x.id))); let n = 0;
-    const blatt = (d) => (x) => { n += 1; return h('button', { type: 'button', class: `ewert ${drin.has(x.id) ? 'drin' : ''}`, title: x.id, onpointerdown: (e) => ziehe(e, { art: 'wert', wert: { ...x, geraet: d.name }, name: x.name, ic: x.art === 'mittel' ? 'linie' : 'chart' }), onclick: () => { const v = { ...x, geraet: d.name }; if (wahl) wertDazu(wahl, v); else wertNeu(v); } }, h('span', {}, x.name), h('small', {}, x.einheit)); };
-    const zweig = (k, kopf2, kinder, cls) => { const offen = w.length > 0 || auf.has(k), box = h('div', { class: 'ekinder', hidden: !offen }); if (offen) fill(box, kinder()); const b = h('button', { type: 'button', class: cls, 'aria-expanded': String(offen), onclick: () => { const o = box.hidden; if (o) { auf.add(k); fill(box, kinder()); } else { auf.delete(k); box.replaceChildren(); } box.hidden = !o; b.setAttribute('aria-expanded', String(o)); } }, icon('next'), ...kopf2); return [b, box]; };
-    const teile = (baum || []).map((g) => {
-      const ger = g.geraete.map((d) => ({ ...d, werte: !w.length ? d.werte : d.werte.filter((x) => { const t = `${g.name} ${d.name} ${x.name} ${x.id}`.toLowerCase(); return w.every((y) => t.includes(y)); }) })).filter((d) => d.werte.length); if (!ger.length || n > 400) return null;
+    const offenAlle = sucht(suche), drin = new Set(L().flatMap((b) => b.werte.map((x) => x.id))); let n = 0;
+    const blatt = (d) => (x) => { n += 1; return h('button', { type: 'button', class: `ewert ${drin.has(x.id) ? 'drin' : ''}`, title: x.id, onpointerdown: (e) => ziehe(e, { art: 'wert', wert: { ...x, geraet: d.name }, name: x.name, ic: x.art === 'mittel' ? 'linie' : 'chart' }), onclick: () => { const v = { ...x, geraet: d.name }; if (wahl) wertDazu(wahl, v); else wertNeu(v); } }, h('span', {}, x.name), jetzt(x)); };
+    const zweig = (k, kopf2, kinder, cls) => { const offen = offenAlle || auf.has(k), box = h('div', { class: 'ekinder', hidden: !offen }); if (offen) fill(box, kinder()); const b = h('button', { type: 'button', class: cls, 'aria-expanded': String(offen), onclick: () => { const o = box.hidden; if (o) { auf.add(k); fill(box, kinder()); } else { auf.delete(k); box.replaceChildren(); } box.hidden = !o; b.setAttribute('aria-expanded', String(o)); } }, icon('next'), ...kopf2); return [b, box]; };
+    const teile = trefferBaum(baum, suche).map((g) => {
+      const ger = g.geraete; if (n > 400) return null;
       return zweig(g.name, [h('span', {}, g.name), h('small', {}, ger.length)], () => ger.map((d) => (n > 400 ? null : zweig(`${g.name}/${d.name}`, [icon('geraet'), h('span', {}, d.name)], () => d.werte.map(blatt(d)), 'egeraet'))), 'ebereich');
     });
     fill(baumliste, teile, !teile.some(Boolean) && h('p', { class: 'soft small' }, 'Nichts gefunden. Aufgeführt sind alle Sensoren mit Langzeitstatistik.'));
@@ -288,7 +298,7 @@ export async function designer(app, { laden, id, zeitname, spanne, rubriken, zur
     return [h('div', { class: 'row', style: 'flex-wrap:nowrap' }, h('h3', { class: 'grow' }, typname(b)), btn('Übernehmen', () => { wahl = null; male(); }, { cls: 'small' })),
       modus !== 'bericht' && b.eigen && ursprung(b) && btn('An den Bericht angleichen', () => aendere(() => { Object.assign(b, kopie(inhaltVon(ursprung(b)))); }), { cls: 'small', ic: 'undo' }),
       feld('Titel', h('input', { value: b.titel, maxlength: 100, placeholder: 'ohne Titel', ...tippen(null, (w) => { b.titel = w; }) })),
-      b.typ === 'fest' ? h('p', { class: 'small soft' }, 'Dieser Teil gehört zur Standardseite. Du kannst ihn verschieben, in der Größe ändern oder löschen und später wieder einfügen.') : b.typ === 'text' ? [feld('Text', h('textarea', { rows: 5, maxlength: 4000, ...tippen(null, (w) => { b.text = w; }) }, b.text)), btn('Textbaustein einfügen', tu(() => textSheet((t) => aendere(() => { b.text = b.text.trim() ? `${b.text.trimEnd()}\n\n${t}` : t; }), b.text)), { cls: 'small', ic: 'liste' }), s('gross', 'Als Überschrift'), platzhalter()] : ABR.includes(b.typ) ? [['zaehler', 'fotos'].includes(b.typ) && [h('h3', {}, 'Zähler'), h('div', { class: 'stack', style: 'gap:8px' }, b.werte.map(wert)), btn('Zähler hinzufügen', () => wertSheet(baum, 'Zähler wählen', (w) => wertDazu(b.id, w), (w) => passt(b, w)), { cls: 'small', ic: 'plus' })], abrEinstellen(b, { G, partei: parteiWahl(), neuG, aendere, tippen, baum: () => baum, name: wertname })] : [
+      b.typ === 'fest' ? h('p', { class: 'small soft' }, 'Dieser Teil gehört zur Standardseite. Du kannst ihn verschieben, in der Größe ändern oder löschen und später wieder einfügen.') : b.typ === 'text' ? [feld('Text', h('textarea', { rows: 5, maxlength: 4000, ...tippen(null, (w) => { b.text = w; }) }, b.text)), btn('Textbaustein einfügen', tu(() => textSheet((t) => aendere(() => { b.text = b.text.trim() ? `${b.text.trimEnd()}\n\n${t}` : t; }), b.text)), { cls: 'small', ic: 'liste' }), s('gross', 'Als Überschrift'), platzhalter()] : ABR.includes(b.typ) ? [['zaehler', 'fotos'].includes(b.typ) && [h('h3', {}, 'Zähler'), h('div', { class: 'stack', style: 'gap:8px' }, b.werte.map(wert)), btn('Zähler hinzufügen', () => wertSheet(baum, 'Zähler wählen', (w) => wertDazu(b.id, w), (w) => passt(b, w)), { cls: 'small', ic: 'plus' })], abrEinstellen(b, { G, partei: parteiWahl(), neuG, aendere, tippen, baum: () => baum, name: wertname, zeitname, rechne: async (z) => (await api('POST', 'api/bausteindaten', { name: E.name, partei: E.partei, von: spanne[0], bis: spanne[1], bausteine: [{ ...neuerBaustein('formel'), id: 'probe', zeilen: [z] }] })).probe.zeilen[0] })] : [
         h('div', { class: 'etypwahl', role: 'group', 'aria-label': 'Art des Diagramms' }, Object.entries(TYPEN).filter(([k]) => DIA.includes(k)).map(([k, [n, ic]]) => iconBtn(ic, XL() && k === 'rang' ? 'Balken' : n, () => { if (k !== b.typ) { const ein = new Set(zahlen.map((v) => v.einheit)); if (!GEMISCHT.includes(k) && ein.size > 1) return toast('Dafür müssen alle Werte dieselbe Einheit haben.', true); aendere(() => { b.typ = k; }); } return null; }, { 'aria-pressed': String(k === b.typ) }))),
         h('h3', {}, 'Werte'), b.werte.length ? h('div', { class: 'stack', style: 'gap:8px' }, b.werte.map(wert)) : h('p', { class: 'small soft' }, 'Noch keiner. Zieh einen Wert auf den Baustein.'), schmal && btn('Wert hinzufügen', () => { tab = 'werte'; maleLeisten(); }, { cls: 'small', ic: 'plus' }),
         h('h3', {}, 'Darstellung'), kwh && schalter('Als Kosten in €', 'zum Strom-Arbeitspreis', b.werte.every((w) => w.kosten), (x) => aendere(() => { b.werte.forEach((w) => { w.kosten = x; }); })),

@@ -235,6 +235,7 @@ class Vorlagen:
                 for k in ("wert", "a", "b"):
                     if ist_id(z.get(k)):
                         l.append((z[k], z["name"]))
+                l += [(i, "") for i in z.get("terme") or [] if ist_id(i)]
         aus = {}
         for i, n in l:
             if i[:4] != "app:" and not aus.get(i):
@@ -279,6 +280,8 @@ class Vorlagen:
                 for k in ("wert", "a", "b"):
                     if z.get(k):
                         z[k] = zu.get(z[k]) or z[k]
+                if z.get("terme"):
+                    z["terme"] = [zu.get(i) or i for i in z["terme"]]
             neu[x["id"]] = secrets.token_hex(4)
             x["id"] = neu[x["id"]]
         for x in alle_bausteine(v):  # Verknüpfung zwischen Bericht und Layouts erhalten

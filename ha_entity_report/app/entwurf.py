@@ -201,11 +201,14 @@ class Entwuerfe:
         await self.sp.lade()
         self.meta_am = 0
         await self.lade_meta()
-        ger, ent, ber, eta = await ha.frage({"type": "config/device_registry/list"}, {"type": "config/entity_registry/list"}, {"type": "config/area_registry/list"}, {"type": "config/floor_registry/list"})
+        zust, ger, ent, ber, eta, lab = await ha.frage({"type": "get_states"}, *({"type": f"config/{x}_registry/list"} for x in ("device", "entity", "area", "floor", "label")))
+        zust = {s["entity_id"]: s for s in zust}
+        label = {x["label_id"]: x["name"] for x in lab}
         dev, en, area = {d["id"]: d for d in ger}, {e["entity_id"]: e for e in ent}, {a["area_id"]: a for a in ber}
         etage = {f["floor_id"]: (f.get("level") if f.get("level") is not None else 99, f["name"]) for f in eta}
         g = {}
         for i, m in self.meta.items():
+            mehr = {}
             if i[:7] == "kosten:":
                 rein, geraet, name = ("0c", "Erfasste Kosten"), self.kosten.werte()[i][1], m["name"].split(", ")[-1]
             elif i[:6] == "klima:":
@@ -223,7 +226,10 @@ class Entwuerfe:
                 name = e.get("name") or e.get("original_name") or voll
                 if name.lower().startswith(geraet.lower()) and len(name) > len(geraet) + 1:
                     name = name[len(geraet):].strip(" -–:") or name
-            g.setdefault(rein, {}).setdefault(geraet, []).append({"id": i, "name": name, "einheit": m["einheit"], "art": m["art"]})
+                mehr = {"labels": sorted({label[x] for x in [*(e.get("labels") or []), *(d.get("labels") or [])] if x in label}, key=str.lower), "integration": e.get("platform") or ""}
+                if i in zust:
+                    mehr |= {"jetzt": str(zust[i].get("state", "")), "je": (zust[i].get("attributes") or {}).get("unit_of_measurement") or ""}
+            g.setdefault(rein, {}).setdefault(geraet, []).append({"id": i, "name": name, "einheit": m["einheit"], "art": m["art"], **mehr})
         weg = self.sp.weg()
         aus = [{"name": "Auswertung", "geraete": [{"name": k, "werte": [{"id": f"app:{f}", "name": n, "einheit": e, "art": "mittel" if f in VERHAELTNIS else "summe"} for f, n, e in l if f not in weg]} for k, l in FELDER.items() if any(f not in weg for f, _, _ in l) and self.sp.quellen()]}]
         for (_, n), gl in sorted(g.items()):
