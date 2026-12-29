@@ -1,6 +1,6 @@
 # HA Entity Report: Manual
 
-Version 1.12.0. This manual is also in the app under “Settings, Help”, with search, guided tours and printing.
+Version 1.13.0. This manual is also in the app under “Settings, Help”, with search, guided tours and printing.
 
 - **Getting started**
   - [What HA Entity Report does](#ueberblick)
@@ -601,6 +601,8 @@ The app can only be reached after signing in to Home Assistant and only by admin
 ### Back up and update
 
 A Home Assistant backup includes the app’s data if you select it. Add the media folder too; reports and photos are stored there.
+
+Under **Settings, Setup** you can also download everything you have created in the app as one file and restore it elsewhere. This is how you move to another installation. Photos and finished reports are not in the file, they are in the media folder. If both apps run for a while during the move, do not enter any meter readings in that time. The file contains personal details, do not share it.
 
 Before an update, read the changelog and make a backup.
 
