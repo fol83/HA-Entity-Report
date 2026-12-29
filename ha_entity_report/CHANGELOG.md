@@ -1,3 +1,7 @@
+## 1.13.0
+- Sichern und umziehen: alles, was du in der App angelegt hast, als eine Datei herunterladen und in einer anderen Installation wieder einspielen
+- Back up and move: download everything you have created in the app as one file and restore it in another installation
+
 ## 1.12.0
 - Berichte auf dem Dashboard: Ansicht für die neue Karte „HA Entity Report Card“
 - Berichte lassen sich für Benutzer ohne Administratorrechte freigeben, nur zum Ansehen

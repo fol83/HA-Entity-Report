@@ -28,11 +28,12 @@ import karte as karte_
 import klima as klima_
 import kosten as kosten_
 import pdf
+import sicherung
 import texte
 import sprache
 import vorlagen
 import zaehler as zm
-from daten import AKKU, HEIZ, PV, THEMEN, AB, ABSCHLAG, ENDE, MON, PREISE, TEXTE, Speicher, sichere_einstellungen, zahl
+from daten import AKKU, HEIZ, PV, THEMEN, AB, ABSCHLAG, ENDE, MON, PREISE, TEXTE, Speicher, lade_einstellungen, sichere_einstellungen, zahl
 from daten import datum as als_datum
 from sprache import JETZT, T, zahl_lesen
 
@@ -73,7 +74,7 @@ async def rahmen(req, handler):
         r = await handler(req)
     except web.HTTPException:
         raise
-    except (Eingabe, zm.Falsch, ha.HaFehler) as e:
+    except (Eingabe, zm.Falsch, sicherung.Falsch, ha.HaFehler) as e:
         return web.json_response({"error": str(e)}, status=502 if isinstance(e, ha.HaFehler) else 400)
     except Exception:
         log.exception("Fehler bei %s", req.path)
@@ -875,6 +876,37 @@ async def bericht_weg(req):
     return web.json_response({"ok": True})
 
 
+def lies_neu():
+    """Alle Daten noch einmal aus den Dateien lesen"""
+    sp.e = lade_einstellungen()
+    gd.__init__()
+    ks.__init__()
+    kl.__init__(sp)
+    en_l.__init__(sp)
+    en_l.kosten, en_l.klima = ks, kl
+    sp.zaehler.l = zm.Zaehler(sp).l
+    vl.__init__(en_l)
+    if len(en_l.l) + len(vl.l) + len(sp.zaehler.l) != sum(len(sicherung.hole("")["teile"].get(n, [])) for n in ("entwuerfe", "vorlagen", "zaehler")):
+        raise ValueError("unvollständig")
+
+
+@R.get("/api/sicherung")
+async def sicherung_laden(req):
+    return web.json_response(sicherung.hole(VERSION), headers={"Content-Disposition": f'attachment; filename="HA-Entity-Report_{sp.heute()}.json"'})
+
+
+@R.post("/api/sicherung")
+async def sicherung_einspielen(req):
+    try:
+        d = json.loads((await req.read()).decode("utf-8-sig"))
+    except ValueError as e:
+        raise Eingabe("Die Datei ist keine Sicherung dieser App.") from e
+    async with sp.zaehler.sperre:
+        sicherung.spiele_ein(d, lies_neu)
+    await sp.lade(True)
+    return web.json_response({"ok": True, "berichte": len(en_l.l), "zaehler": len(sp.zaehler.l), "buchungen": len(ks.l), "raeume": len(kl.raeume)})
+
+
 @R.get("/api/gesund")
 async def gesund(req):
     return web.json_response({"ok": True})
@@ -931,7 +963,7 @@ async def automatik(app):
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     logging.getLogger("aiohttp.access").setLevel(logging.WARNING)
-    app = web.Application(middlewares=[rahmen], client_max_size=12 * 2**20)
+    app = web.Application(middlewares=[rahmen], client_max_size=40 * 2**20)
     app.add_routes(R)
     app.router.add_static("/s/", STATISCH)
     app.cleanup_ctx.append(automatik)

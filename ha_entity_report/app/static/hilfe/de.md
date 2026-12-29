@@ -426,6 +426,8 @@ Die App ist nur nach Anmeldung in Home Assistant erreichbar und nur für Adminis
 ## [sicherung] Sichern und aktualisieren
 Eine Sicherung von Home Assistant enthält die Daten der App, wenn du sie dabei auswählst. Nimm den Ordner „Medien“ dazu, dort liegen Berichte und Fotos.
 
+Unter **Einstellungen, Einrichtung** lädst du außerdem alles, was du in der App angelegt hast, als eine Datei herunter und spielst es woanders wieder ein. So ziehst du in eine andere Installation um. Fotos und fertige Berichte sind nicht in der Datei, sie liegen im Medienordner. Laufen beim Umzug kurz beide Apps, trag in dieser Zeit keine Zählerstände ein. Die Datei enthält persönliche Angaben, gib sie nicht weiter.
+
 Lies vor einem Update das Änderungsprotokoll und leg eine Sicherung an.
 
 ## [probleme] Wenn etwas hakt

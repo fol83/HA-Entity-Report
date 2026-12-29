@@ -2373,5 +2373,16 @@
 "Nur noch für Administratoren": "Administrators only",
 "Dieser Bericht ist leer.": "This report is empty.",
 "Dieser Bericht ist für dich nicht freigegeben.": "This report has not been released for you.",
-"Dafür brauchst du Administratorrechte in Home Assistant. Freigegebene Berichte siehst du auf dem Dashboard.": "You need administrator rights in Home Assistant for this. Released reports are shown on the dashboard."
+"Dafür brauchst du Administratorrechte in Home Assistant. Freigegebene Berichte siehst du auf dem Dashboard.": "You need administrator rights in Home Assistant for this. Released reports are shown on the dashboard.",
+"Die Datei ist keine Sicherung dieser App.": "The file is not a backup of this app.",
+"Die Sicherung ist beschädigt.": "The backup is damaged.",
+"Sicherung einspielen?": "Restore backup?",
+"Alle Daten in dieser App werden durch die Sicherung ersetzt: Einstellungen, Berichte, Vorlagen, Zähler, Ablesungen, Kosten und Raumklima.": "All data in this app will be replaced by the backup: settings, reports, templates, meters, readings, costs and indoor climate.",
+"Einspielen": "Restore",
+"Die Sicherung ist eingespielt": "The backup has been restored",
+"Sichern und umziehen": "Back up and move",
+"Eine Datei mit allem, was du in der App angelegt hast. Damit ziehst du auch in eine andere Installation um. Fotos und fertige Berichte liegen im Medienordner und sind nicht enthalten.": "One file with everything you have created in the app. You can also use it to move to another installation. Photos and finished reports are in the media folder and are not included.",
+"Die Datei enthält persönliche Angaben. Gib sie nicht weiter.": "The file contains personal details. Do not share it.",
+"Sicherung herunterladen": "Download backup",
+"Sicherung einspielen": "Restore backup"
 }
