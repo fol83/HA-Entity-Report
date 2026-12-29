@@ -28,6 +28,7 @@ Alle Bilder zeigen erfundene Daten.
 | Kosten | von Hand erfassen, auch je Maschine und Betriebsstunde |
 | Abrechnen | Kosten nach Fläche, Personen oder Einheiten auf Wohnungen verteilen |
 | Entitäten | alle Entitäten suchen und filtern, Bereiche und Labels prüfen, Batterien, Ausfälle und Laufzeiten |
+| Dashboard | Berichte als Karte in Home Assistant, mit der [HA Entity Report Card](https://github.com/fol83/HA-Entity-Report-Card) |
 | Berichte | per Ziehen selbst entwerfen, 34 Vorlagen, Anschreiben nach DIN 5008, PDF und Excel |
 
 ## Installieren
@@ -55,7 +56,7 @@ Oberfläche, Berichte und Handbuch gibt es auf **Deutsch und Englisch**. Die Spr
 
 ## Datenschutz
 
-Du betreibst die App selbst. Sie ist nur nach Anmeldung in Home Assistant erreichbar und erscheint nur bei Administratoren im Menü. Messwerte, Berichte und Fotos bleiben auf deinem Gerät. Nur wenn du für Zählerfotos einen KI-Dienst aus Home Assistant auswählst, geht das Foto an diesen Dienst.
+Du betreibst die App selbst. Sie ist nur nach Anmeldung in Home Assistant erreichbar und nur für Administratoren. Andere Benutzer sehen höchstens die Berichte, die du für das Dashboard freigibst. Messwerte, Berichte und Fotos bleiben auf deinem Gerät. Nur wenn du für Zählerfotos einen KI-Dienst aus Home Assistant auswählst, geht das Foto an diesen Dienst.
 
 Einstellungen liegen im Datenordner der App, Berichte und Zählerfotos unter `/media/auswertungen`. Beides kann persönliche Angaben enthalten. Lade es nicht in Fehlermeldungen hoch. Rechnest du für Mieter ab, bist du für deren Daten verantwortlich.
 
@@ -97,6 +98,7 @@ Genannte Marken wie Home Assistant oder Excel gehören ihren Inhabern, es besteh
 - Indoor climate: how often you air the rooms, humidity and estimated mould risk
 - Meters without a sensor: type in the reading or take a photo, without internet
 - Entities: search and filter everything in Home Assistant, check areas and labels, batteries, outages and running times
+- Dashboard: show reports as a card with the [HA Entity Report Card](https://github.com/fol83/HA-Entity-Report-Card)
 - Split costs between flats by area, people or units
 - Design your own reports by dragging, with templates, cover letter, PDF and Excel
 

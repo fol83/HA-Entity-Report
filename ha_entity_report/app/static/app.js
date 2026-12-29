@@ -10,6 +10,7 @@ import { grunddatenSeite } from './grunddaten.js';
 import { kostenSeite } from './kosten.js';
 import { klimaSeite } from './klima.js';
 import { entitaetenSeite } from './entitaeten.js';
+import { KARTE, dashboardSeite, karte } from './karte.js';
 import { anlageFelder, dcFragen, plaetze, ratDc } from './anlagen.js';
 import { gewaehlt, hat, setzeThemen, sichtbar, startseite, THEMEN, themenSheet, vorlagePasst } from './themen.js';
 import { hilfeSeite, hilfeZu, sprachwahl } from './hilfe.js';
@@ -35,7 +36,7 @@ const TSEITE = { pv: 'Solaranlage', heizung: 'Heizung' };
 const bereiche = () => Object.entries(BERNAME).filter(([k]) => hat(k));
 const ZEICHEN = { strom: 'bolt', gas: 'gas', wasser: 'wasser', pkw: 'auto' }, BERNAME = { strom: 'Strom', gas: 'Gas', wasser: 'Wasser', pkw: 'Firmenwagen' };
 // Das Menü folgt dem Ablauf: auswerten, erfassen, berichten, einstellen
-const NAV = [{ key: 'uebersicht', name: 'Übersicht', ic: 'grid' }, { key: 'neben', name: 'Auswerten', ic: 'chart', subs: [['strom', 'Strom'], ['pv', 'Solaranlage'], ['heizung', 'Heizung'], ['gas', 'Gas'], ['wasser', 'Wasser'], ['pkw', 'Firmenwagen'], ['klima', 'Raumklima']] }, { key: 'entitaeten', name: 'Entitäten', ic: 'suche' }, { key: 'hand', name: 'Manuelle Ablesungen', kurz: 'Ablesen', ic: 'zaehler', subs: [['zaehler', 'Alle Zähler']] }, { key: 'kosten', name: 'Kosten', ic: 'euro' }, { key: 'berichte', name: 'Berichte', ic: 'bericht', subs: [['berichte', 'Erstellen'], ['baukasten', 'Zusammenstellen'], ['entwerfen', 'Entwerfen'], ['vorlagen', 'Vorlagen']] }, { key: 'mehr', name: 'Einstellungen', ic: 'gear', subs: [['einrichtung', 'Einrichtung'], ['grunddaten', 'Grunddaten'], ['quellen', 'Messgeräte'], ['preise', 'Preise'], ['automatik', 'Automatik'], ['hilfe', 'Hilfe']] }];
+const NAV = [{ key: 'uebersicht', name: 'Übersicht', ic: 'grid' }, { key: 'neben', name: 'Auswerten', ic: 'chart', subs: [['strom', 'Strom'], ['pv', 'Solaranlage'], ['heizung', 'Heizung'], ['gas', 'Gas'], ['wasser', 'Wasser'], ['pkw', 'Firmenwagen'], ['klima', 'Raumklima']] }, { key: 'entitaeten', name: 'Entitäten', ic: 'suche' }, { key: 'hand', name: 'Manuelle Ablesungen', kurz: 'Ablesen', ic: 'zaehler', subs: [['zaehler', 'Alle Zähler']] }, { key: 'kosten', name: 'Kosten', ic: 'euro' }, { key: 'berichte', name: 'Berichte', ic: 'bericht', subs: [['berichte', 'Erstellen'], ['baukasten', 'Zusammenstellen'], ['entwerfen', 'Entwerfen'], ['vorlagen', 'Vorlagen'], ['dashboard', 'Dashboard']] }, { key: 'mehr', name: 'Einstellungen', ic: 'gear', subs: [['einrichtung', 'Einrichtung'], ['grunddaten', 'Grunddaten'], ['quellen', 'Messgeräte'], ['preise', 'Preise'], ['automatik', 'Automatik'], ['hilfe', 'Hilfe']] }];
 const letzt = {}, ansicht = { art: 'saeulen', wert: 'kosten', aus: new Set() };
 let basis, zeit, seite, welcher, neuerZaehler = false, lauf = 0;
 
@@ -242,7 +243,8 @@ const zaehler = (main, n) => { const anlegen = neuerZaehler; neuerZaehler = fals
   const E = basis.einrichtung, neu = l.map((z) => ({ id: z.id, name: z.name })); if (JSON.stringify(neu) !== JSON.stringify(E.hand)) { E.hand = neu; E.zaehler = neu.length; zaehlerRahmen(); } } }); };
 
 const entitaeten = (main, n) => entitaetenSeite(main, { noch: () => n === lauf, fertig, gehe: zuSeite, neuGeladen, startFilter: welcher });
-const SEITEN = { entitaeten, berichte, baukasten, preise, quellen, automatik, zaehler, entwerfen: entwerfenSeite, vorlagen, kosten, klima, grunddaten, einrichtung, neu: neu_, hilfe: (main, n) => hilfeSeite(main, { noch: () => n === lauf, welcher, zeit }) };
+const dashboard = (main, n) => dashboardSeite(main, { noch: () => n === lauf });
+const SEITEN = { dashboard, entitaeten, berichte, baukasten, preise, quellen, automatik, zaehler, entwerfen: entwerfenSeite, vorlagen, kosten, klima, grunddaten, einrichtung, neu: neu_, hilfe: (main, n) => hilfeSeite(main, { noch: () => n === lauf, welcher, zeit }) };
 
 /* ---------- Start ---------- */
 async function route() {
@@ -260,11 +262,14 @@ async function route() {
     const neu = iconBtn('neu', 'Messwerte neu laden', tu(async () => { ordne(await api('GET', 'api/basis?neu')); toast('Alle Werte sind neu geladen'); route(); }));
     const eig = eigener(), kopfknopf = (...k) => h('div', { class: 'row', style: 'flex-wrap:nowrap;gap:4px' }, ...k);
     const stift = () => iconBtn('edit', 'Seite bearbeiten', () => { location.hash = `#/entwurf/${zeit}/${entwurfsid()}`; });
-    const main = eig && !eig.std ? rahmen(eig.name, null, kopfknopf(iconBtn('edit', 'Bericht bearbeiten', () => { location.hash = `#/entwurf/${zeit}/${eig.id}`; }), btn('Export', exportieren, { cls: 'small main', ic: 'download' })), zeitleiste()) : B[seite] || TSEITE[seite] ? rahmen(TSEITE[seite] || B[seite].name, seite === 'pkw' ? basis.kennzeichen : null, kopfknopf(neu, stift(), seite === 'uebersicht' && iconBtn('plus', 'Neue Auswertung', () => zuSeite('neu'), { 'data-k': 'neu' }), btn('Export', exportieren, { cls: 'small main', ic: 'download' })), zeitleiste()) : ['kosten', 'klima'].includes(seite) ? rahmen(seite === 'kosten' ? 'Kosten' : 'Raumklima', null, h('div', { id: 'zaktion', class: 'row', style: 'flex-wrap:nowrap;gap:4px' }), zeitleiste()) : seite === 'zaehler' ? zaehlerRahmen() : rahmen({ entitaeten: 'Entitäten', berichte: 'Berichte', baukasten: 'Bericht zusammenstellen', preise: 'Preise', quellen: 'Messgeräte', automatik: 'Automatik', entwerfen: 'Berichte entwerfen', vorlagen: 'Vorlagen', grunddaten: 'Grunddaten', einrichtung: 'Einrichtung', neu: 'Neue Auswertung', hilfe: 'Hilfe' }[seite]);
+    const main = eig && !eig.std ? rahmen(eig.name, null, kopfknopf(iconBtn('edit', 'Bericht bearbeiten', () => { location.hash = `#/entwurf/${zeit}/${eig.id}`; }), btn('Export', exportieren, { cls: 'small main', ic: 'download' })), zeitleiste()) : B[seite] || TSEITE[seite] ? rahmen(TSEITE[seite] || B[seite].name, seite === 'pkw' ? basis.kennzeichen : null, kopfknopf(neu, stift(), seite === 'uebersicht' && iconBtn('plus', 'Neue Auswertung', () => zuSeite('neu'), { 'data-k': 'neu' }), btn('Export', exportieren, { cls: 'small main', ic: 'download' })), zeitleiste()) : ['kosten', 'klima'].includes(seite) ? rahmen(seite === 'kosten' ? 'Kosten' : 'Raumklima', null, h('div', { id: 'zaktion', class: 'row', style: 'flex-wrap:nowrap;gap:4px' }), zeitleiste()) : seite === 'zaehler' ? zaehlerRahmen() : rahmen({ dashboard: 'Berichte auf dem Dashboard', entitaeten: 'Entitäten', berichte: 'Berichte', baukasten: 'Bericht zusammenstellen', preise: 'Preise', quellen: 'Messgeräte', automatik: 'Automatik', entwerfen: 'Berichte entwerfen', vorlagen: 'Vorlagen', grunddaten: 'Grunddaten', einrichtung: 'Einrichtung', neu: 'Neue Auswertung', hilfe: 'Hilfe' }[seite]);
     main.classList.add('laedt');
     try { await (eig ? eigen : B[seite] ? auswertung : SEITEN[seite])(main, n); } catch (e) { if (n === lauf) fill(main, h('div', { class: 'panel empty' }, h('h2', {}, 'Das hat nicht geklappt'), h('p', { class: 'soft' }, e.message), btn('Noch einmal versuchen', route, { cls: 'main' }))); console.error(e); }
     if (n === lauf) main.classList.remove('laedt');
   } catch (e) { fill(app, h('div', { class: 'empty', style: 'min-height:80dvh;align-content:center' }, h('h2', {}, 'Keine Verbindung zu Home Assistant'), h('p', { class: 'soft' }, e.message), btn('Noch einmal versuchen', route, { cls: 'main' }))); }
 }
-addEventListener('hashchange', () => { document.querySelectorAll('dialog[open]').forEach((d) => d.close()); scrollTo(0, 0); route(); });
-route();
+if (KARTE) karte(app, { ordne: (b) => ordne({ ...b, entwuerfe: [], seiten: [], parteien: [], einrichtung: { schritte: {} } }), setz: (z, id) => { zeit = z; seite = id.startsWith('std-') && B[id.slice(4)] ? id.slice(4) : 'karte'; return ++lauf; }, noch: (n) => n === lauf, spanne, zname, gueltig, leiste: () => zeitleiste(), fest: () => festeTeile(B[seite] ? seite : null) });
+else {
+  addEventListener('hashchange', () => { document.querySelectorAll('dialog[open]').forEach((d) => d.close()); scrollTo(0, 0); route(); });
+  route();
+}

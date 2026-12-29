@@ -1,6 +1,6 @@
 # HA Entity Report: Handbuch
 
-Version 1.11.0. Dieses Handbuch steht auch in der App unter „Einstellungen, Hilfe“, dort mit Suche, geführten Touren und zum Drucken.
+Version 1.12.0. Dieses Handbuch steht auch in der App unter „Einstellungen, Hilfe“, dort mit Suche, geführten Touren und zum Drucken.
 
 - **Loslegen**
   - [Was HA Entity Report macht](#ueberblick)
@@ -30,6 +30,7 @@ Version 1.11.0. Dieses Handbuch steht auch in der App unter „Einstellungen, Hi
   - [Maschinen und Betrieb](#maschinen)
 - **Berichte**
   - [Berichte erstellen](#erstellen)
+  - [Berichte auf dem Dashboard](#dashboard)
   - [Eigene Berichte entwerfen](#designer)
   - [Der Baustein Rechnung](#rechnung)
   - [Anschreiben mit Briefkopf](#brief)
@@ -412,6 +413,19 @@ Unter **Berichte, Erstellen** wählst du Bereiche, Zeitraum und Format. „Zähl
 
 Fertige Dateien stehen rechts und liegen zusätzlich im Ordner `/media/auswertungen`.
 
+<a name="dashboard"></a>
+### Berichte auf dem Dashboard
+
+Mit der Karte „HA Entity Report Card“ zeigst du jeden Bericht direkt auf einem Dashboard in Home Assistant. Sie ist ein eigenes Projekt: https://github.com/fol83/HA-Entity-Report-Card
+
+1. Installiere die Karte einmalig, die Anleitung steht beim Projekt.
+2. Öffne dein Dashboard, tippe auf „Bearbeiten“ und füge die Karte „HA Entity Report“ hinzu.
+3. Wähl Bericht und Zeitraum. Auf Wunsch zeigt die Karte nur einzelne Teile oder lässt den Zeitraum umschalten.
+
+Die Karte übernimmt Farben und Schrift deines Designs und lädt die Werte alle 15 Minuten neu.
+
+**Wer sieht was?** Administratoren sehen alle Berichte. Für andere Benutzer gibst du sie unter „Berichte, Dashboard“ einzeln frei. Sie können nur ansehen, nichts ändern. Briefköpfe und Zählerfotos bleiben für sie verborgen.
+
 <a name="designer"></a>
 ### Eigene Berichte entwerfen
 
@@ -581,7 +595,7 @@ Die App schickt nichts ins Internet. Einzige Ausnahme: Du wählst selbst einen K
 <a name="zugriff"></a>
 ### Wer darf was?
 
-Die App ist nur nach Anmeldung in Home Assistant erreichbar und erscheint nur bei Administratoren im Menü. Einen eigenen Zugang von außen hat sie nicht.
+Die App ist nur nach Anmeldung in Home Assistant erreichbar und nur für Administratoren. Andere Benutzer sehen höchstens die Berichte, die du für das Dashboard freigibst. Einen eigenen Zugang von außen hat sie nicht.
 
 <a name="sicherung"></a>
 ### Sichern und aktualisieren

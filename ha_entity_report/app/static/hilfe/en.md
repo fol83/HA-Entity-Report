@@ -275,6 +275,17 @@ Under **Reports, Create** you choose areas, period and format. The meter reading
 
 Finished files are listed on the right and are also stored in the folder `/media/auswertungen`.
 
+## [dashboard] Reports on the dashboard
+The card “HA Entity Report Card” shows any report directly on a dashboard in Home Assistant. It is a separate project: https://github.com/fol83/HA-Entity-Report-Card
+
+1. Install the card once, the project page has the instructions.
+2. Open your dashboard, tap “Edit” and add the card “HA Entity Report”.
+3. Choose report and period. If you like, the card shows only some parts or lets you switch the period.
+
+The card uses the colours and font of your theme and reloads the values every 15 minutes.
+
+**Who sees what?** Administrators see all reports. For other users, release them one by one under “Reports, Dashboard”. They can only view, not change anything. Letterheads and meter photos stay hidden from them.
+
 ## [designer] Design your own reports
 Blocks and the readings of your devices are on the left, the page is in the middle, the settings are on the right.
 
@@ -410,7 +421,7 @@ The app follows the language of Home Assistant. Under **Settings, Setup** you ca
 The app sends nothing to the internet. The only exception: you choose an AI service for photo recognition yourself.
 
 ## [zugriff] Who may do what?
-The app can only be reached after signing in to Home Assistant and appears in the menu only for administrators. It has no access of its own from outside.
+The app can only be reached after signing in to Home Assistant and only by administrators. Other users see at most the reports you release for the dashboard. It has no access of its own from outside.
 
 ## [sicherung] Back up and update
 A Home Assistant backup includes the app’s data if you select it. Add the media folder too; reports and photos are stored there.

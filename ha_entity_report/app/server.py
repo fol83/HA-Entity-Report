@@ -24,6 +24,7 @@ import entwurf_pdf
 import excel
 import grunddaten
 import ha
+import karte as karte_
 import klima as klima_
 import kosten as kosten_
 import pdf
@@ -51,6 +52,7 @@ sp.klima = kl = klima_.Klima(sp)
 en_l = en.Entwuerfe(sp)
 en_l.kosten, en_l.klima = ks, kl
 vl = vorlagen.Vorlagen(en_l)
+ka = karte_.Karten(sp, en_l, vl)
 BILD = asyncio.Lock()
 R = web.RouteTableDef()
 
@@ -65,6 +67,9 @@ async def rahmen(req, handler):
         return web.Response(status=403, text="Nur über Home Assistant erreichbar.")
     JETZT.set(app_sprache())
     try:
+        req["admin"] = await karte_.ist_admin(req)
+        if not req["admin"] and not ka.darf(req.method, req.path):
+            return web.json_response({"error": "Dafür brauchst du Administratorrechte in Home Assistant. Freigegebene Berichte siehst du auf dem Dashboard."}, status=403)
         r = await handler(req)
     except web.HTTPException:
         raise
@@ -526,6 +531,32 @@ async def foto(req):
 async def abgleich(req):
     await sp.lade()
     return web.json_response(await sp.zaehler.abgleich(req.match_info["id"]))
+
+
+# ---------- Karte fürs Dashboard ----------
+@R.get("/api/karte")
+async def karten(req):
+    """Welche Berichte die Karte zeigen kann, dazu das Wenige, was sie sonst noch braucht"""
+    await sp.lade()
+    frei = ka.frei()
+    return web.json_response({"heute": sp.heute().isoformat(), "anfang": sp.anfang.isoformat(), "erst": {k: v.isoformat() for k, v in sp.erst.items()}, "themen": sp.e.get("themen"), "weg": sp.weg(), "admin": req["admin"], "berichte": [{**x, "frei": x["id"] in frei} for x in ka.liste() if req["admin"] or x["id"] in frei]})
+
+
+@R.put("/api/karte")
+async def karten_frei(req):
+    ka.setze((await req.json()).get("frei"))
+    return web.json_response({"frei": ka.frei()})
+
+
+@R.get("/api/karte/{id}")
+async def karte_lesen(req):
+    async def rechne(e, l, von, bis):
+        return {b["id"]: await abrechnung.rechne(en_l, b, e["name"], von, bis, e.get("partei", "")) for b in l if b["typ"] in abrechnung.TYPEN}
+
+    def ergebnis(e, von, bis, teile):
+        r = abrechnung.ergebnis(abrechnung.kontext(sp, e["name"], von, bis, e.get("partei", ""), ""), teile.values())
+        return r if req["admin"] else {k: v for k, v in r.items() if k in ("von", "bis", "zeitraum", "jahr", "titel", "heute")}
+    return web.json_response(await ka.bericht(req.match_info["id"], *spanne(req.query), req["admin"], rechne, ergebnis))
 
 
 # ---------- Entitäten ----------

@@ -8,14 +8,15 @@ Der größte Teil des Codes stammt von einer KI. Er wird getestet, aber niemand 
 
 ## Was die App schützt
 
-- Sie ist nur nach Anmeldung in Home Assistant erreichbar und erscheint nur bei Administratoren im Menü. Einen eigenen Port öffnet sie nicht.
+- Sie ist nur nach Anmeldung in Home Assistant erreichbar. Bei jedem Aufruf prüft sie, ob der Benutzer Administrator ist. Einen eigenen Port öffnet sie nicht.
+- Andere Benutzer können nur Berichte ansehen, die du für das Dashboard freigibst, ohne Briefköpfe und Zählerfotos. Ändern können sie nichts.
 - Sie braucht keine Sonderrechte auf dem Gerät und läuft im geschützten Modus.
 - Messwerte, Berichte und Fotos bleiben auf deinem Gerät. Nur wenn du für Zählerfotos einen KI-Dienst aus Home Assistant auswählst, geht das Foto an diesen Dienst.
 
 ## Was du selbst tun musst
 
 - Home Assistant aktuell halten und Administratorkonten gut schützen
-- Bedenken: Die App prüft selbst keine Rechte. Andere Benutzer deines Home Assistant könnten sie mit technischem Wissen aufrufen. Gib Konten nur an Menschen, denen du vertraust.
+- Bedenken: Zeigt ein freigegebener Bericht eine Standardseite, können diese Benutzer auch die Kosten und Verbräuche anderer Zeiträume und Bereiche lesen.
 - Bedenken: Berichte und Zählerfotos liegen im Medienordner. Wer dort Zugriff hat, kann sie sehen.
 - Berichte, Zählernummern und Adressen nie in Fehlermeldungen hochladen
 

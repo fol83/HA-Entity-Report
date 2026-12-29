@@ -275,6 +275,17 @@ Unter **Berichte, Erstellen** wählst du Bereiche, Zeitraum und Format. „Zähl
 
 Fertige Dateien stehen rechts und liegen zusätzlich im Ordner `/media/auswertungen`.
 
+## [dashboard] Berichte auf dem Dashboard
+Mit der Karte „HA Entity Report Card“ zeigst du jeden Bericht direkt auf einem Dashboard in Home Assistant. Sie ist ein eigenes Projekt: https://github.com/fol83/HA-Entity-Report-Card
+
+1. Installiere die Karte einmalig, die Anleitung steht beim Projekt.
+2. Öffne dein Dashboard, tippe auf „Bearbeiten“ und füge die Karte „HA Entity Report“ hinzu.
+3. Wähl Bericht und Zeitraum. Auf Wunsch zeigt die Karte nur einzelne Teile oder lässt den Zeitraum umschalten.
+
+Die Karte übernimmt Farben und Schrift deines Designs und lädt die Werte alle 15 Minuten neu.
+
+**Wer sieht was?** Administratoren sehen alle Berichte. Für andere Benutzer gibst du sie unter „Berichte, Dashboard“ einzeln frei. Sie können nur ansehen, nichts ändern. Briefköpfe und Zählerfotos bleiben für sie verborgen.
+
 ## [designer] Eigene Berichte entwerfen
 Links stehen Bausteine und die Werte deiner Geräte, in der Mitte die Fläche, rechts die Einstellungen.
 
@@ -410,7 +421,7 @@ Die App folgt der Sprache von Home Assistant. Unter **Einstellungen, Einrichtung
 Die App schickt nichts ins Internet. Einzige Ausnahme: Du wählst selbst einen KI-Dienst für die Fotoerkennung.
 
 ## [zugriff] Wer darf was?
-Die App ist nur nach Anmeldung in Home Assistant erreichbar und erscheint nur bei Administratoren im Menü. Einen eigenen Zugang von außen hat sie nicht.
+Die App ist nur nach Anmeldung in Home Assistant erreichbar und nur für Administratoren. Andere Benutzer sehen höchstens die Berichte, die du für das Dashboard freigibst. Einen eigenen Zugang von außen hat sie nicht.
 
 ## [sicherung] Sichern und aktualisieren
 Eine Sicherung von Home Assistant enthält die Daten der App, wenn du sie dabei auswählst. Nimm den Ordner „Medien“ dazu, dort liegen Berichte und Fotos.

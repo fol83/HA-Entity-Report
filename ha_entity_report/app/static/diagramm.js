@@ -96,7 +96,7 @@ export function diagramm({ keys, reihen, vorjahrReihen, einheit, d = 2, art = 's
     if (i < 0) tipp.hidden = true; else zeige(i);
     const g = i >= 0 && geo.g[i] !== null;
     if (einzeln && an().length > 1) return fill(wahl, h('p', { class: 'small soft' }, i < 0 ? 'Tippe auf eine Stelle für Einzelheiten.' : marke(keys[i])), g && oeffnen && btn('Tage ansehen', () => oeffnen(keys[i]), { cls: 'small main', ic: 'chart' }));
-    fill(wahl, h('p', { class: 'small soft', 'aria-live': 'polite' }, i < 0 ? (keys[0][0] === 'h' ? 'Tippe auf eine Stunde für Einzelheiten.' : oeffnen ? 'Tippe auf einen Monat für Einzelheiten.' : 'Tippe auf einen Tag für Einzelheiten.') : `${marke(keys[i])}: ${g ? `${de(geo.g[i], d)} ${einheit}` : 'kein Wert'}${art === 'verlauf' && g ? ' seit Beginn' : ''}`), g && oeffnen && btn('Tage ansehen', () => oeffnen(keys[i]), { cls: 'small main', ic: 'chart' }));
+    fill(wahl, h('p', { class: 'small soft', 'aria-live': 'polite' }, i < 0 ? (keys[0][0] === 'h' ? 'Tippe auf eine Stunde für Einzelheiten.' : keys[0].length === 7 ? 'Tippe auf einen Monat für Einzelheiten.' : 'Tippe auf einen Tag für Einzelheiten.') : `${marke(keys[i])}: ${g ? `${de(geo.g[i], d)} ${einheit}` : 'kein Wert'}${art === 'verlauf' && g ? ' seit Beginn' : ''}`), g && oeffnen && btn('Tage ansehen', () => oeffnen(keys[i]), { cls: 'small main', ic: 'chart' }));
   }
   function zeige(i) {
     const { g, v, l, w } = geo; if (i < 0) return;

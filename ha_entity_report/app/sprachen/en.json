@@ -2356,5 +2356,22 @@
 "Stand aller Batterien, Verlust im Monat und wie lange sie noch reichen.": "Level of all batteries, loss per month and how long they will last.",
 "Laufzeiten von Licht und Schaltern": "Running times of lights and switches",
 "Wie lange Lampen und Geräte an waren und wie oft geschaltet wurde.": "How long lights and devices were on and how often they were switched.",
-"Angelegt sind: Bereiche {0}; Labels {1}; Zonen {2}.": "Created: areas {0}; labels {1}; zones {2}."
+"Angelegt sind: Bereiche {0}; Labels {1}; Zonen {2}.": "Created: areas {0}; labels {1}; zones {2}.",
+"Berichte auf dem Dashboard": "Reports on the dashboard",
+"Dashboard": "Dashboard",
+"So kommt ein Bericht aufs Dashboard": "How to put a report on the dashboard",
+"Installiere einmalig die Karte „HA Entity Report Card“.": "Install the card “HA Entity Report Card” once.",
+"Öffne dein Dashboard, tippe auf Bearbeiten und füge die Karte hinzu.": "Open your dashboard, tap Edit and add the card.",
+"Wähl in der Karte den Bericht und den Zeitraum aus.": "Choose the report and the period in the card.",
+"Karte auf GitHub": "Card on GitHub",
+"Wer darf was sehen?": "Who can see what?",
+"Administratoren sehen in der Karte alle Berichte. Für andere Benutzer, zum Beispiel ein Tablet an der Wand, gibst du sie hier einzeln frei. Sie können nur ansehen, nichts ändern. Briefköpfe und Zählerfotos bleiben für sie verborgen.": "Administrators see all reports in the card. For other users, such as a tablet on the wall, release them here one by one. They can only view, not change anything. Letterheads and meter photos stay hidden from them.",
+"Standardseite": "Standard page",
+"Eigener Bericht": "Own report",
+"Noch keine Berichte.": "No reports yet.",
+"Für alle Benutzer freigegeben": "Released for all users",
+"Nur noch für Administratoren": "Administrators only",
+"Dieser Bericht ist leer.": "This report is empty.",
+"Dieser Bericht ist für dich nicht freigegeben.": "This report has not been released for you.",
+"Dafür brauchst du Administratorrechte in Home Assistant. Freigegebene Berichte siehst du auf dem Dashboard.": "You need administrator rights in Home Assistant for this. Released reports are shown on the dashboard."
 }

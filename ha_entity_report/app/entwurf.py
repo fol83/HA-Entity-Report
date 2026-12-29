@@ -93,7 +93,7 @@ class Entwuerfe:
         e = next((x for x in self.l if x["id"] == i), None)
         if not e and i.startswith("std-") and i[4:] in SEITEN:
             n, _, l = SEITEN[i[4:]]
-            return {**self.pruefe({"id": i, "name": n, "bausteine": self.passend(l)}), "id": i, "original": True}
+            return {**self.pruefe({"id": i, "name": n, "bausteine": self.passend([{**b, "id": f"{i[4:]}{k}"} for k, b in enumerate(l, 1)])}), "id": i, "original": True}
         if not e:
             raise Falsch("Diesen Bericht gibt es nicht mehr.")
         return e

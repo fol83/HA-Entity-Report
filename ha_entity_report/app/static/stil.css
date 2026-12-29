@@ -183,3 +183,12 @@ td small { display: block; color: var(--soft); white-space: normal; } td small.w
 .ebalken i { height: 10px; border-radius: 5px; background: linear-gradient(to right, var(--r1) var(--b), var(--fill) var(--b)); }
 .edaten { border-top: 1px solid var(--line); padding-top: 14px; font-size: .9375rem; }
 .lizenz { white-space: pre-wrap; overflow-wrap: anywhere; font: .8125rem/1.5 ui-monospace, Menlo, Consolas, monospace; max-height: 60vh; overflow: auto; margin: 10px 0 0; }
+
+/* ---------- Bericht in der Karte auf dem Dashboard ---------- */
+html.karte, .karte body { background: transparent; }
+.karte body { font-size: 15px; overflow: hidden; }
+.karte #app { display: block; } .karte main { padding: 0; gap: 14px; } .karte .kzeit:not(:empty) { padding-bottom: 14px; } .karte .kzeit .zeit { flex-wrap: wrap; gap: 8px; }
+.karte .panel, .karte .bs, .karte .efest .panel { background: none; padding: 0; border-radius: 0; }
+.karte .raster { gap: 22px 18px; } .karte .bs h2, .karte .efest h2 { font-size: 1.0625rem; } .karte .fact { background: var(--fill); padding: 12px 14px; border-radius: 16px; }
+.karte .kfehler { color: var(--soft); margin: 0; }
+.kweg { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; }

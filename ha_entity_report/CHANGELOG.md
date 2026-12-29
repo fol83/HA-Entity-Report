@@ -1,3 +1,9 @@
+## 1.12.0
+- Berichte auf dem Dashboard: Ansicht für die neue Karte „HA Entity Report Card“
+- Berichte lassen sich für Benutzer ohne Administratorrechte freigeben, nur zum Ansehen
+- Sicherheit: Die App prüft jetzt bei jedem Aufruf selbst, ob der Benutzer Administrator ist
+- Reports on the dashboard through the new card, release reports for non-admin users, the app now checks administrator rights itself
+
 ## 1.11.0
 - Neue Seite „Entitäten“: alles in Home Assistant suchen und nach Bereich, Label, Art und Integration filtern, mit Verlauf und Liste als PDF und Excel
 - Neue Berichte: Inventur, Ordnung (fehlende Bereiche und Labels), nicht erreichbare Geräte, Batterien, Laufzeiten

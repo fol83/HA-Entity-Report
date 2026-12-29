@@ -47,11 +47,14 @@ const hole = (l, [von, bis], stufe) => api('POST', 'api/entwurfsdaten', { werte:
 const alleWerte = (l) => [...new Map(l.flatMap((b) => b.werte).map((w) => [schl(w), { id: w.id, kosten: w.kosten }])).values()];
 
 /* ---------- Ansehen ---------- */
-export async function ansehen(main, { id, spanne, noch, oeffnen, bearbeiten, fest }) {
-  const E = await api('GET', `api/entwurf/${encodeURIComponent(id)}`);
-  if (!E.bausteine.length) { if (noch()) fill(main, h('section', { class: 'panel empty' }, h('h2', {}, 'Dieser Bericht ist noch leer'), h('p', { class: 'soft' }, 'Zieh im Designer Diagramme und Werte auf die Fläche.'), btn('Jetzt entwerfen', bearbeiten, { cls: 'main', ic: 'edit' }))); return; }
-  const ab = E.bausteine.filter((b) => ABR.includes(b.typ)), [D, teile] = await Promise.all([hole(alleWerte(E.bausteine), spanne), ab.length || E.bausteine.some((b) => b.text?.includes('{')) ? api('POST', 'api/bausteindaten', { name: E.name, partei: E.partei, von: spanne[0], bis: spanne[1], bausteine: ab }) : {}]); if (!noch()) return;
+/** karte: Bericht fürs Dashboard, kommt fertig gerechnet in einem Stück. nur: Kennungen der gewünschten Bausteine */
+export async function ansehen(main, { id, spanne, noch, oeffnen, bearbeiten, fest, karte, nur }) {
+  const K = karte && await api('GET', `api/karte/${id}?von=${spanne[0]}&bis=${spanne[1]}`), E = K || await api('GET', `api/entwurf/${encodeURIComponent(id)}`);
+  if (nur?.length) { const l = E.bausteine.filter((b) => nur.includes(b.id)); if (l.length) E.bausteine = l; } // Teile, die es nicht mehr gibt: dann der ganze Bericht
+  if (!E.bausteine.length) { if (karte) throw new Error('Dieser Bericht ist leer.'); if (noch()) fill(main, h('section', { class: 'panel empty' }, h('h2', {}, 'Dieser Bericht ist noch leer'), h('p', { class: 'soft' }, 'Zieh im Designer Diagramme und Werte auf die Fläche.'), btn('Jetzt entwerfen', bearbeiten, { cls: 'main', ic: 'edit' }))); return; }
+  const ab = E.bausteine.filter((b) => ABR.includes(b.typ)), [D, teile] = K ? [K.D, K.teile] : await Promise.all([hole(alleWerte(E.bausteine), spanne), ab.length || E.bausteine.some((b) => b.text?.includes('{')) ? api('POST', 'api/bausteindaten', { name: E.name, partei: E.partei, von: spanne[0], bis: spanne[1], bausteine: ab }) : {}]); if (!noch()) return;
   fill(main, h('div', { class: 'raster' }, E.bausteine.map((b) => h('section', { class: `panel bs ${b.typ === 'text' ? 'flach' : b.typ === 'fest' ? 'fest' : ''}`, style: `--b:${b.breite}` }, b.titel && h('h2', {}, b.titel), inhalt(b, D, D.stufe === 'monat' ? oeffnen : null, fest, (x) => abrInhalt(x, teile[x.id]), teile._k)))));
+  return E;
 }
 
 /* ---------- Übersicht der eigenen Berichte ---------- */
