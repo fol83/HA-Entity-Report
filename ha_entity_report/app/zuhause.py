@@ -195,6 +195,9 @@ async def uebersicht(en, p, von, bis):
     gut = round((S.get("einsp_eur") or 0) + (S.get("erst_eur") or 0), 2)
     ges = sum(x["wert"] for x in posten)
     monate = [{"key": k, "energie": round(sum(A["werte"][f][i] or 0 for f, *_ in liste if f in A["werte"]), 2), "fest": round(fest * t / n, 2)} for i, (k, t) in enumerate(zip(A["keys"], A["tage"])) if t]
+    if (bis - von).days < 62:  # kurze Zeiträume Tag für Tag, ein einzelner Balken sagt nichts
+        B = sp.auswertung(von, bis, "tag")
+        monate = [{"key": k, "energie": round(sum(B["werte"][f][i] or 0 for f, *_ in liste if f in B["werte"]), 2), "fest": round(fest / n, 2)} for i, k in enumerate(B["keys"]) if B["tage"][i]]
     prog = None
     if A["prognose"] and A["laufend"]:
         prog = round(sum(A["prognose"].get(f) or 0 for f, *_ in liste) + fest / n * ((bis - von).days + 1), 0)
@@ -235,7 +238,7 @@ async def uebersicht(en, p, von, bis):
         tipps.append({"ic": "bolt", "titel": "Dynamischer Tarif", "text": "Trag unter Preise den Durchschnitt des Monats ein. Die App rechnet mit einem Preis je Tag.", "ziel": "preise"})
     if p["rolle"] == "vermieter" and not sp.grund.d["parteien"]:
         tipps.append({"ic": "home", "titel": "Wohnungen eintragen", "text": "Dann verteilt die App die Kosten und schreibt die Abrechnung für jeden Mieter.", "ziel": "grunddaten"})
-    return {"von": A["von"], "bis": A["bis"], "titel": A["titel"], "tage": n, "laufend": A["laufend"], "posten": sorted(posten, key=lambda x: -x["wert"]), "gesamt": round(ges, 2), "gut": gut, "netto": round(ges - gut, 2), "monat": round((ges - gut) / n * 30.4375, 2), "m2": round((ges - gut) / n * 30.4375 / fl, 2) if fl else None, "person": round((ges - gut) / n * 30.4375 / pe, 2) if pe else None, "tag": round((ges - gut) / n, 2), "prognose": prog,
+    return {"von": A["von"], "bis": A["bis"], "titel": A["titel"], "stufe": "tag" if (bis - von).days < 62 else "monat", "tage": n, "laufend": A["laufend"], "posten": sorted(posten, key=lambda x: -x["wert"]), "gesamt": round(ges, 2), "gut": gut, "netto": round(ges - gut, 2), "monat": round((ges - gut) / n * 30.4375, 2), "m2": round((ges - gut) / n * 30.4375 / fl, 2) if fl else None, "person": round((ges - gut) / n * 30.4375 / pe, 2) if pe else None, "tag": round((ges - gut) / n, 2), "prognose": prog,
             "monate": monate, "waerme": waerme, "holz": h, "sonne": sonne, "termine": sorted(termine, key=lambda x: x["am"])[:6], "tipps": tipps[:4], "fluss": {k: round(S[k], 1) for k in ("strom_kwh", "pv_kwh", "eigen_kwh", "einsp_kwh", "akku_aus", "last_kwh", "pkw_kwh", "gas_kwh", "gas_m3", "wasser_m3", "wp_kwh", "oel_l", "flu_l", "auto_aus", "pel_kg", "fern_kwh", "autarkie") if S.get(k)}, "flaeche": fl, "personen": pe, "co2": round((S.get("gas_kwh") or 0) * 0.1814 + (S.get("strom_kwh") or 0) * 0.35)}
 
 

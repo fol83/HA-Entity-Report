@@ -1,6 +1,6 @@
 # HA Entity Report: Manual
 
-Version 1.22.1. This manual is also in the app under “Settings, Help”, with search, guided tours and printing.
+Version 1.23.0. This manual is also in the app under “Settings, Help”, with search, guided tours and printing.
 
 - **Getting started**
   - [What HA Entity Report does](#ueberblick)
@@ -680,9 +680,13 @@ The card “HA Entity Report Card” shows any report directly on a dashboard in
 2. Open your dashboard, tap “Edit” and add the card “HA Entity Report”.
 3. Choose report and period. If you like, the card shows only some parts or lets you switch the period.
 
+**Your house on the dashboard:** choose “My home” as the report. The card shows your drawn house with monthly costs, consumption, ring and bar charts, and at night in a dark theme. Under “Show only these parts” you can pick just the house or just the bars, for example. For a single month the bars are shown day by day. The report appears once you have answered the questions under “My home”.
+
+<a href="../ha_entity_report/app/static/hilfe/bilder/en/hauskarte.webp"><img src="../ha_entity_report/app/static/hilfe/bilder/en/hauskarte.webp" alt="My home as a card on the dashboard" width="640"></a>
+
 The card uses the colours and font of your theme and reloads the values every 15 minutes.
 
-**Who sees what?** Administrators see all reports. For other users, release them one by one under “Reports, Entity Report Card”. They can only view, not change anything. Letterheads and meter photos stay hidden from them.
+**Who sees what?** Administrators see all reports. For other users, release them one by one under “Reports, Entity Report Card”. They can only view, not change anything. Letterheads and meter photos stay hidden from them. If you release “My home”, they also see your housing costs.
 
 <a name="designer"></a>
 ### Design your own reports

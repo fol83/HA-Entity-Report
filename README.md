@@ -42,7 +42,7 @@ Alle Bilder zeigen erfundene Daten.
 | Zählerauswertung | alle Zähler nebeneinander, mit Vorjahr, Verlauf und Erinnerung ans Ablesen |
 | Berichtsautomatik | je Bericht einstellen, wann er kommt und für welchen Zeitraum |
 | Berichtsarchiv | fertige PDF- und Excel-Dateien direkt in der App durchblättern |
-| Dashboard | Berichte als Karte in Home Assistant, mit der [HA Entity Report Card](https://github.com/fol83/HA-Entity-Report-Card) |
+| Dashboard | Berichte und dein gezeichnetes Haus als Karte in Home Assistant, mit der [HA Entity Report Card](https://github.com/fol83/HA-Entity-Report-Card) |
 | Berichte | per Ziehen selbst entwerfen, auch mit ganzen Geräten und eigenen Formeln, 44 Vorlagen, Anschreiben nach DIN 5008 |
 | PDF und Excel | zu jedem Bericht ein passendes Layout als Vorschlag, frei änderbar, Hoch- oder Querformat je Seite |
 
@@ -122,7 +122,7 @@ Genannte Marken wie Home Assistant oder Excel gehören ihren Inhabern, es besteh
 - Entities: search and filter everything in Home Assistant, drag it into reports, check areas and labels, batteries, outages and running times
 - Meter analysis: all meters side by side, with last year, trend and reading reminder
 - Report archive: browse finished PDF and Excel files right in the app
-- Dashboard: show reports as a card with the [HA Entity Report Card](https://github.com/fol83/HA-Entity-Report-Card)
+- Dashboard: show reports and your drawn house as a card with the [HA Entity Report Card](https://github.com/fol83/HA-Entity-Report-Card)
 - Split costs between flats by area, people or units
 - Design your own reports by dragging in values or whole devices, with formulas, 44 templates and cover letter
 - PDF and Excel: a suggested layout for every report, fully editable, portrait or landscape per page

@@ -512,9 +512,13 @@ Mit der Karte „HA Entity Report Card“ zeigst du jeden Bericht direkt auf ein
 2. Öffne dein Dashboard, tippe auf „Bearbeiten“ und füge die Karte „HA Entity Report“ hinzu.
 3. Wähl Bericht und Zeitraum. Auf Wunsch zeigt die Karte nur einzelne Teile oder lässt den Zeitraum umschalten.
 
+**Das Haus aufs Dashboard:** Wähl als Bericht „Mein Zuhause“. Die Karte zeigt dein gezeichnetes Haus mit Kosten im Monat, Verbrauch, Ring und Balkendiagrammen, im dunklen Design bei Nacht. Unter „Nur diese Teile zeigen“ nimmst du zum Beispiel nur das Haus oder nur die Balken. Bei einem Monat stehen die Balken Tag für Tag. Der Bericht erscheint, sobald du die Fragen unter „Mein Zuhause“ beantwortet hast.
+
+![Mein Zuhause als Karte auf dem Dashboard](bilder/de/hauskarte.webp)
+
 Die Karte übernimmt Farben und Schrift deines Designs und lädt die Werte alle 15 Minuten neu.
 
-**Wer sieht was?** Administratoren sehen alle Berichte. Für andere Benutzer gibst du sie unter „Berichte, Entity Report Card“ einzeln frei. Sie können nur ansehen, nichts ändern. Briefköpfe und Zählerfotos bleiben für sie verborgen.
+**Wer sieht was?** Administratoren sehen alle Berichte. Für andere Benutzer gibst du sie unter „Berichte, Entity Report Card“ einzeln frei. Sie können nur ansehen, nichts ändern. Briefköpfe und Zählerfotos bleiben für sie verborgen. Gibst du „Mein Zuhause“ frei, sehen sie auch deine Wohnkosten.
 
 ## [designer] Eigene Berichte entwerfen
 Links stehen Bausteine und die Werte deiner Geräte, in der Mitte die Fläche, rechts die Einstellungen.

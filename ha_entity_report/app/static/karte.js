@@ -1,8 +1,9 @@
 // Berichte auf dem Dashboard: schlanke Ansicht für die Karte und die Seite zum Freigeben
 import { api, fill, h, icon, schalter, toast } from './teile.js';
 import { ansehen } from './entwurf.js';
+import { hausTeile } from './zuhause.js';
 
-const Q = new URLSearchParams(location.search), ABSENDER = 'ha-entity-report';
+const Q = new URLSearchParams(location.search), ABSENDER = 'ha-entity-report', HAUS = 'std-zuhause';
 /** Läuft die App gerade in der Karte? */
 export const KARTE = Q.get('karte');
 const PROJEKT = 'https://github.com/fol83/HA-Entity-Report-Card';
@@ -38,12 +39,20 @@ export function karte(app, { ordne, setz, noch, spanne, zname, gueltig, leiste, 
       const b = basis.berichte.find((x) => x.id === id); if (!b) throw new Error(basis.admin ? 'Diesen Bericht gibt es nicht mehr.' : 'Dieser Bericht ist für dich nicht freigegeben.');
       const z = selbst || zeitraum(Q.get('zeitraum'), basis.heute), n = setz(z, id);
       if (wahl) fill(kopf, leiste());
-      main.classList.add('laedt'); await ansehen(main, { id, karte: true, nur, fest: fest(), spanne: spanne(z), noch: () => noch(n), oeffnen: wahl ? (k) => { location.hash = `#/karte/${k}`; } : null });
+      main.classList.add('laedt'); if (id === HAUS) await hausansicht(main, { id, nur, spanne: spanne(z), noch: () => noch(n) }); else await ansehen(main, { id, karte: true, nur, fest: fest(), spanne: spanne(z), noch: () => noch(n), oeffnen: wahl ? (k) => { location.hash = `#/karte/${k}`; } : null });
       if (noch(n)) { main.classList.remove('laedt'); an({ titel: b.name, zeitraum: zname(z), fertig: true }); }
     } catch (e) { main.classList.remove('laedt'); fill(main, h('p', { class: 'kfehler' }, e.message)); an({ fertig: true, fehler: true }); }
   }
   addEventListener('hashchange', () => { const z = location.hash.split('/')[2]; if (gueltig(z)) { selbst = z; zeig(); } });
   an({ bereit: true }); zeig();
+}
+
+/** „Mein Zuhause“ auf dem Dashboard: das Haus mit Zahlen und Diagrammen, ohne alles, was etwas ändert */
+async function hausansicht(main, { id, nur, spanne, noch }) {
+  const D = await api('GET', `api/karte/${id}?von=${spanne[0]}&bis=${spanne[1]}`); if (!noch()) return;
+  const T = hausTeile(D.profil, D.bild), da = D.bausteine.map((b) => b.id), l = da.filter((k) => nur.includes(k)), zeig = (k) => (l.length ? l : da).includes(k) && T[k];
+  const paar = [zeig('anteile'), zeig('monate')].filter(Boolean);
+  fill(main, h('div', { class: 'khaus' }, zeig('haus'), zeig('werte'), zeig('zahlen'), paar.length > 1 ? h('div', { class: 'cols' }, paar) : paar, zeig('solar')));
 }
 
 /* ---------- Seite in der App ---------- */

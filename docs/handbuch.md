@@ -1,6 +1,6 @@
 # HA Entity Report: Handbuch
 
-Version 1.22.1. Dieses Handbuch steht auch in der App unter „Einstellungen, Hilfe“, dort mit Suche, geführten Touren und zum Drucken.
+Version 1.23.0. Dieses Handbuch steht auch in der App unter „Einstellungen, Hilfe“, dort mit Suche, geführten Touren und zum Drucken.
 
 - **Loslegen**
   - [Was HA Entity Report macht](#ueberblick)
@@ -680,9 +680,13 @@ Mit der Karte „HA Entity Report Card“ zeigst du jeden Bericht direkt auf ein
 2. Öffne dein Dashboard, tippe auf „Bearbeiten“ und füge die Karte „HA Entity Report“ hinzu.
 3. Wähl Bericht und Zeitraum. Auf Wunsch zeigt die Karte nur einzelne Teile oder lässt den Zeitraum umschalten.
 
+**Das Haus aufs Dashboard:** Wähl als Bericht „Mein Zuhause“. Die Karte zeigt dein gezeichnetes Haus mit Kosten im Monat, Verbrauch, Ring und Balkendiagrammen, im dunklen Design bei Nacht. Unter „Nur diese Teile zeigen“ nimmst du zum Beispiel nur das Haus oder nur die Balken. Bei einem Monat stehen die Balken Tag für Tag. Der Bericht erscheint, sobald du die Fragen unter „Mein Zuhause“ beantwortet hast.
+
+<a href="../ha_entity_report/app/static/hilfe/bilder/de/hauskarte.webp"><img src="../ha_entity_report/app/static/hilfe/bilder/de/hauskarte.webp" alt="Mein Zuhause als Karte auf dem Dashboard" width="640"></a>
+
 Die Karte übernimmt Farben und Schrift deines Designs und lädt die Werte alle 15 Minuten neu.
 
-**Wer sieht was?** Administratoren sehen alle Berichte. Für andere Benutzer gibst du sie unter „Berichte, Entity Report Card“ einzeln frei. Sie können nur ansehen, nichts ändern. Briefköpfe und Zählerfotos bleiben für sie verborgen.
+**Wer sieht was?** Administratoren sehen alle Berichte. Für andere Benutzer gibst du sie unter „Berichte, Entity Report Card“ einzeln frei. Sie können nur ansehen, nichts ändern. Briefköpfe und Zählerfotos bleiben für sie verborgen. Gibst du „Mein Zuhause“ frei, sehen sie auch deine Wohnkosten.
 
 <a name="designer"></a>
 ### Eigene Berichte entwerfen

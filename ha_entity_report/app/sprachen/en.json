@@ -3868,5 +3868,8 @@
 "Gerechnet mit dem schlechtesten Wert der Energieklasse. Mit SEER und SCOP vom Label wird es genauer.": "Calculated with the lowest value of the energy class. SEER and SCOP from the label make it more accurate.",
 "Gerechnet mit einer vorsichtigen Annahme, nicht mit Werten deines Geräts. Such nach dem Datenblatt, dann wird es genauer.": "Calculated with a cautious assumption, not with values of your unit. Look for the data sheet to make it more accurate.",
 "Gerechnet mit der Effizienz vom Energielabel. Das ist ein Jahreswert, mit Prüfpunkten aus dem Datenblatt wird es genauer.": "Calculated with the efficiency from the energy label. That is a seasonal value, test points from the data sheet make it more accurate.",
-"Gerechnet nur mit den Nennwerten. Mit SCOP und SEER oder weiteren Prüfpunkten wird es genauer.": "Calculated from the rated values only. SCOP and SEER or more test points make it more accurate."
+"Gerechnet nur mit den Nennwerten. Mit SCOP und SEER oder weiteren Prüfpunkten wird es genauer.": "Calculated from the rated values only. SCOP and SEER or more test points make it more accurate.",
+"Tag für Tag": "Day by day",
+"Haus mit Kosten im Monat": "House with monthly costs",
+"Verbrauch und Ertrag": "Consumption and yield"
 }

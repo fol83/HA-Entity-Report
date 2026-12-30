@@ -1,3 +1,9 @@
+## 1.23.0
+- „Mein Zuhause“ gibt es jetzt für die HA Entity Report Card: das gezeichnete Haus mit Kosten, Verbrauch, Ring und Balkendiagrammen auf dem Dashboard
+- Jeder Teil lässt sich einzeln zeigen, zum Beispiel nur das Haus oder nur die Balken
+- „Mein Zuhause“ zeigt bei einem Monat die Kosten Tag für Tag statt nur einen Balken
+- “My home” is available in the HA Entity Report Card, with your drawn house and charts
+
 ## 1.22.1
 - Handbuch, README und App-Beschreibung aktualisiert: Klima und Wärmepumpen mit Leitfaden, Modernisieren, Solarertrag
 - Neue Bilder in Deutsch und Englisch

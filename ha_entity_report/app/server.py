@@ -854,6 +854,12 @@ async def karten_frei(req):
 
 @R.get("/api/karte/{id}")
 async def karte_lesen(req):
+    if req.match_info["id"] == karte_.HAUS:
+        await sp.lade()
+        if not profil():
+            raise Eingabe("Beantworte zuerst die Fragen zu deinem Zuhause.")
+        return web.json_response(await ka.hausdaten(profil(), *spanne(req.query)))
+
     async def rechne(e, l, von, bis):
         return {b["id"]: await abrechnung.rechne(en_l, b, e["name"], von, bis, e.get("partei", "")) for b in l if b["typ"] in abrechnung.TYPEN}
 
@@ -911,6 +917,8 @@ async def werte(req):
 
 @R.get("/api/entwurf/{id}")
 async def entwurf(req):
+    if req.match_info["id"] == karte_.HAUS:
+        return web.json_response(ka.haus())
     return web.json_response(en_l.hole(req.match_info["id"]))
 
 
