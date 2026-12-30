@@ -29,7 +29,7 @@ Alle Bilder zeigen erfundene Daten.
 | Solaranlage | Eigenverbrauch, Autarkiegrad, Amortisation, Speicher und wann Strom übrig ist |
 | Modernisieren | lohnen sich Wärmepumpe, Solaranlage oder Speicher? Mit Restwert, Kredit und Wartung nach VDI 2067, vorsichtig bis günstig gerechnet |
 | Solarertrag | aus Wetterdaten für den Standort, eine Adresse oder die eigene Wetterstation |
-| Klimaanlagen | geschätzter COP je Split-Gerät aus Temperaturen, Stromaufnahme und Datenblatt, mit Wärme, Kälte und Kosten |
+| Klima und Wärmepumpen | geschätzter COP für Split-Geräte und Brauchwasser-Wärmepumpen aus Temperaturen, Stromaufnahme und Datenblatt, mit Wärme und Kosten |
 | Heizung | Gas, Öl, Pellets, Fernwärme, Wärmepumpe und Elektroöfen im Vergleich |
 | Raumklima | wie oft gelüftet wird, Luftfeuchte und geschätztes Schimmelrisiko je Raum |
 | Zähler ohne Sensor | 27 Vorlagen, Stand eintippen oder per Foto lesen, ohne Internet |

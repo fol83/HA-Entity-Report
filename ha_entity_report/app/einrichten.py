@@ -88,7 +88,7 @@ class Einrichten:
         l += ["Speicher" if n == 1 else f"{n} Speicher"] if n else []
         l += [{"privat": "E-Auto", "firma": "Firmenwagen", "beides": "Firmenwagen und E-Auto"}[p["auto"]["wer"]]] if p["auto"]["an"] else []
         n = len(bedarf.klima(p))
-        l += ["Klimaanlage" if n == 1 else f"{n} Klimaanlagen"] if n else []
+        l += ["Klima oder Wärmepumpe" if n == 1 else f"{n} Klima- und Wärmepumpengeräte"] if n else []
         l += ["Auto als Speicher"] if p["auto"]["an"] and p["auto"]["rueck"] != "nein" else []
         l += [{"dynamisch": "Dynamischer Tarif", "htnt": "Hoch- und Niedertarif"}[p["strom"]["tarif"]]] if p["strom"]["tarif"] != "fest" else []
         l += [n for k, n in (("garten", "Gartenwasser"), ("zisterne", "Zisterne"), ("brunnen", "Brunnen")) if p["wasser"][k]]

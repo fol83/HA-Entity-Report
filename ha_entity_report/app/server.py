@@ -579,7 +579,7 @@ async def split_lesen(req):
 @R.get("/api/split/sensoren")
 async def split_sensoren(req):
     await sp.lade()
-    return web.json_response({"sensoren": await split.sensoren(sp), "vorgabe": split.pruefe({}), "max": split.MAX})
+    return web.json_response({"sensoren": await split.sensoren(sp), "vorgabe": split.pruefe({}), "modelle": split.modelle(), "max": split.MAX})
 
 
 @R.put("/api/split")

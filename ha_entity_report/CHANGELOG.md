@@ -1,3 +1,10 @@
+## 1.21.0
+- COP jetzt auch für Brauchwasser-Wärmepumpen und Heizungs-Wärmepumpen, geschätzt aus Luft- und Wassertemperatur, Stromaufnahme und Datenblatt
+- Leistungstabelle der Hofman Energy AI-290-06-230V ist hinterlegt, andere Geräte über eigene Prüfpunkte wie A7/W55
+- Kurzes Aufheizen und Heizstab werden berücksichtigt, neue Kennzahl „COP beim Warmwasser“
+- Die Seite „Klimaanlagen“ heißt jetzt „Klima und Wärmepumpen“
+- COP estimates for hot water and space heating heat pumps, from built-in performance table or your own test points
+
 ## 1.20.1
 - Sensorauswahl für Klimaanlagen schlägt keine Wechselrichter mehr vor
 - Sensor suggestions for air conditioners no longer include inverters

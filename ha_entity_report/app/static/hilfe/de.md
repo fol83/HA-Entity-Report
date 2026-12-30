@@ -270,8 +270,8 @@ Unter **Auswertungen, Modernisieren** siehst du, ob sich eine andere Heizung, ei
 
 Alle Annahmen mit Quellen stehen unten auf der Seite unter „So rechnet die App“. Förderung und Gesetze gelten für Deutschland und ändern sich oft. Das Ergebnis ist eine Schätzung und ersetzt keine Energieberatung.
 
-## [split] Klimaanlagen: COP schätzen
-Für jede Split-Klimaanlage schätzt die App, wie viel Wärme oder Kälte aus einer Kilowattstunde Strom wird. Beim Heizen heißt das COP, beim Kühlen EER.
+## [split] Klima und Wärmepumpen: COP schätzen
+Für jede Split-Klimaanlage und jede Wärmepumpe für Wasser schätzt die App, wie viel Wärme oder Kälte aus einer Kilowattstunde Strom wird. Beim Heizen heißt das COP, beim Kühlen EER.
 
 ![Klimaanlagen](bilder/de/split.webp)
 
@@ -298,6 +298,18 @@ SCOP und SEER stehen auf dem Energielabel. Genauer wird es mit dem Produktdatenb
 Es ist eine Schätzung, denn die Wärme misst niemand. Verschmutzte Filter oder zu wenig Kältemittel erkennt sie nicht. Deshalb steht immer eine Spanne dabei: Das obere Ende ist das Datenblatt, das untere zieht weitere 15 Prozentpunkte ab.
 
 Hängen mehrere Innengeräte an einem Außengerät, leg eine Klimaanlage an und wähl mehrere Raumsensoren. Zwei Außengeräte an einem Zähler lassen sich nicht trennen.
+
+**Brauchwasser-Wärmepumpe**
+Wähl beim Anlegen „Wärmepumpe für Wasser“. Statt der Raumtemperatur zählt dann die Wassertemperatur.
+
+- **Strom:** am besten ein Sensor in Watt. Ein Zähler in kWh geht auch, dann nimmt die App beim Warmwasser volle Leistung an.
+- **Wassertemperatur:** Fühler im Speicher oder am Vorlauf. Beim Speicher rechnet die App 5 °C dazu.
+- **Luft:** die Luft, die das Gerät ansaugt. Das kann auch der Keller sein.
+- **Herstellerangaben:** Für die Hofman Energy AI-290-06-230V ist die ganze Tabelle hinterlegt. Bei anderen Geräten trägst du Prüfpunkte ein, zum Beispiel A7/W55 mit COP und Leistung.
+
+Braucht das Gerät deutlich mehr Strom, als die Tabelle vorsieht, zählt der Rest als Heizstab. Der macht aus einer Kilowattstunde Strom genau eine Kilowattstunde Wärme.
+
+Gezählt wird die Wärme, die ins Wasser geht. Was der Speicher beim Stehen verliert, ist nicht abgezogen. Hast du einen Wärmezähler, nimm lieber den: Dann misst die App die Arbeitszahl, statt sie zu schätzen.
 
 ## [sonne] Solarertrag berechnen
 Unter **Auswertungen, Solarertrag** trägst du je Dachfläche Leistung, Richtung und Neigung ein. Die App zeigt den Ertrag je Monat, die Spanne zwischen schwachen und guten Jahren und eine Tafel mit allen Richtungen.

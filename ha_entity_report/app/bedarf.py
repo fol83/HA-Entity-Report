@@ -161,7 +161,7 @@ def berichte(p):
         if p["wp"]["eigen"]:
             neu("waermepumpe", "Abrechnung mit eigenem Tarif")
     if klima(p):
-        neu("klimaanlage", "COP, Wärme, Kälte und Kosten je Gerät")
+        neu("klimaanlage", "COP, Wärme und Kosten je Gerät")
     if "ofen" in H:
         neu("ofencheck", "Was die Elektroöfen kosten")
     if au["an"]:
@@ -194,7 +194,10 @@ def kennzahlen(p):
     if "wp" in H and p["wp"]["waerme"]:
         k.add("arbeitszahl")
     if klima(p):
-        k |= {"klima_cop", "klima_kosten"}
+        k.add("klima_kosten")
+        g = klima(p)
+        k |= {"klima_cop"} if any(x["zweck"] != "kuehlen" if x.get("art") != "wasser" else x["nutzung"] != "warmwasser" for x in g) else set()
+        k |= {"ww_cop"} if any(x.get("art") == "wasser" and x["nutzung"] != "heizung" for x in g) else set()
     for x in VORRAT:
         if x in H:
             k |= {f"vorrat_{x}", f"reicht_{x}"}

@@ -9,7 +9,7 @@ export const THEMEN = {
   pkw: ['Firmenwagen', 'Ladestrom beim Arbeitgeber abrechnen', 'auto', 'pkw', 'Ladestrom für den Firmenwagen einrichten', ['neu', 'wagen']],
   mieter: ['Nebenkosten für Mieter', 'Kosten auf Wohnungen verteilen', 'home', 'aw', 'Wohnungen für die Nebenkosten eintragen', ['neu', 'mieter']],
   klima: ['Lüften und Raumklima', 'Fenster, Feuchte, Schimmelrisiko', 'fenster', 'fw', 'Räume für das Raumklima auswählen', ['neu', 'klima']],
-  split: ['Klimaanlagen', 'COP, Wärme und Kälte je Gerät', 'klima', 'fw', 'Klimaanlage mit Herstellerangaben anlegen', ['split']],
+  split: ['Klima und Wärmepumpen', 'COP für Klimaanlage und Warmwasser', 'klima', 'fw', 'Gerät mit Herstellerangaben anlegen', ['split']],
   kosten: ['Weitere Kosten', 'Versicherung, Müll, Wartung', 'euro', 'gas', 'Erste Kosten eintragen', ['kosten']],
   betrieb: ['Maschinen und Betrieb', 'Kosten je Maschine und Stunde', 'werkzeug', 'aw', 'Erste Maschine anlegen', ['neu', 'maschine']],
   zaehler: ['Zähler von Hand ablesen', 'Betriebsstunden, Druckluft, Stückzahl …', 'zaehler', 'waerme', 'Ersten Zähler anlegen', ['zaehler']],

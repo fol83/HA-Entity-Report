@@ -1,6 +1,6 @@
 # HA Entity Report: Handbuch
 
-Version 1.20.0. Dieses Handbuch steht auch in der App unter „Einstellungen, Hilfe“, dort mit Suche, geführten Touren und zum Drucken.
+Version 1.21.0. Dieses Handbuch steht auch in der App unter „Einstellungen, Hilfe“, dort mit Suche, geführten Touren und zum Drucken.
 
 - **Loslegen**
   - [Was HA Entity Report macht](#ueberblick)
@@ -22,7 +22,7 @@ Version 1.20.0. Dieses Handbuch steht auch in der App unter „Einstellungen, Hi
   - [Strom, Gas und Wasser](#auswerten)
   - [Solaranlage und Speicher](#solar)
   - [Modernisieren: Was lohnt sich?](#modern)
-  - [Klimaanlagen: COP schätzen](#split)
+  - [Klima und Wärmepumpen: COP schätzen](#split)
   - [Solarertrag berechnen](#sonne)
   - [Heizung](#heizung)
   - [Firmenwagen](#firmenwagen)
@@ -407,9 +407,9 @@ Unter **Auswertungen, Modernisieren** siehst du, ob sich eine andere Heizung, ei
 Alle Annahmen mit Quellen stehen unten auf der Seite unter „So rechnet die App“. Förderung und Gesetze gelten für Deutschland und ändern sich oft. Das Ergebnis ist eine Schätzung und ersetzt keine Energieberatung.
 
 <a name="split"></a>
-### Klimaanlagen: COP schätzen
+### Klima und Wärmepumpen: COP schätzen
 
-Für jede Split-Klimaanlage schätzt die App, wie viel Wärme oder Kälte aus einer Kilowattstunde Strom wird. Beim Heizen heißt das COP, beim Kühlen EER.
+Für jede Split-Klimaanlage und jede Wärmepumpe für Wasser schätzt die App, wie viel Wärme oder Kälte aus einer Kilowattstunde Strom wird. Beim Heizen heißt das COP, beim Kühlen EER.
 
 <a href="../ha_entity_report/app/static/hilfe/bilder/de/split.webp"><img src="../ha_entity_report/app/static/hilfe/bilder/de/split.webp" alt="Klimaanlagen" width="640"></a>
 
@@ -436,6 +436,18 @@ SCOP und SEER stehen auf dem Energielabel. Genauer wird es mit dem Produktdatenb
 Es ist eine Schätzung, denn die Wärme misst niemand. Verschmutzte Filter oder zu wenig Kältemittel erkennt sie nicht. Deshalb steht immer eine Spanne dabei: Das obere Ende ist das Datenblatt, das untere zieht weitere 15 Prozentpunkte ab.
 
 Hängen mehrere Innengeräte an einem Außengerät, leg eine Klimaanlage an und wähl mehrere Raumsensoren. Zwei Außengeräte an einem Zähler lassen sich nicht trennen.
+
+**Brauchwasser-Wärmepumpe**
+Wähl beim Anlegen „Wärmepumpe für Wasser“. Statt der Raumtemperatur zählt dann die Wassertemperatur.
+
+- **Strom:** am besten ein Sensor in Watt. Ein Zähler in kWh geht auch, dann nimmt die App beim Warmwasser volle Leistung an.
+- **Wassertemperatur:** Fühler im Speicher oder am Vorlauf. Beim Speicher rechnet die App 5 °C dazu.
+- **Luft:** die Luft, die das Gerät ansaugt. Das kann auch der Keller sein.
+- **Herstellerangaben:** Für die Hofman Energy AI-290-06-230V ist die ganze Tabelle hinterlegt. Bei anderen Geräten trägst du Prüfpunkte ein, zum Beispiel A7/W55 mit COP und Leistung.
+
+Braucht das Gerät deutlich mehr Strom, als die Tabelle vorsieht, zählt der Rest als Heizstab. Der macht aus einer Kilowattstunde Strom genau eine Kilowattstunde Wärme.
+
+Gezählt wird die Wärme, die ins Wasser geht. Was der Speicher beim Stehen verliert, ist nicht abgezogen. Hast du einen Wärmezähler, nimm lieber den: Dann misst die App die Arbeitszahl, statt sie zu schätzen.
 
 <a name="sonne"></a>
 ### Solarertrag berechnen

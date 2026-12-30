@@ -1,6 +1,6 @@
 # HA Entity Report: Manual
 
-Version 1.20.0. This manual is also in the app under “Settings, Help”, with search, guided tours and printing.
+Version 1.21.0. This manual is also in the app under “Settings, Help”, with search, guided tours and printing.
 
 - **Getting started**
   - [What HA Entity Report does](#ueberblick)
@@ -22,7 +22,7 @@ Version 1.20.0. This manual is also in the app under “Settings, Help”, with 
   - [Electricity, gas and water](#auswerten)
   - [Solar system and battery](#solar)
   - [Upgrades: what pays off?](#modern)
-  - [Air conditioners: estimating the COP](#split)
+  - [AC and heat pumps: estimating the COP](#split)
   - [Calculate solar yield](#sonne)
   - [Heating](#heizung)
   - [Company car](#firmenwagen)
@@ -407,9 +407,9 @@ Under **Analyses, Upgrades** you see whether different heating, a solar system o
 All assumptions with sources are at the bottom of the page under “How the app calculates”. Grants and laws apply to Germany and change often. The result is an estimate and does not replace energy advice.
 
 <a name="split"></a>
-### Air conditioners: estimating the COP
+### AC and heat pumps: estimating the COP
 
-For each split air conditioner the app estimates how much heating or cooling comes out of one kilowatt hour of electricity. For heating this is called COP, for cooling EER.
+For each split air conditioner and each heat pump for water the app estimates how much heating or cooling comes out of one kilowatt hour of electricity. For heating this is called COP, for cooling EER.
 
 <a href="../ha_entity_report/app/static/hilfe/bilder/en/split.webp"><img src="../ha_entity_report/app/static/hilfe/bilder/en/split.webp" alt="Air conditioners" width="640"></a>
 
@@ -436,6 +436,18 @@ SCOP and SEER are printed on the energy label. The product data sheet under Regu
 It is an estimate, because nobody measures the heat. It cannot detect dirty filters or low refrigerant. That is why there is always a range: the upper end is the data sheet, the lower end deducts another 15 percentage points.
 
 If several indoor units share one outdoor unit, add one air conditioner and choose several room sensors. Two outdoor units on one meter cannot be separated.
+
+**Hot water heat pump**
+Choose “Heat pump for water” when adding the unit. The water temperature then counts instead of the room temperature.
+
+- **Power:** preferably a sensor in watts. A meter in kWh works too, the app then assumes full output for hot water.
+- **Water temperature:** a sensor in the tank or at the outlet. For the tank the app adds 5 °C.
+- **Air:** the air the unit draws in. That can also be the basement.
+- **Manufacturer data:** the full table for the Hofman Energy AI-290-06-230V is built in. For other units you enter test points, for example A7/W55 with COP and output.
+
+If the unit uses clearly more power than the table allows, the rest counts as the electric heating rod. It turns one kilowatt hour of electricity into exactly one kilowatt hour of heat.
+
+The app counts the heat that goes into the water. Standing losses of the tank are not deducted. If you have a heat meter, use that instead: the app then measures the performance factor rather than estimating it.
 
 <a name="sonne"></a>
 ### Calculate solar yield
