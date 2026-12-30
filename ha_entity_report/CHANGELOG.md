@@ -1,3 +1,7 @@
+## 1.20.1
+- Sensorauswahl für Klimaanlagen schlägt keine Wechselrichter mehr vor
+- Sensor suggestions for air conditioners no longer include inverters
+
 ## 1.20.0
 - Neue Seite „Klimaanlagen“: geschätzter COP und EER für Split-Geräte, Stunde für Stunde aus Außentemperatur, Raumtemperatur, Stromaufnahme und Datenblatt (EN 14825, EN 14511)
 - Bis zu zwölf Geräte, auch mit mehreren Innengeräten. Wärme, Kälte, Kosten und Preis je kWh Wärme, mit Spanne statt Scheingenauigkeit

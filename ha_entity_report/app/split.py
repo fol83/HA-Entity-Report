@@ -172,7 +172,7 @@ def bedenken(g):
 
 
 # ---------- Sensoren ----------
-KLIMA = r"klima|split|aircon|air.?con|\bac\b|_ac_|daikin|mitsubishi|panasonic|midea|toshiba|gree|heat.?pump|waermepumpe|wärmepumpe"
+KLIMA = r"klima|\bsplit|air.?con|daikin|mitsubishi|midea|\bgree\b|heat.?pump|waermepumpe|wärmepumpe"
 DRAUSSEN = r"au(ß|ss)en|outdoor|outside|wetter|weather|vorgarten|garten|draussen|draußen"
 
 
