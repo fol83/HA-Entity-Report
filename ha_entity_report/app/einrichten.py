@@ -7,6 +7,7 @@ import time
 import bedarf
 import ha
 import split
+import split_ha
 import vorlagen
 import zuhause
 from daten import AKKU, THEMEN, sichere_einstellungen
@@ -58,6 +59,8 @@ class Einrichten:
             if x["typ"] == "entitaet":
                 x["name"] = zuhause.ENT[x["id"]][0] if x["id"] in zuhause.ENT else x["id"]
                 x["entitaet"] = (e["zuhause_gebaut"].get("kennungen") or {}).get(x["id"], "")
+            if x["typ"] == "klima" and (n := len(split_ha.stand(e).get(x["id"], {}).get("k", []))):
+                x["grund"] = f"Mit den Herstellerangaben verschwinden {n} Entitäten, die diese App dafür angelegt hat. Deine Sensoren bleiben."
             if x["typ"] == "quelle":
                 from geraete import NAMEN
                 x["name"] = NAMEN.get(x["id"], x["id"])
@@ -320,6 +323,7 @@ class Einrichten:
                 elif t == "klima":
                     e["split"] = {"geraete": [y for y in split.geraete(self.sp) if y["id"] != i]}
                     g["klima"].remove(i)
+                    await split_ha.entferne(self.sp, i)
                 elif i == "dashboard":
                     continue  # erst, wenn alles andere erledigt ist
                 elif i == "dashboard_weg":
@@ -393,6 +397,7 @@ class Einrichten:
         if weg:
             await self.bestaetige(weg, [])
         await self._fertig()
+        await split_ha.raeume(self.sp)
         if self.profil() and self.profil()["entitaeten"]:
             await self.melde(True)
 

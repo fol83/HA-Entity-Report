@@ -38,6 +38,7 @@ import modern
 import server_sonne
 import sonne
 import split
+import split_ha
 import sprache
 import vorlagen
 import vorschlag
@@ -587,7 +588,26 @@ async def split_setzen(req):
     split.setze(sp, (await req.json()).get("geraete"))
     sichere_einstellungen(sp.e)
     en_l.vergiss()
-    return web.json_response({"ok": True, "themen": sp.e.get("themen")})
+    fehler = ""
+    try:  # Das Entfernen eines Geräts hat die Oberfläche schon bestätigen lassen
+        await split_ha.raeume(sp)
+        await split_ha.melde(en_l, None, True)
+    except (zm.Falsch, ha.HaFehler) as e:
+        fehler = str(e)
+    sichere_einstellungen(sp.e)
+    return web.json_response({"ok": True, "themen": sp.e.get("themen"), "fehler": fehler})
+
+
+@R.put("/api/split/{id}/entitaeten")
+async def split_entitaeten(req):
+    """COP, Gradtage und Kosten eines Geräts als Entitäten anlegen oder, nach Bestätigung, wieder entfernen"""
+    await sp.lade()
+    i = req.match_info["id"]
+    try:
+        await (split_ha.an(en_l, i) if (await req.json()).get("an") else split_ha.entferne(sp, i))
+    finally:
+        sichere_einstellungen(sp.e)
+    return web.json_response({"entitaeten": len(split_ha.stand(sp.e).get(i, {}).get("k", []))})
 
 
 @R.get("/api/sonne")
@@ -1366,6 +1386,20 @@ async def automatik(app):
             except Exception as e:  # noqa: BLE001 – der nächste Lauf versucht es erneut
                 log.warning("Automatischer Bericht nicht möglich: %s", e)
             await asyncio.sleep(60)
+    async def klima():
+        """Kurz nach jeder vollen Stunde, sobald Home Assistant die Stundenwerte gebildet hat"""
+        zuletzt = None
+        while True:
+            jetzt = datetime.now(sp.tz) if sp.tz else None
+            try:
+                if split_ha.stand(sp.e) and (zuletzt is None or jetzt and jetzt.minute >= 3 and jetzt.hour != zuletzt):
+                    JETZT.set(app_sprache())
+                    await split_ha.melde(en_l, None, zuletzt is None)
+                    sichere_einstellungen(sp.e)
+                    zuletzt = datetime.now(sp.tz).hour
+            except Exception as e:  # noqa: BLE001 – der nächste Lauf versucht es erneut
+                log.warning("Entitäten der Klimageräte nicht möglich: %s", e)
+            await asyncio.sleep(60)
     async def korrektur():
         while True:
             try:
@@ -1382,8 +1416,10 @@ async def automatik(app):
             await topologie.vorladen(sp)
         except Exception as e:  # noqa: BLE001 – dann lädt die Seite selbst
             log.warning("Messwerte konnten nicht vorgeladen werden: %s", e)
+    t4 = asyncio.create_task(klima())
     t, t2, t3 = asyncio.create_task(lauf()), asyncio.create_task(korrektur()), asyncio.create_task(vorrat())
     yield
+    t4.cancel()
     t3.cancel()
     t.cancel()
     t2.cancel()

@@ -1,6 +1,6 @@
 # HA Entity Report: Handbuch
 
-Version 1.23.0. Dieses Handbuch steht auch in der App unter „Einstellungen, Hilfe“, dort mit Suche, geführten Touren und zum Drucken.
+Version 1.24.0. Dieses Handbuch steht auch in der App unter „Einstellungen, Hilfe“, dort mit Suche, geführten Touren und zum Drucken.
 
 - **Loslegen**
   - [Was HA Entity Report macht](#ueberblick)
@@ -446,6 +446,20 @@ SCOP und SEER stehen auf dem Energielabel. Genauer wird es mit dem Produktdatenb
 2. Dieser Anteil wird für jede Stunde auf deine Temperaturen umgerechnet.
 3. Läuft das Gerät stärker als am Punkt im Datenblatt oder taktet es, sinkt der Wert.
 4. Zum Schluss gehen 10 % für die Praxis ab. Den Abschlag änderst du unter „Feineinstellung“.
+
+**Gradtage**
+
+Heizgradtage zeigen, wie kalt es war: je Tag 20 °C minus Tagesmittel, sobald es unter 15 °C liegt. Kühlgradtage sind das Tagesmittel minus 20 °C an wärmeren Tagen. Gezählt werden nur Tage, an denen auch der Strom des Geräts gemessen wurde. Daraus folgen Strom, Wärme oder Kälte und Kosten je Gradtag. Sinkt der Strom je Gradtag, arbeitet das Gerät bei gleichem Wetter sparsamer. Unter 30 Heizgradtagen oder 10 Kühlgradtagen gibt es keinen Wert.
+
+**Als Entitäten in Home Assistant**
+
+Schalte das beim Gerät unten ein. In Home Assistant erscheint dann ein eigenes Gerät mit bis zu 24 Entitäten:
+
+- COP oder EER für die letzte Stunde, heute, den Monat und das Jahr, mit der Spanne als Attribut
+- gelieferte Wärme, Kälte oder Warmwasser und Stromkosten im Jahr
+- Heiz- und Kühlgradtage, dazu Strom, Wärme oder Kälte und Kosten je Gradtag
+
+Den Bereich übernimmt die App vom Raumfühler, bei Wärmepumpen vom Stromsensor, und setzt das Label „Klima und Wärmepumpen“. Die Werte kommen kurz nach jeder vollen Stunde. Läuft das Gerät nicht, steht beim COP der letzten Stunde „Unbekannt“. Nötig ist die MQTT-Integration. Beim Ausschalten fragt die App, bevor sie die Entitäten entfernt.
 
 **Wie genau ist das?**
 

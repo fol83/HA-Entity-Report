@@ -1,6 +1,6 @@
 # HA Entity Report: Manual
 
-Version 1.23.0. This manual is also in the app under “Settings, Help”, with search, guided tours and printing.
+Version 1.24.0. This manual is also in the app under “Settings, Help”, with search, guided tours and printing.
 
 - **Getting started**
   - [What HA Entity Report does](#ueberblick)
@@ -446,6 +446,20 @@ SCOP and SEER are printed on the energy label. The product data sheet under Regu
 2. For every hour, this share is converted to your temperatures.
 3. If the unit runs harder than at the data sheet point, or cycles on and off, the value drops.
 4. Finally 10% is deducted for real life. You can change this under “Fine tuning”.
+
+**Degree days**
+
+Heating degree days show how cold it was: per day 20 °C minus the daily mean, once it is below 15 °C. Cooling degree days are the daily mean minus 20 °C on warmer days. Only days with power readings for the unit count. From this follow electricity, heat or cooling and costs per degree day. If electricity per degree day falls, the unit works more economically in the same weather. Below 30 heating or 10 cooling degree days there is no value.
+
+**As entities in Home Assistant**
+
+Switch this on at the bottom of the unit. Home Assistant then shows a separate device with up to 24 entities:
+
+- COP or EER for the last hour, today, the month and the year, with the range as an attribute
+- heat, cooling or hot water delivered and electricity costs in the year
+- heating and cooling degree days, plus electricity, heat or cooling and costs per degree day
+
+The app takes the area from the room sensor, for heat pumps from the power sensor, and sets the label “AC and heat pumps”. Values arrive shortly after every full hour. When the unit is not running, the COP of the last hour is “Unknown”. The MQTT integration is required. When you switch it off, the app asks before it removes the entities.
 
 **How accurate is it?**
 

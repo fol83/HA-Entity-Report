@@ -32,7 +32,7 @@ Alle Bilder zeigen erfundene Daten.
 | Solaranlage | Eigenverbrauch, Autarkiegrad, Amortisation, Speicher und wann Strom übrig ist |
 | Modernisieren | lohnen sich Wärmepumpe, Solaranlage oder Speicher? Mit Restwert, Kredit und Wartung nach VDI 2067, vorsichtig bis günstig gerechnet |
 | Solarertrag | aus Wetterdaten für den Standort, eine Adresse oder die eigene Wetterstation |
-| Klima und Wärmepumpen | geschätzter COP für Split-Klimaanlagen, Brauchwasser- und Heizungs-Wärmepumpen, mit Wärme, Kosten und Spanne. Ein Leitfaden hilft, auch wenn nur Energielabel oder Typenschild da sind |
+| Klima und Wärmepumpen | geschätzter COP für Split-Klimaanlagen, Brauchwasser- und Heizungs-Wärmepumpen, mit Wärme, Kosten und Spanne. Ein Leitfaden hilft, auch wenn nur Energielabel oder Typenschild da sind. Auf Wunsch je Gerät als Entitäten, mit Heiz- und Kühlgradtagen |
 | Heizung | Gas, Öl, Pellets, Fernwärme, Wärmepumpe und Elektroöfen im Vergleich |
 | Raumklima | wie oft gelüftet wird, Luftfeuchte und geschätztes Schimmelrisiko je Raum |
 | Zähler ohne Sensor | 27 Vorlagen, Stand eintippen oder per Foto lesen, ohne Internet |
@@ -116,7 +116,7 @@ Genannte Marken wie Home Assistant oder Excel gehören ihren Inhabern, es besteh
 - Solar system and heating: self-sufficiency, payback, battery, heat pump, oil, gas and electric heaters compared
 - Upgrades: do a heat pump, solar system or battery pay off? With residual value, loan and maintenance, from cautious to favourable
 - Solar yield: from weather data for your location, an address or your own weather station
-- AC and heat pumps: estimated COP for split air conditioners, hot water and space heating heat pumps, with a guide that also works with just an energy label or type plate
+- AC and heat pumps: estimated COP for split air conditioners, hot water and space heating heat pumps, with a guide that also works with just an energy label or type plate. Optionally as entities per unit, including degree days
 - Indoor climate: how often you air the rooms, humidity and estimated mould risk
 - Meters without a sensor: type in the reading or take a photo, without internet
 - Entities: search and filter everything in Home Assistant, drag it into reports, check areas and labels, batteries, outages and running times

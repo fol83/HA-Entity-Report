@@ -190,7 +190,7 @@ def kennzahlen(p):
     k = {"wohnkosten", "energiekosten", "hochrechnung", "je_m2", "co2", "termin", "wasser_person"}
     H, s = set() if p["zentral"] else set(p["heiz"]) - {"kamin"}, anlagen(p)
     if H:
-        k |= {"waerme", "klasse", "heizkosten", "waermepreis"}
+        k |= {"waerme", "klasse", "heizkosten", "waermepreis", "heizgradtage", "heizgradtage_monat", "waerme_je_hgt", "kosten_je_hgt"}
     if "wp" in H and p["wp"]["waerme"]:
         k.add("arbeitszahl")
     if klima(p):

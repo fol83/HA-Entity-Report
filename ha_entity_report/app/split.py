@@ -44,6 +44,10 @@ MAX = 12
 _cache = {}
 
 
+def vergiss():
+    _cache.clear()
+
+
 class Falsch(Exception):
     pass
 
@@ -269,10 +273,11 @@ DRAUSSEN = r"au(ß|ss)en|outdoor|outside|wetter|weather|vorgarten|garten|drausse
 
 async def sensoren(sp):
     """Auswahl für die Oberfläche: Strom, Temperatur drinnen und draußen, passende zuerst"""
+    eigen = {i for x in (sp.e.get("split_ent") or {}).values() for i in x["ids"].values()}  # die eigenen Ergebnisse taugen nicht als Eingang
     l, aus = (await ha.frage({"type": "recorder/list_statistic_ids"}))[0], {"strom": [], "temperatur": []}
     for x in l:
         i = x["statistic_id"]
-        if i.startswith("auswertungen") or ":" in i and "." not in i:
+        if i in eigen or i.startswith("auswertungen") or ":" in i and "." not in i:
             continue
         a = (sp.S.get(i) or {}).get("attributes") or {}
         e, name = x.get("display_unit_of_measurement") or x.get("statistics_unit_of_measurement") or a.get("unit_of_measurement") or "", a.get("friendly_name") or x.get("name") or i
@@ -363,13 +368,20 @@ def rechne(g, W, preis, tz, aid):
     for t, v in A.items():
         tage.setdefault(datetime.fromtimestamp(t, tz).date(), []).append(v)
     mittel = {d: sum(l) / len(l) for d, l in tage.items()}
-    aus = {**{a: _leer() for a in BETRIEB}, "ruhe": 0.0, "ruhe_eur": 0.0, "offen": 0.0, "stunden": len(P), "ohne_innen": 0, "monate": {}, "klassen": {a: [_leer() for _ in KLASSEN[a]] for a in BETRIEB}, "ohne_kennlinie": dict.fromkeys(BETRIEB, 0.0), "hoch": 0, "ab": None, "bis": None}
+    aus = {**{a: _leer() for a in BETRIEB}, "ruhe": 0.0, "ruhe_eur": 0.0, "offen": 0.0, "stunden": len(P), "ohne_innen": 0, "monate": {}, "klassen": {a: [_leer() for _ in KLASSEN[a]] for a in BETRIEB}, "ohne_kennlinie": dict.fromkeys(BETRIEB, 0.0), "hoch": 0, "ab": None, "bis": None, "hgt": 0.0, "kgt": 0.0, "heute": None, "letzte": None}
     for t, kwh in sorted(P.items()):
         d = datetime.fromtimestamp(t, tz).date()
-        aus["ab"], aus["bis"] = aus["ab"] or d, d
-        m = aus["monate"].setdefault(d.isoformat()[:7], {**{a: _leer() for a in BETRIEB}, "ruhe": 0.0})
+        m = aus["monate"].setdefault(d.isoformat()[:7], {**{a: _leer() for a in BETRIEB}, "ruhe": 0.0, "hgt": 0.0, "kgt": 0.0})
+        if d != aus["bis"]:  # neuer Tag: Gradtage zählen nur an Tagen, an denen auch der Strom gemessen wurde
+            aus["heute"] = {a: _leer() for a in BETRIEB}
+            if d in mittel:
+                for z in (aus, m):
+                    z["hgt"] += 20 - mittel[d] if mittel[d] < 15 else 0
+                    z["kgt"] += max(0, mittel[d] - 20)
+        aus["ab"], aus["bis"], aus["letzte"] = aus["ab"] or d, d, None
         ct = preis(d)
         if kwh * 1000 <= g["ruhe"]:
+            aus["letzte"] = {"t": t, "art": "ruhe", "ta": A.get(t), "watt": kwh * 1000}
             aus["ruhe"] += kwh
             aus["ruhe_eur"] += kwh * ct
             m["ruhe"] += kwh
@@ -398,7 +410,8 @@ def rechne(g, W, preis, tz, aid):
         if not wasser and k.watt and kwh * 1000 > 4 * max(k.watt):
             aus["hoch"] += 1
         i = next(n for n, (lo, hi, _) in enumerate(KLASSEN[art]) if lo <= ta < hi)
-        for z in (aus[art], m[art], aus["klassen"][art][i]):
+        aus["letzte"] = {"t": t, "art": art, "cop": c * (1 - g["abschlag"] / 100), "ta": ta, "ti": ti, "watt": kwh * 1000}
+        for z in (aus[art], m[art], aus["heute"][art], aus["klassen"][art][i]):
             z["strom"] += kwh
             z["blatt"] += kwh * c
             z["nutz"] += kwh * c * (1 - g["abschlag"] / 100)
@@ -411,6 +424,12 @@ def rechne(g, W, preis, tz, aid):
 
 def cop(z, feld="nutz"):
     return z[feld] / z["strom"] if z["strom"] else None
+
+
+def je_grad(z, art, feld, mini):
+    """Strom, Wärme oder Kosten je Heiz- oder Kühlgradtag. Bei wenigen Gradtagen gibt es keinen Wert."""
+    n = z["hgt" if art == "heiz" else "kgt"]
+    return round(z[art][feld] / n, 3) if n >= mini and z[art]["strom"] else None
 
 
 def fasse(l):
@@ -551,7 +570,7 @@ async def a_uebersicht(en, von, bis):
     t = [[g["name"], mit(sum(r[a]["strom"] for a in BETRIEB) + r["ruhe"], "kWh"), *(y for a in da for y in (mit(r[a]["nutz"], "kWh"), st(r[a]))), eur(kosten(r))] for g, r in l]
     m = monate(l, von, bis)
     dia = {"einheit": "kWh", "keys": [x for x, _ in m], "reihen": [[SPALTE[a][1], SPALTE[a][3], [round(y[a]["nutz"], 1) for _, y in m]] for a in da if z[a]["strom"]]}
-    return {"karten": k, "hinweise": [*vergleich(en.sp, z), *(x for g, r in l for x in hinweise(en.sp, g, r)), *WEG], "tabelle": {"spalten": {1: [3, 2, 3, 2, 2], 2: [3, 1, 2, 1, 2, 1, 2], 3: [2, 1, 2, 1, 1, 1, 2, 1, 1]}[len(da)], "kopf": ["Gerät", "Strom", *(y for a in da for y in SPALTE[a][1:3]), "Kosten"], "zeilen": t}, "diagramm": dia if dia["reihen"] and dia["keys"] else None}
+    return {"karten": k, "hinweise": [*vergleich(en.sp, z), *(f"{g['name']}: Je {T('Heizgradtag' if a == 'heiz' else 'Kühlgradtag')} waren es {de(x['strom'], 2)} kWh Strom, bei {de(x['tage'], 0)} Gradtagen." for g, r in l for a, x in grad(r).items()), *(x for g, r in l for x in hinweise(en.sp, g, r)), *WEG], "tabelle": {"spalten": {1: [3, 2, 3, 2, 2], 2: [3, 1, 2, 1, 2, 1, 2], 3: [2, 1, 2, 1, 1, 1, 2, 1, 1]}[len(da)], "kopf": ["Gerät", "Strom", *(y for a in da for y in SPALTE[a][1:3]), "Kosten"], "zeilen": t}, "diagramm": dia if dia["reihen"] and dia["keys"] else None}
 
 
 async def a_temperatur(en, von, bis):
@@ -592,12 +611,18 @@ def _kurz(z):
     return {"strom": round(z["strom"], 1), "nutz": round(z["nutz"], 1), "cop": round(cop(z), 2), "von": round(lo, 2), "bis": round(hi, 2), "eur": round(z["eur"], 2), "h": z["h"]}
 
 
+def grad(r):
+    """Gradtage im Zeitraum und was daraus folgt, für die Oberfläche"""
+    return {a: {"tage": round(r[f], 0), "strom": s, "nutz": je_grad(r, a, "nutz", mini), "eur": je_grad(r, a, "eur", mini)} for a, f, mini in (("heiz", "hgt", 30), ("kuehl", "kgt", 10)) if (s := je_grad(r, a, "strom", mini))}
+
+
 async def seite(en, von, bis):
+    import split_ha  # braucht dieses Modul selbst
     sp = en.sp
     l = await alles(en, von, bis)
     s, z = await sensoren(sp), zusammen(l)
     m = monate(l, von, bis)
-    karten = [{"geraet": g, **{a: _kurz(r[a]) for a in BETRIEB}, "ruhe": round(r["ruhe"], 1), "kosten": round(kosten(r), 2), "hinweise": hinweise(sp, g, r), "klassen": {a: [{"name": KLASSEN[a][i][2], **k} for i, x in enumerate(r["klassen"][a]) if (k := _kurz(x))] for a in BETRIEB}} for g, r in l]
+    karten = [{"geraet": g, **{a: _kurz(r[a]) for a in BETRIEB}, "ruhe": round(r["ruhe"], 1), "kosten": round(kosten(r), 2), "grad": grad(r), "entitaeten": split_ha.anzeige(sp.e, g), "hinweise": hinweise(sp, g, r), "klassen": {a: [{"name": KLASSEN[a][i][2], **k} for i, x in enumerate(r["klassen"][a]) if (k := _kurz(x))] for a in BETRIEB}} for g, r in l]
     w = fasse([z["heiz"], z["wasser"]])
     c = lambda x: round(cop(x), 2) if x["strom"] else None
     return {"geraete": karten, "gesamt": {a: _kurz(z[a]) for a in BETRIEB} | {"ruhe": round(z["ruhe"], 1), "kosten": round(kosten(z), 2), "waermepreis": round(w["eur"] / w["nutz"] * 100, 1) if w["nutz"] else None}, "monate": [{"key": k, **{a: round(x[a]["nutz"], 1) for a in BETRIEB}, **{f"{a}_cop": c(x[a]) for a in BETRIEB}} for k, x in m],

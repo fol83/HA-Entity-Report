@@ -1,3 +1,10 @@
+## 1.24.0
+- Klimaanlagen und Wärmepumpen je Gerät als Entitäten in Home Assistant: COP oder EER, gelieferte Wärme und Kälte, Stromkosten, stündlich aktualisiert, mit Bereich und Label
+- Heiz- und Kühlgradtage je Gerät, dazu Strom, Wärme oder Kälte und Kosten je Gradtag, auf der Seite, im Bericht und als Entität
+- „Mein Zuhause“ kennt Heizgradtage, Heizenergie und Heizkosten je Heizgradtag als Entitäten
+- Entfernt werden Entitäten nur nach Rückfrage
+- COP, degree days and costs per air conditioner or heat pump as entities in Home Assistant
+
 ## 1.23.0
 - „Mein Zuhause“ gibt es jetzt für die HA Entity Report Card: das gezeichnete Haus mit Kosten, Verbrauch, Ring und Balkendiagrammen auf dem Dashboard
 - Jeder Teil lässt sich einzeln zeigen, zum Beispiel nur das Haus oder nur die Balken
