@@ -13,9 +13,11 @@ Das ganze Handbuch steht in der App unter **Einstellungen, Hilfe**, mit Suche, B
 **Das kann die App**
 
 - **Auswerten:** Strom, Gas, Wasser, Heizung, Solaranlage, Firmenwagen und Raumklima, mit Vorjahr und Hochrechnung
-- **Mein Zuhause:** Fragen zu Haus, Heizung, Solaranlage und Auto, daraus Zähler, Berichte, Entitäten und Dashboard
+- **Mein Zuhause:** Fragen zu Haus, Heizung, Solaranlage, Klimaanlage und Auto, daraus Zähler, Berichte, Entitäten und Dashboard
+- **Klima und Wärmepumpen:** geschätzter COP aus Temperaturen, Stromaufnahme und Herstellerangaben, mit Leitfaden zum Ausfüllen
+- **Modernisieren und Solarertrag:** was sich lohnt und was das Dach bringt, vorsichtig gerechnet
 - **Verteilung im Haus:** welcher Zähler hinter welchem sitzt, ohne doppelt zu zählen
-- **Berichte:** selbst entwerfen oder aus 35 Vorlagen, mit passendem PDF und Excel
+- **Berichte:** selbst entwerfen oder aus 44 Vorlagen, mit passendem PDF und Excel
 - **Berichtsautomatik:** je Bericht einstellen, wann er kommt und für welchen Zeitraum
 - **Zähler ohne Sensor:** Stand eintippen oder fotografieren
 
@@ -28,6 +30,8 @@ Das ganze Handbuch steht in der App unter **Einstellungen, Hilfe**, mit Suche, B
 - Berichte und Fotos liegen unter `/media/auswertungen`.
 - Die Kennzahlen von „Mein Zuhause“ entstehen nur, wenn du sie einschaltest. Sie kommen als MQTT-Gerät mit dem Label „Mein Zuhause“.
 - Abgeschlossene Monate der Einzelzähler merkt sich die App im Datenordner, damit lange Zeiträume schnell laden.
+- Der COP wird je Stunde aus der Langzeitstatistik geschätzt. Temperatur- und Stromsensor brauchen deshalb eine Zustandsklasse.
+- Ins Internet geht nur etwas, wenn du es auslöst: Adresssuche an OpenStreetMap, Wetterdaten von Open-Meteo, Zählerfotos an einen gewählten KI-Dienst.
 
 ---
 
@@ -42,9 +46,11 @@ The full manual is in the app under **Settings, Help**, with search, pictures an
 **What the app can do**
 
 - **Analyse:** electricity, gas, water, heating, solar system, company car and indoor climate, with last year and forecast
-- **My home:** questions about house, heating, solar system and car become meters, reports, entities and a dashboard
+- **My home:** questions about house, heating, solar system, air conditioner and car become meters, reports, entities and a dashboard
+- **AC and heat pumps:** estimated COP from temperatures, power consumption and manufacturer data, with a guide for filling in
+- **Upgrades and solar yield:** what pays off and what the roof delivers, calculated cautiously
 - **Distribution at home:** which meter sits behind which, without counting twice
-- **Reports:** design your own or use one of 35 templates, with matching PDF and Excel
+- **Reports:** design your own or use one of 44 templates, with matching PDF and Excel
 - **Report automation:** set for each report when it is created and for which period
 - **Meters without a sensor:** type in the reading or take a photo
 
@@ -57,3 +63,5 @@ The full manual is in the app under **Settings, Help**, with search, pictures an
 - Reports and photos are stored in `/media/auswertungen`.
 - The key figures of “My home” are only created if you switch them on. They appear as an MQTT device with the label “Mein Zuhause”.
 - The app keeps completed months of individual meters in its data folder so that long periods load quickly.
+- The COP is estimated per hour from the long-term statistics. Temperature and power sensors therefore need a state class.
+- Something goes online only when you trigger it: address search to OpenStreetMap, weather data from Open-Meteo, meter photos to an AI service you chose.

@@ -10,7 +10,7 @@ Das Menü von oben nach unten:
 | Suchen | springt zu jeder Seite, jedem Bericht und jeder Entität, auch mit Strg + K |
 | Neue Auswertung | der Assistent führt dich zum fertigen Bericht |
 | Entitäten zuordnen | alle Entitäten suchen, prüfen und in Berichte oder auf Messgeräte ziehen |
-| Auswertungen | Mein Zuhause, Übersicht, Strom, Solaranlage, Heizung, Gas, Wasser, Firmenwagen, Raumklima, Kosten |
+| Auswertungen | Mein Zuhause, Übersicht, Strom, Solaranlage, Heizung, Gas, Wasser, Firmenwagen, Raumklima, Klima und Wärmepumpen, Kosten, Modernisieren, Solarertrag |
 | Meine Berichte | deine eigenen Berichte, mit passendem Zeichen |
 | Meine Zähler | Zählerauswertung, Verteilung im Haus und Zähler ablesen |
 | Berichte | erstellen, Berichtsarchiv, Berichtsautomatik, Entity Report Card |
@@ -36,6 +36,7 @@ Das Fragezeichen oben rechts hilft dir auf jeder Seite weiter: Es zeigt dir die 
 | Heizung | Gas, Öl, Pellets, Fernwärme, Wärmepumpe und Elektroöfen im Vergleich |
 | Modernisieren | ob sich Wärmepumpe, Solaranlage oder Speicher lohnen, mit Restwert, Kredit und Wartung |
 | Solarertrag | erwarteter Ertrag je Dachfläche, aus Wetterdaten oder deiner Wetterstation |
+| Klima und Wärmepumpen | geschätzter COP für Split-Klimaanlagen, Brauchwasser- und Heizungs-Wärmepumpen, mit Leitfaden für die Herstellerangaben |
 | Witterungsbereinigt | Verbrauch bei gleichem Wetter, je Heizgradtag |
 | Stromfresser | Kosten und Dauerlast je Gerät, was mehr geworden ist |
 | Sensor-Check | Lücken, Sprünge, Stillstand, schwache Batterien |
@@ -77,7 +78,7 @@ Das Fragezeichen oben rechts hilft dir auf jeder Seite weiter: Es zeigt dir die 
 | Verteilung | Kosten nach Fläche, Personen, Einheiten oder Anteilen auf Wohnungen |
 | Excel | eigene Blätter mit echten Diagrammen und Summenformeln |
 | Baukasten | Berichte aus Kapiteln zusammenstellen, 5 Layouts für PDF und 3 für Excel |
-| Vorlagen | 34 fertige Auswertungen und Abrechnungen, eigene speichern und weitergeben |
+| Vorlagen | 44 fertige Auswertungen und Abrechnungen, eigene speichern und weitergeben |
 | Berichtsautomatik | je Bericht einstellen, wann er kommt und für welchen Zeitraum |
 | Berichtsarchiv | fertige Dateien in der App durchblättern, herunterladen und löschen |
 | Entity Report Card | Berichte als Karte auf dem Dashboard, einzeln für andere Benutzer freigeben |
@@ -143,7 +144,7 @@ Unter **Einstellungen, Einrichtung** änderst du die Auswahl jederzeit. Abgewäh
 # Auswerten
 
 ## [zuhause] Mein Zuhause
-Unter **Auswertungen, Mein Zuhause** beantwortest du ein paar Fragen zu Gebäude, Heizung, Strom, Solaranlage, Speicher, Auto, Wasser und laufenden Kosten. Danach zeigt die App, welche Messwerte sie dafür braucht, und richtet auf Knopfdruck alles ein.
+Unter **Auswertungen, Mein Zuhause** beantwortest du ein paar Fragen zu Gebäude, Heizung, Strom, Solaranlage, Speicher, Auto, Klimaanlage, Wasser und laufenden Kosten. Danach zeigt die App, welche Messwerte sie dafür braucht, und richtet auf Knopfdruck alles ein.
 
 ![Mein Zuhause mit allen Wohnkosten](bilder/de/zuhause.webp)
 
@@ -159,6 +160,7 @@ Unter **Auswertungen, Mein Zuhause** beantwortest du ein paar Fragen zu Gebäude
 | Ein oder mehrere Speicher | geladen und entladen je Speicher, bis zu sechs |
 | E-Auto | Ladestrom, Kilometer, beim Firmenwagen auch die Erstattung |
 | Auto als Speicher | Strom, der aus dem Auto zurückkommt |
+| Klimaanlage oder Brauchwasser-Wärmepumpe | geschätzter COP mit deinen Sensoren und den Herstellerangaben, dazu ein Bericht |
 | Hoch- und Niedertarif | beide Zählwerke mit eigenem Preis |
 
 Dazu kommen passende Berichte und auf Wunsch Kennzahlen als Entitäten, zum Beispiel Wohnkosten je Monat, Füllstand, Arbeitszahl oder Autarkiegrad. „Dashboard anlegen“ baut daraus ein eigenes Dashboard in Home Assistant. Für Zähler und Kennzahlen muss die MQTT-Integration laufen.
@@ -283,6 +285,8 @@ Für jede Split-Klimaanlage und jede Wärmepumpe für Wasser schätzt die App, w
 - die Herstellerangaben
 
 **Leitfaden: Welche Unterlagen hast du?**
+
+![Leitfaden für die Herstellerangaben](bilder/de/leitfaden.webp)
 
 Beim Anlegen fragt die App danach und füllt die Felder aus. Bei einem vorhandenen Gerät öffnest du das über „Hilfe beim Ausfüllen“. Je weiter oben in der Liste, desto genauer:
 
@@ -583,7 +587,7 @@ Die App schlägt Blätter mit Übersicht, Einzelwerten und Vergleich vor. Du kan
 Diagramme und Summen sind echt. Du kannst also in Excel weiterrechnen.
 
 ## [vorlagen] Vorlagen
-Unter **Bericht erstellen, Aus einer Vorlage** findest du fertige Abrechnungen, zum Beispiel für Strom, Gas, Wasser, Mieter, Elektro- und Hybrid-Firmenwagen oder Wärmepumpe. Dazu kommen Berichte je Thema, etwa Amortisation, Speicher-Check, Heizungsbericht oder Grundlast. Reichen deine Messwerte für eine Vorlage nicht, steht sie unter „Dafür fehlt noch etwas“ mit dem Grund. Fehlt nur ein Gerät, wählst du es beim Anlegen aus.
+Unter **Bericht erstellen, Aus einer Vorlage** findest du fertige Abrechnungen, zum Beispiel für Strom, Gas, Wasser, Mieter, Elektro- und Hybrid-Firmenwagen oder Wärmepumpe. Dazu kommen Berichte je Thema, etwa Amortisation, Speicher-Check, Heizungsbericht, Grundlast, Modernisierung oder Klima und Wärmepumpen. Reichen deine Messwerte für eine Vorlage nicht, steht sie unter „Dafür fehlt noch etwas“ mit dem Grund. Fehlt nur ein Gerät, wählst du es beim Anlegen aus.
 
 Eigene Vorlagen speicherst du im Designer. Als Datei weitergegeben enthalten sie nur Platzhalter statt deiner Geräte, persönliche Angaben fehlen, solange du sie nicht ausdrücklich einschließt.
 
@@ -702,6 +706,9 @@ Lies vor einem Update das Änderungsprotokoll und leg eine Sicherung an.
 | Eine Entität passt in keinen Bericht | Sie hat keine Langzeitstatistik. Die App bietet dir andere Werte desselben Geräts an. |
 | Auf dem Brief stehen Musteradressen | Unter „Grunddaten“ den Absender eintragen und im Briefkopf den Empfänger wählen. |
 | Kennzahlen von „Mein Zuhause“ fehlen | Die MQTT-Integration muss laufen. |
+| „Klima und Wärmepumpen“ fehlt im Menü | Unter „Einstellungen, Einrichtung“ das Thema auswählen oder unter „Mein Zuhause“ ein Gerät angeben. |
+| Der COP wirkt zu niedrig oder zu hoch | Prüf, ob der Stromsensor nur dieses Gerät misst und die Luft- und Wassertemperatur stimmen. Welche Angaben ungenau sind, steht gelb beim Gerät. |
+| Ein Gerät zeigt keinen COP | Es fehlen Außentemperatur, Stromwerte oder Herstellerangaben. „Hilfe beim Ausfüllen“ führt dich durch. |
 | Raumklima zeigt kein Lüften | Es muss erst ein ganzer Tag nach der Auswahl vergangen sein. |
 
 Hilft das nicht, sieh in das Protokoll der App.

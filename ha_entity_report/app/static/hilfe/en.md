@@ -10,7 +10,7 @@ The menu from top to bottom:
 | Search | jumps to any page, report or entity, also with Ctrl + K |
 | New analysis | the assistant guides you to a finished report |
 | Assign entities | search and check all entities, drag them into reports or onto meters |
-| Analyses | my home, overview, electricity, solar system, heating, gas, water, company car, indoor climate, costs |
+| Analyses | my home, overview, electricity, solar system, heating, gas, water, company car, indoor climate, AC and heat pumps, costs, upgrades, solar yield |
 | My reports | your own reports, with a matching icon |
 | My meters | meter analysis, distribution at home and reading meters |
 | Reports | create, report archive, report automation, Entity Report Card |
@@ -36,6 +36,7 @@ The question mark at the top right helps on every page: it shows you around in a
 | Upgrades | whether heat pump, solar or battery pay off, with residual value, loan and maintenance |
 | Solar yield | expected yield per roof area, from weather data or your weather station |
 | Heating | gas, oil, pellets, district heating, heat pump and electric heaters compared |
+| AC and heat pumps | estimated COP for split air conditioners, hot water and space heating heat pumps, with a guide for the manufacturer data |
 | Weather-adjusted | consumption in the same weather, per heating degree day |
 | Power guzzlers | costs and continuous load per device, what has increased |
 | Sensor check | gaps, jumps, standstill, weak batteries |
@@ -77,7 +78,7 @@ The question mark at the top right helps on every page: it shows you around in a
 | Allocation | split costs between flats by area, people, units or shares |
 | Excel | your own sheets with real charts and sum formulas |
 | Combine | build reports from chapters, 5 layouts for PDF and 3 for Excel |
-| Templates | 34 ready-made analyses and statements, save and share your own |
+| Templates | 44 ready-made analyses and statements, save and share your own |
 | Report automation | set for each report when it is created and for which period |
 | Report archive | browse, download and delete finished files in the app |
 | Entity Report Card | reports as a card on the dashboard, released individually for other users |
@@ -143,7 +144,7 @@ You can change your choice at any time under **Settings, Setup**. What you desel
 # Analyse
 
 ## [zuhause] My home
-Under **Analyses, My home** you answer a few questions about building, heating, electricity, solar system, battery, car, water and running costs. The app then shows which readings it needs and sets everything up at the push of a button.
+Under **Analyses, My home** you answer a few questions about building, heating, electricity, solar system, battery, car, air conditioner, water and running costs. The app then shows which readings it needs and sets everything up at the push of a button.
 
 ![My home with all housing costs](bilder/en/zuhause.webp)
 
@@ -159,6 +160,7 @@ Under **Analyses, My home** you answer a few questions about building, heating, 
 | One or more batteries | charged and discharged per battery, up to six |
 | Electric car | charging, kilometres, reimbursement for company cars |
 | Car as storage | electricity coming back from the car |
+| Air conditioner or hot water heat pump | estimated COP from your sensors and the manufacturer data, plus a report |
 | High and low tariff | both registers with their own price |
 
 Matching reports are added and, if you like, key figures as entities, for example housing costs per month, tank level, performance factor or self-sufficiency. “Create dashboard” turns them into a dashboard of their own in Home Assistant. Meters and key figures need the MQTT integration.
@@ -283,6 +285,8 @@ For each split air conditioner and each heat pump for water the app estimates ho
 - the manufacturer data
 
 **Guide: what documents do you have?**
+
+![Guide for the manufacturer data](bilder/en/leitfaden.webp)
 
 The app asks this when you add a unit and fills in the fields. For an existing unit, open it with “Help with filling in”. The higher in the list, the more accurate:
 
@@ -702,6 +706,9 @@ Before an update, read the changelog and make a backup.
 | An entity does not fit into any report | It has no long-term statistics. The app offers other values of the same device. |
 | The letter shows sample addresses | Enter the sender under “Basic data” and choose the recipient in the letterhead. |
 | Key figures of “My home” are missing | The MQTT integration has to be running. |
+| “AC and heat pumps” is missing from the menu | Select the topic under “Settings, Setup” or add a unit under “My home”. |
+| The COP seems too low or too high | Check that the power sensor measures only this unit and that air and water temperature are right. The yellow note on the unit tells you which details are imprecise. |
+| A unit shows no COP | Outdoor temperature, power values or manufacturer data are missing. “Help with filling in” guides you. |
 | Indoor climate shows no airing | A whole day has to pass after you chose the sensors. |
 
 If that does not help, look at the app’s log.

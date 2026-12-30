@@ -14,6 +14,9 @@ Deutsch, [English](#english)
 <img src="docs/neue-auswertung.webp" alt="Assistent für eine neue Auswertung" width="400">
 <img src="docs/anschreiben.webp" alt="Anschreiben mit Briefkopf im Designer" width="400">
 <img src="docs/raumklima.webp" alt="Raumklima je Raum" width="400">
+<img src="docs/klima.webp" alt="Geschätzter COP für Klimaanlage und Warmwasser" width="400">
+<img src="docs/modernisieren.webp" alt="Modernisierungsrechner mit Vergleich der Maßnahmen" width="400">
+<img src="docs/solarertrag.webp" alt="Solarertrag je Monat" width="400">
 </p>
 
 Alle Bilder zeigen erfundene Daten.
@@ -29,7 +32,7 @@ Alle Bilder zeigen erfundene Daten.
 | Solaranlage | Eigenverbrauch, Autarkiegrad, Amortisation, Speicher und wann Strom übrig ist |
 | Modernisieren | lohnen sich Wärmepumpe, Solaranlage oder Speicher? Mit Restwert, Kredit und Wartung nach VDI 2067, vorsichtig bis günstig gerechnet |
 | Solarertrag | aus Wetterdaten für den Standort, eine Adresse oder die eigene Wetterstation |
-| Klima und Wärmepumpen | geschätzter COP für Split-Geräte und Brauchwasser-Wärmepumpen aus Temperaturen, Stromaufnahme und Datenblatt, mit Wärme und Kosten |
+| Klima und Wärmepumpen | geschätzter COP für Split-Klimaanlagen, Brauchwasser- und Heizungs-Wärmepumpen, mit Wärme, Kosten und Spanne. Ein Leitfaden hilft, auch wenn nur Energielabel oder Typenschild da sind |
 | Heizung | Gas, Öl, Pellets, Fernwärme, Wärmepumpe und Elektroöfen im Vergleich |
 | Raumklima | wie oft gelüftet wird, Luftfeuchte und geschätztes Schimmelrisiko je Raum |
 | Zähler ohne Sensor | 27 Vorlagen, Stand eintippen oder per Foto lesen, ohne Internet |
@@ -40,7 +43,7 @@ Alle Bilder zeigen erfundene Daten.
 | Berichtsautomatik | je Bericht einstellen, wann er kommt und für welchen Zeitraum |
 | Berichtsarchiv | fertige PDF- und Excel-Dateien direkt in der App durchblättern |
 | Dashboard | Berichte als Karte in Home Assistant, mit der [HA Entity Report Card](https://github.com/fol83/HA-Entity-Report-Card) |
-| Berichte | per Ziehen selbst entwerfen, auch mit ganzen Geräten und eigenen Formeln, 35 Vorlagen, Anschreiben nach DIN 5008 |
+| Berichte | per Ziehen selbst entwerfen, auch mit ganzen Geräten und eigenen Formeln, 44 Vorlagen, Anschreiben nach DIN 5008 |
 | PDF und Excel | zu jedem Bericht ein passendes Layout als Vorschlag, frei änderbar, Hoch- oder Querformat je Seite |
 
 ## Installieren
@@ -68,7 +71,7 @@ Oberfläche, Berichte und Handbuch gibt es auf **Deutsch und Englisch**. Die Spr
 
 ## Datenschutz
 
-Du betreibst die App selbst. Sie ist nur nach Anmeldung in Home Assistant erreichbar und nur für Administratoren. Andere Benutzer sehen höchstens die Berichte, die du für das Dashboard freigibst. Messwerte, Berichte und Fotos bleiben auf deinem Gerät. Nur wenn du für Zählerfotos einen KI-Dienst aus Home Assistant auswählst, geht das Foto an diesen Dienst.
+Du betreibst die App selbst. Sie ist nur nach Anmeldung in Home Assistant erreichbar und nur für Administratoren. Andere Benutzer sehen höchstens die Berichte, die du für das Dashboard freigibst. Messwerte, Berichte und Fotos bleiben auf deinem Gerät. Nur wenn du für Zählerfotos einen KI-Dienst aus Home Assistant auswählst, geht das Foto an diesen Dienst. Suchst du im Solarertragsrechner eine Adresse, geht sie an OpenStreetMap. Lädst du dort Wetterdaten, erfährt Open-Meteo den auf etwa einen Kilometer gerundeten Standort.
 
 Einstellungen liegen im Datenordner der App, Berichte und Zählerfotos unter `/media/auswertungen`. Beides kann persönliche Angaben enthalten. Lade es nicht in Fehlermeldungen hoch. Rechnest du für Mieter ab, bist du für deren Daten verantwortlich.
 
@@ -91,6 +94,7 @@ Bausteine anderer behalten ihre eigenen Lizenzen. Sie werden erst beim Bauen der
 | XlsxWriter | Excel-Berichte | BSD-2-Clause |
 | pypdfium2 mit PDFium | Vorschau der Seiten | BSD-3-Clause und Apache-2.0 |
 | RapidOCR, ONNX Runtime | Zählerstand vom Foto lesen | Apache-2.0 und MIT |
+| Wetterdaten von [Open-Meteo.com](https://open-meteo.com/), Adressen von [OpenStreetMap](https://www.openstreetmap.org/copyright) | Solarertrag, nur auf Knopfdruck | CC BY 4.0 und ODbL |
 | Liberation Fonts | Schrift in PDF-Berichten | SIL OFL 1.1 |
 | Python, tzdata | Laufzeit und Zeitzonen | PSF-2.0 und Apache-2.0 |
 
@@ -110,6 +114,9 @@ Genannte Marken wie Home Assistant oder Excel gehören ihren Inhabern, es besteh
 - Report automation: when and for which period, for each report
 - Electricity, gas, water and charging with last year, projection and instalments
 - Solar system and heating: self-sufficiency, payback, battery, heat pump, oil, gas and electric heaters compared
+- Upgrades: do a heat pump, solar system or battery pay off? With residual value, loan and maintenance, from cautious to favourable
+- Solar yield: from weather data for your location, an address or your own weather station
+- AC and heat pumps: estimated COP for split air conditioners, hot water and space heating heat pumps, with a guide that also works with just an energy label or type plate
 - Indoor climate: how often you air the rooms, humidity and estimated mould risk
 - Meters without a sensor: type in the reading or take a photo, without internet
 - Entities: search and filter everything in Home Assistant, drag it into reports, check areas and labels, batteries, outages and running times
@@ -117,7 +124,7 @@ Genannte Marken wie Home Assistant oder Excel gehören ihren Inhabern, es besteh
 - Report archive: browse finished PDF and Excel files right in the app
 - Dashboard: show reports as a card with the [HA Entity Report Card](https://github.com/fol83/HA-Entity-Report-Card)
 - Split costs between flats by area, people or units
-- Design your own reports by dragging in values or whole devices, with formulas, 35 templates and cover letter
+- Design your own reports by dragging in values or whole devices, with formulas, 44 templates and cover letter
 - PDF and Excel: a suggested layout for every report, fully editable, portrait or landscape per page
 
 **Install:** open the app store in Home Assistant (formerly the add-on store), choose “Repositories” in the menu at the top right and enter the address of this project. Install “HA Entity Report” and start it. The first time takes a few minutes because the app is built on your device.
@@ -131,6 +138,7 @@ Genannte Marken wie Home Assistant oder Excel gehören ihren Inhabern, es besteh
 - **No warranty:** You use the app at your own risk, unless the law says otherwise. The calibrated meters and your supplier’s bill are what counts.
 - **No advice:** Tax and tenancy texts follow German rules and are not advice. Check every statement before you send it.
 - **Free of charge:** The app has no ads and reports nothing to the developer.
+- **Privacy:** Readings, reports and photos stay on your device. Only when you trigger it does something go online: a meter photo to the AI service you chose, an address search to OpenStreetMap, or your location rounded to about one kilometre to Open-Meteo.
 
 ### Licences
 

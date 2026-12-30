@@ -1,3 +1,8 @@
+## 1.22.1
+- Handbuch, README und App-Beschreibung aktualisiert: Klima und Wärmepumpen mit Leitfaden, Modernisieren, Solarertrag
+- Neue Bilder in Deutsch und Englisch
+- Drei neue Antworten unter „Probleme lösen“ zum COP
+
 ## 1.22.0
 - Leitfaden für Klimaanlagen und Wärmepumpen: Die App fragt, welche Unterlagen da sind, und füllt die Herstellerangaben aus
 - Geht mit Datenblatt, Leistungstabelle, Energielabel, Typenschild, nur der Energieklasse oder ganz ohne Unterlagen
