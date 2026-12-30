@@ -28,15 +28,16 @@ Alle Bilder zeigen erfundene Daten.
 | Solaranlage | Eigenverbrauch, Autarkiegrad, Amortisation, Speicher und wann Strom übrig ist |
 | Heizung | Gas, Öl, Pellets, Fernwärme, Wärmepumpe und Elektroöfen im Vergleich |
 | Raumklima | wie oft gelüftet wird, Luftfeuchte und geschätztes Schimmelrisiko je Raum |
-| Zähler ohne Sensor | 29 Vorlagen, Stand eintippen oder per Foto lesen, ohne Internet |
+| Zähler ohne Sensor | 27 Vorlagen, Stand eintippen oder per Foto lesen, ohne Internet |
 | Kosten | von Hand erfassen, auch je Maschine und Betriebsstunde |
 | Abrechnen | Kosten nach Fläche, Personen oder Einheiten auf Wohnungen verteilen |
-| Entitäten | alle Entitäten suchen und filtern, Bereiche und Labels prüfen, Batterien, Ausfälle und Laufzeiten |
+| Entitäten | alle Entitäten suchen, filtern und in Berichte ziehen, Bereiche und Labels prüfen, Batterien, Ausfälle und Laufzeiten |
 | Zählerauswertung | alle Zähler nebeneinander, mit Vorjahr, Verlauf und Erinnerung ans Ablesen |
 | Berichtsautomatik | je Bericht einstellen, wann er kommt und für welchen Zeitraum |
 | Berichtsarchiv | fertige PDF- und Excel-Dateien direkt in der App durchblättern |
 | Dashboard | Berichte als Karte in Home Assistant, mit der [HA Entity Report Card](https://github.com/fol83/HA-Entity-Report-Card) |
-| Berichte | per Ziehen selbst entwerfen, 34 Vorlagen, Anschreiben nach DIN 5008, PDF und Excel |
+| Berichte | per Ziehen selbst entwerfen, auch mit ganzen Geräten und eigenen Formeln, 34 Vorlagen, Anschreiben nach DIN 5008 |
+| PDF und Excel | zu jedem Bericht ein passendes Layout als Vorschlag, frei änderbar, Hoch- oder Querformat je Seite |
 
 ## Installieren
 
@@ -107,12 +108,13 @@ Genannte Marken wie Home Assistant oder Excel gehören ihren Inhabern, es besteh
 - Solar system and heating: self-sufficiency, payback, battery, heat pump, oil, gas and electric heaters compared
 - Indoor climate: how often you air the rooms, humidity and estimated mould risk
 - Meters without a sensor: type in the reading or take a photo, without internet
-- Entities: search and filter everything in Home Assistant, check areas and labels, batteries, outages and running times
+- Entities: search and filter everything in Home Assistant, drag it into reports, check areas and labels, batteries, outages and running times
 - Meter analysis: all meters side by side, with last year, trend and reading reminder
 - Report archive: browse finished PDF and Excel files right in the app
 - Dashboard: show reports as a card with the [HA Entity Report Card](https://github.com/fol83/HA-Entity-Report-Card)
 - Split costs between flats by area, people or units
-- Design your own reports by dragging, with templates, cover letter, PDF and Excel
+- Design your own reports by dragging in values or whole devices, with formulas, 34 templates and cover letter
+- PDF and Excel: a suggested layout for every report, fully editable, portrait or landscape per page
 
 **Install:** open the app store in Home Assistant (formerly the add-on store), choose “Repositories” in the menu at the top right and enter the address of this project. Install “HA Entity Report” and start it. The first time takes a few minutes because the app is built on your device.
 

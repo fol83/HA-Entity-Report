@@ -1,3 +1,7 @@
+## 1.16.3
+- Handbuch und Beschreibung ergänzt: alle Funktionen im Überblick, neue Hilfen bei Problemen, Speicherorte
+- Manual and description updated
+
 ## 1.16.2
 - Mein Zuhause: Fragen zu Eigentum oder Miete, Gebäude, Heizung, Strom, Solaranlage, Wasser und laufenden Kosten. Daraus entstehen eine persönliche Übersicht mit gezeichnetem Haus, passende Berichte, Kennzahlen als Entitäten und auf Wunsch ein eigenes Dashboard
 - Verteilung im Haus: Flussbild für Strom, Wasser und Gas. Du legst per Ziehen fest, welcher Zähler hinter welchem sitzt, nichts zählt mehr doppelt

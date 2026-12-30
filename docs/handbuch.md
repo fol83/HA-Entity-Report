@@ -1,6 +1,6 @@
 # HA Entity Report: Handbuch
 
-Version 1.16.2. Dieses Handbuch steht auch in der App unter „Einstellungen, Hilfe“, dort mit Suche, geführten Touren und zum Drucken.
+Version 1.16.3. Dieses Handbuch steht auch in der App unter „Einstellungen, Hilfe“, dort mit Suche, geführten Touren und zum Drucken.
 
 - **Loslegen**
   - [Was HA Entity Report macht](#ueberblick)
@@ -81,6 +81,7 @@ Das Menü von oben nach unten:
 | Meine Zähler | Zählerauswertung, Verteilung im Haus und Zähler ablesen |
 | Berichte | erstellen, Berichtsarchiv, Berichtsautomatik, Entity Report Card |
 | Einstellungen | Einrichtung, Grunddaten, Messgeräte, Preise |
+| Hilfe | dieses Handbuch mit Suche, Bildern und Touren |
 
 Ein Klick auf eine Überschrift im Menü klappt die Gruppe zu.
 
@@ -106,6 +107,8 @@ Das Fragezeichen oben rechts hilft dir auf jeder Seite weiter: Es zeigt dir die 
 | Grundlast | was rund um die Uhr läuft und was es kostet |
 | Wer verbraucht was? | Einzelmessungen aus dem Energie-Dashboard, nach Gerät oder Bereich |
 | Raumklima | wie oft gelüftet wird, Luftfeuchte und geschätztes Schimmelrisiko |
+| Zählerauswertung | alle Zähler nebeneinander, mit Vorjahr, Verlauf und Erinnerung ans Ablesen |
+| Kurz gesagt | die wichtigsten Änderungen in zwei, drei Sätzen |
 
 **Erfassen**
 
@@ -116,19 +119,34 @@ Das Fragezeichen oben rechts hilft dir auf jeder Seite weiter: Es zeigt dir die 
 | Vorräte | Verbrauch aus sinkendem Tankstand oder Pelletvorrat |
 | Kontrollablesung | zeigt, wie genau ein Sensor misst |
 | Kosten | einmalig oder wiederkehrend, auch je Maschine und Betriebsstunde |
+| Korrigierter Sensor | gleicht die Abweichung eines Sensors anhand deiner Ablesungen aus |
+
+**Entitäten**
+
+| Funktion | Was sie macht |
+|---|---|
+| Suchen und filtern | nach Bereich, Label, Integration und Art, mit aktuellem Wert und Verlauf |
+| Zuordnen | jede Entität in einen Bericht oder auf ein Messgerät ziehen |
+| Aufräumen | findet, was nicht erreichbar, verwaist, ohne Bereich oder ohne Label ist |
+| Batterien und Laufzeiten | wie lange Batterien reichen und wie lange Geräte an waren |
 
 **Berichte**
 
 | Funktion | Was sie macht |
 |---|---|
 | Assistent | führt in wenigen Schritten zum fertigen Bericht |
-| Designer | Diagramme, Tabellen und Rechnungen auf die Fläche ziehen |
+| Designer | Diagramme, Tabellen und Rechnungen auf die Fläche ziehen, auch ganze Geräte |
+| Rechner | mit Entitäten rechnen, mit Klammern und Punkt vor Strich |
+| Layout-Vorschlag | zu jedem Bericht ein passendes PDF und Excel, Hoch- oder Querformat je Seite |
 | Anschreiben | Briefkopf nach DIN 5008, Textbausteine, Grußformel, Unterschrift |
 | Verteilung | Kosten nach Fläche, Personen, Einheiten oder Anteilen auf Wohnungen |
 | Excel | eigene Blätter mit echten Diagrammen und Summenformeln |
 | Baukasten | Berichte aus Kapiteln zusammenstellen, 5 Layouts für PDF und 3 für Excel |
 | Vorlagen | 34 fertige Auswertungen und Abrechnungen, eigene speichern und weitergeben |
 | Berichtsautomatik | je Bericht einstellen, wann er kommt und für welchen Zeitraum |
+| Berichtsarchiv | fertige Dateien in der App durchblättern, herunterladen und löschen |
+| Entity Report Card | Berichte als Karte auf dem Dashboard, einzeln für andere Benutzer freigeben |
+| Sprachen | Oberfläche und Berichte auf Deutsch und Englisch, getrennt einstellbar |
 
 <a name="einrichtung"></a>
 ### Erste Einrichtung
@@ -186,7 +204,7 @@ Unter **Einstellungen, Einrichtung** änderst du die Auswahl jederzeit. Abgewäh
 
 - Zähler ohne Sensor ablesen, am besten mit Foto
 - Rechnungen unter „Kosten“ eintragen
-- Ladestrom an den Arbeitgeber schicken
+- Ladestrom an den Arbeitgeber schicken, den Bericht dazu erstellt auf Wunsch die Berichtsautomatik
 
 **Zum Jahreswechsel**
 
@@ -681,10 +699,11 @@ Die App folgt der Sprache von Home Assistant. Unter **Einstellungen, Einrichtung
 
 | Was | Wo |
 |---|---|
-| Einstellungen, Grunddaten, Kosten, Entwürfe | im Datenordner der App |
+| Einstellungen, Grunddaten, Kosten, Entwürfe, Zeitpläne, Angaben zu Haus und Verteilung | im Datenordner der App |
 | Fertige Berichte | `/media/auswertungen` |
-| Zählerfotos | `/media/auswertungen/fotos` |
+| Zählerfotos | `/media/auswertungen/Zaehlerfotos` |
 | Messwerte | in der Langzeitstatistik von Home Assistant |
+| Verbrauch der Einzelzähler in abgeschlossenen Monaten | als Kopie im Datenordner, damit lange Zeiträume schnell laden |
 
 Die App schickt nichts ins Internet. Einzige Ausnahme: Du wählst selbst einen KI-Dienst für die Fotoerkennung.
 
@@ -712,6 +731,11 @@ Lies vor einem Update das Änderungsprotokoll und leg eine Sicherung an.
 | Zähler lässt sich nicht anlegen | Die MQTT-Integration muss laufen. |
 | Kosten sind null | Unter „Preise“ fehlt der Arbeitspreis. |
 | Vergleich mit dem Vorjahr fehlt | Im Vorjahr gab es noch keine Messwerte. |
+| Eine Seite lädt beim ersten Mal lange | Home Assistant rechnet die Messwerte erst zusammen. Danach geht es schnell, auch nach einem Neustart. |
+| In der Verteilung wird etwas doppelt gezählt | Zieh den Zähler auf den, hinter dem er sitzt. |
+| Eine Entität passt in keinen Bericht | Sie hat keine Langzeitstatistik. Die App bietet dir andere Werte desselben Geräts an. |
+| Auf dem Brief stehen Musteradressen | Unter „Grunddaten“ den Absender eintragen und im Briefkopf den Empfänger wählen. |
+| Kennzahlen von „Mein Zuhause“ fehlen | Die MQTT-Integration muss laufen. |
 | Raumklima zeigt kein Lüften | Es muss erst ein ganzer Tag nach der Auswahl vergangen sein. |
 
 Hilft das nicht, sieh in das Protokoll der App.

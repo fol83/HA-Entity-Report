@@ -1,6 +1,6 @@
 # HA Entity Report: Manual
 
-Version 1.16.2. This manual is also in the app under “Settings, Help”, with search, guided tours and printing.
+Version 1.16.3. This manual is also in the app under “Settings, Help”, with search, guided tours and printing.
 
 - **Getting started**
   - [What HA Entity Report does](#ueberblick)
@@ -81,6 +81,7 @@ The menu from top to bottom:
 | My meters | meter analysis, distribution at home and reading meters |
 | Reports | create, report archive, report automation, Entity Report Card |
 | Settings | setup, basic data, meters, prices |
+| Help | this manual with search, pictures and tours |
 
 Click a heading in the menu to collapse its group.
 
@@ -106,6 +107,8 @@ The question mark at the top right helps on every page: it shows you around in a
 | Base load | what runs around the clock and what it costs |
 | Who uses what? | individual devices from the energy dashboard, by device or area |
 | Indoor climate | how often you air the rooms, humidity and estimated mould risk |
+| Meter analysis | all meters side by side, with last year, trend and reading reminder |
+| In short | the most important changes in two or three sentences |
 
 **Record**
 
@@ -116,19 +119,34 @@ The question mark at the top right helps on every page: it shows you around in a
 | Stocks | consumption from a falling tank level or pellet stock |
 | Check reading | shows how accurate a sensor is |
 | Costs | one-off or recurring, also per machine and operating hour |
+| Corrected sensor | evens out a sensor’s deviation using your readings |
+
+**Entities**
+
+| Feature | What it does |
+|---|---|
+| Search and filter | by area, label, integration and type, with current value and history |
+| Assign | drag any entity into a report or onto a meter |
+| Tidy up | finds what is unavailable, orphaned, without area or without label |
+| Batteries and running times | how long batteries will last and how long devices were on |
 
 **Reports**
 
 | Feature | What it does |
 |---|---|
 | Assistant | takes you to a finished report in a few steps |
-| Designer | drag charts, tables and invoices onto the page |
+| Designer | drag charts, tables and invoices onto the page, whole devices too |
+| Calculator | calculate with entities, with brackets and the correct order of operations |
+| Suggested layout | a matching PDF and Excel for every report, portrait or landscape per page |
 | Cover letter | letterhead to DIN 5008, text blocks, closing, signature |
 | Allocation | split costs between flats by area, people, units or shares |
 | Excel | your own sheets with real charts and sum formulas |
 | Combine | build reports from chapters, 5 layouts for PDF and 3 for Excel |
 | Templates | 34 ready-made analyses and statements, save and share your own |
 | Report automation | set for each report when it is created and for which period |
+| Report archive | browse, download and delete finished files in the app |
+| Entity Report Card | reports as a card on the dashboard, released individually for other users |
+| Languages | interface and reports in German and English, set separately |
 
 <a name="einrichtung"></a>
 ### First setup
@@ -681,10 +699,11 @@ The app follows the language of Home Assistant. Under **Settings, Setup** you ca
 
 | What | Where |
 |---|---|
-| Settings, basic data, costs, designs | in the app’s data folder |
+| Settings, basic data, costs, designs, schedules, details of home and distribution | in the app’s data folder |
 | Finished reports | `/media/auswertungen` |
-| Meter photos | `/media/auswertungen/fotos` |
+| Meter photos | `/media/auswertungen/Zaehlerfotos` |
 | Readings | in the long-term statistics of Home Assistant |
+| Consumption of individual meters in completed months | as a copy in the data folder, so long periods load quickly |
 
 The app sends nothing to the internet. The only exception: you choose an AI service for photo recognition yourself.
 
@@ -712,6 +731,11 @@ Before an update, read the changelog and make a backup.
 | A meter cannot be created | The MQTT integration has to be running. |
 | Costs are zero | The unit price is missing. |
 | No comparison with last year | There were no readings last year. |
+| A page takes long to load the first time | Home Assistant adds up the readings first. After that it is quick, even after a restart. |
+| Something is counted twice in the distribution | Drag the meter onto the one it sits behind. |
+| An entity does not fit into any report | It has no long-term statistics. The app offers other values of the same device. |
+| The letter shows sample addresses | Enter the sender under “Basic data” and choose the recipient in the letterhead. |
+| Key figures of “My home” are missing | The MQTT integration has to be running. |
 | Indoor climate shows no airing | A whole day has to pass after you chose the sensors. |
 
 If that does not help, look at the app’s log.
