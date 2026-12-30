@@ -1,5 +1,5 @@
 name: HA Entity Report
-version: "1.17.0"
+version: "1.17.1"
 slug: ha_entity_report
 url: https://github.com/fol83/HA-Entity-Report
 description: Entitäten, Energie und Nebenkosten auswerten, als PDF und Excel (German and English)

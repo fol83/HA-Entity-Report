@@ -16,6 +16,7 @@ log = logging.getLogger("einrichten")
 MESSART = {"kWh": "energie", "MWh": "energie", "m³": "volumen", "km": "strecke", "L": "menge", "kg": "menge", "Rm": "", "Einheiten": ""}
 # Wo neue Zähler vermutlich hängen, erster Treffer zählt
 ORT = (("wallbox|auto|km|kraftstoff", r"garage|carport|einfahrt|stellplatz"), ("garten|brunnen|zisterne", r"garten|au(ß|ss)en|terrasse"), ("", r"hausanschluss|z(ä|ae)hler|technik|heizung|hwr|hauswirtschaft|keller"))
+ALT = ("steckbrief", "solar", "solar_amort", "solar_speicher", "solar_check", "gaswetter", "wpcheck", "ofencheck", "vorrat", "wassercheck", "stromfresser", "tarifcheck", "elektro", "mietspiegel")
 MERKT = ("themen", "anlage", "optionen", "quellen")
 
 
@@ -32,6 +33,19 @@ class Einrichten:
             g["kosten"] = [k["buchung"] for k in p["kosten"] if k["buchung"]]
             if p["entitaeten"]:
                 g["entitaeten"] = [k for k in zuhause.ENT if k in ("wohnkosten", "energiekosten", "hochrechnung", "je_m2", "waerme", "klasse", "solar_soll", "solar_monat", "autarkie", "bezahlt", "co2", "termin")]
+        g = bedarf.gebaut(self.sp.e)
+        if p and not g.get("alt"):  # Berichte und Dashboard, die Version 1.16 angelegt hat, gehören auch dazu
+            g["alt"] = True
+            if not g["berichte"]:
+                name = {x["name"].lower(): x["id"] for x in self.en.l if x["rubrik"] == "Eigene Berichte"}
+                for v in self.vl.fertig:
+                    k = v["id"][7:]
+                    for n in (v["name"], T(v["name"]), *(["Heizöl und Pellets: Vorrat"] if k == "vorrat" else [])):
+                        if k in ALT and n.lower() in name:
+                            g["berichte"][k] = name[n.lower()]
+            if self.sp.e.get("zuhause_dashboard") and "zuhause_dashboard_stand" not in self.sp.e:
+                self.sp.e["zuhause_dashboard_stand"] = zuhause.dashboard_stand(self.sp, p)
+            sichere_einstellungen(self.sp.e)
         return p
 
     def uebrig(self):
@@ -139,7 +153,9 @@ class Einrichten:
         p = self.profil()
         w = await zuhause.melde(self.en, p, neu)
         if neu and w:
-            bedarf.gebaut(self.sp.e)["kennungen"] = {**(self.sp.e["zuhause_gebaut"].get("kennungen") or {}), **await zuhause.kennungen()}
+            g = bedarf.gebaut(self.sp.e)
+            g["kennungen"] = da = await zuhause.kennungen()  # was es in Home Assistant wirklich gibt
+            g["entitaeten"][:] = [k for k in zuhause.ENT if k in da or k in w]
         sichere_einstellungen(self.sp.e)
         return w
 
