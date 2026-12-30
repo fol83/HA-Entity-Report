@@ -1,4 +1,4 @@
-## 1.16.1
+## 1.16.2
 - Mein Zuhause: Fragen zu Eigentum oder Miete, Gebäude, Heizung, Strom, Solaranlage, Wasser und laufenden Kosten. Daraus entstehen eine persönliche Übersicht mit gezeichnetem Haus, passende Berichte, Kennzahlen als Entitäten und auf Wunsch ein eigenes Dashboard
 - Verteilung im Haus: Flussbild für Strom, Wasser und Gas. Du legst per Ziehen fest, welcher Zähler hinter welchem sitzt, nichts zählt mehr doppelt
 - Berichtsautomatik je Bericht: wie oft, wann und für welchen Zeitraum. Alle Pläne stehen auf einer Seite und lassen sich dort ändern

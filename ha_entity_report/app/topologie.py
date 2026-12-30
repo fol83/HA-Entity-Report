@@ -19,6 +19,7 @@ WURZEL = "netz"
 MOEGLICH = {"pkw": "Ladestrom", "wp_strom": "Wärmepumpe", **{o: f"Elektroheizung {i}" for i, o in enumerate(OFEN, 1)}}
 EIGENE = {"strom": {}, "wasser": {"garten": "Gartenwasser"}, "gas": {}}
 VERTEILER = re.compile(r"stromkreis|unterverteil|\buv\b|verteil|sicherung|zuleitung|\bphase|\bfi\b|circuit|breaker|abgang|hauptleitung", re.I)
+LICHT, DOSE = re.compile(r"licht|lampe|leuchte|spots|light|lamp", re.I), re.compile(r"steckdose|outlet|socket", re.I)
 FUELL = {"energie", "energy", "verbrauch", "strom", "stromkreis", "zähler", "total", "gesamt", "power", "consumption", "der", "die", "das", "und", "sly", "shelly", "plug", "steckdose", "wasser", "gas", "unterverteilung", "sicherung", "circuit"}
 
 
@@ -192,7 +193,10 @@ def vorschlaege(s, W, ber):
             if any(v > W[p].get(t, 0) * 1.03 + 0.05 for t, v in W[i].items()):
                 continue  # kann nicht dahinter sitzen, hat zeitweise mehr verbraucht
             gleich, ort = worte(n) & worte(s[p][0]), bool(ber.get(i)) and ber.get(i) == ber.get(p)
-            punkte = 3 * len(gleich - {"eg", "og", "kg", "ug", "dg"}) + 2 * ort + len(gleich & {"eg", "og", "kg", "ug", "dg"})
+            raum = gleich - {"eg", "og", "kg", "ug", "dg"}
+            if VERTEILER.search(n) and not raum or LICHT.search(n) and DOSE.search(s[p][0]) or DOSE.search(n) and LICHT.search(s[p][0]):
+                continue  # Kreise sitzen nebeneinander, Licht und Steckdosen meist an eigenen Sicherungen
+            punkte = 3 * len(raum) + 2 * ort + len(gleich & {"eg", "og", "kg", "ug", "dg"})
             if punkte >= 3:
                 gut.append((punkte, -sum(W[p].values()), p, "Name und Bereich passen" if ort and gleich else "der Name passt" if gleich else "gleicher Bereich"))
         if gut:
