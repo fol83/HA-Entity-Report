@@ -28,6 +28,8 @@ Alle Bilder zeigen erfundene Daten.
 | Kosten | von Hand erfassen, auch je Maschine und Betriebsstunde |
 | Abrechnen | Kosten nach Fläche, Personen oder Einheiten auf Wohnungen verteilen |
 | Entitäten | alle Entitäten suchen und filtern, Bereiche und Labels prüfen, Batterien, Ausfälle und Laufzeiten |
+| Zählerauswertung | alle Zähler nebeneinander, mit Vorjahr, Verlauf und Erinnerung ans Ablesen |
+| Berichtsarchiv | fertige PDF- und Excel-Dateien direkt in der App durchblättern |
 | Dashboard | Berichte als Karte in Home Assistant, mit der [HA Entity Report Card](https://github.com/fol83/HA-Entity-Report-Card) |
 | Berichte | per Ziehen selbst entwerfen, 34 Vorlagen, Anschreiben nach DIN 5008, PDF und Excel |
 
@@ -98,6 +100,8 @@ Genannte Marken wie Home Assistant oder Excel gehören ihren Inhabern, es besteh
 - Indoor climate: how often you air the rooms, humidity and estimated mould risk
 - Meters without a sensor: type in the reading or take a photo, without internet
 - Entities: search and filter everything in Home Assistant, check areas and labels, batteries, outages and running times
+- Meter analysis: all meters side by side, with last year, trend and reading reminder
+- Report archive: browse finished PDF and Excel files right in the app
 - Dashboard: show reports as a card with the [HA Entity Report Card](https://github.com/fol83/HA-Entity-Report-Card)
 - Split costs between flats by area, people or units
 - Design your own reports by dragging, with templates, cover letter, PDF and Excel

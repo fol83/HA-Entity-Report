@@ -66,37 +66,44 @@ export async function ansehen(main, { id, spanne, noch, oeffnen, bearbeiten, fes
 /* ---------- Übersicht der eigenen Berichte ---------- */
 const VORLAGEN = [['Leerer Bericht', 'Du stellst alles selbst zusammen.', []],
   ['Nebenkosten auf einen Blick', 'Kosten, Anteile und Verlauf als Ausgangspunkt.', [['kennzahl', 'Kosten', 12, 1, ['app:summe_eur', 'app:strom_eur', 'app:gas_eur', 'app:wasser_eur'], { vergleich: true }], ['saeulen', 'Kosten im Verlauf', 8, 2, ['app:strom_eur', 'app:gas_eur', 'app:wasser_eur'], { vergleich: true }], ['kreis', 'Anteile', 4, 2, ['app:strom_eur', 'app:gas_eur', 'app:wasser_eur']], ['tabelle', 'Alle Werte', 12, 2, ['app:strom_kwh', 'app:gas_m3', 'app:wasser_m3', 'app:summe_eur']]]]];
-/** Entwürfe nach Rückfrage löschen. Liefert true, wenn gelöscht wurde */
-export async function loescheEntwuerfe(l, neuGeladen) {
-  if (!l.length || !await frage(l.length > 1 ? `${l.length} Berichte löschen?` : 'Bericht löschen?', l.length > 1 ? 'Die ausgewählten Entwürfe werden endgültig gelöscht. Bereits erstellte PDF- und Excel-Dateien bleiben erhalten.' : `Der Entwurf „${l[0].name}“ wird endgültig gelöscht. Bereits erstellte PDF- und Excel-Dateien bleiben erhalten.`, 'Löschen')) return false;
-  for (const b of l) { const r = await api('DELETE', `api/entwurf/${encodeURIComponent(b.id)}`); neuGeladen(r.entwuerfe, r.seiten); }
-  toast(l.length > 1 ? `${l.length} Berichte gelöscht` : 'Bericht gelöscht'); return true;
+/** Entwürfe löschen, mit der Möglichkeit, es rückgängig zu machen. Liefert true, wenn gelöscht wurde */
+export async function loescheEntwuerfe(l, neuGeladen, danach) {
+  if (!l.length || (l.length > 1 && !await frage(`${l.length} Berichte löschen?`, 'Bereits erstellte PDF- und Excel-Dateien bleiben im Berichtsarchiv.', 'Löschen'))) return false;
+  const alt = await Promise.all(l.map((b) => api('GET', `api/entwurf/${encodeURIComponent(b.id)}`))), platz = [];
+  for (const b of l) { const r = await api('DELETE', `api/entwurf/${encodeURIComponent(b.id)}`); platz.push({ platz: r.platz, auto: r.auto }); neuGeladen(r.entwuerfe, r.seiten); }
+  toast(l.length > 1 ? `${l.length} Berichte gelöscht` : `„${l[0].name}“ gelöscht`, false, ['Rückgängig', async () => { for (let i = alt.length - 1; i >= 0; i -= 1) { const r = await api('POST', 'api/entwurf', { ...alt[i], zurueck: true, ...platz[i] }); neuGeladen(r.entwuerfe, r.seiten); } toast(l.length > 1 ? 'Die Berichte sind wieder da' : 'Der Bericht ist wieder da'); danach?.(alt); }]);
+  return true;
 }
-export function entwerfen(main, { berichte, rubriken, gehe, neuGeladen, vorlagen }) {
-  const neu = () => {
+/** Neuen Bericht anlegen: Name, Rubrik und womit es losgeht */
+export function neuerEntwurf({ rubriken, gehe, neuGeladen, vorlagen }) {
+  {
     let v = 0, name = '', rubrik = 'Eigene Berichte'; const wahl = h('div', { class: 'wahl eine' }), rub = rubrikwahl(rubrik, rubriken, (w) => { rubrik = w; });
     const mal = () => fill(wahl, VORLAGEN.map(([t, k], i) => h('label', {}, h('input', { type: 'radio', name: 'vorlage', checked: i === v, onchange: () => { v = i; } }), h('span', {}, t, h('small', {}, k))))); mal();
     const d = sheet('Neuer Bericht', h('label', { class: 'f' }, 'Name', h('input', { maxlength: 60, placeholder: 'Serverschrank', oninput: (e) => { name = e.target.value; } })), rub, h('h3', {}, 'Womit fängst du an?'), wahl, btn('Fertige Vorlage aussuchen', () => { d.close(); vorlagen(); }, { ic: 'kopie' }), btn('Anlegen und entwerfen', tu(async () => {
       const r = await api('POST', 'api/entwurf', { name, rubrik, bausteine: VORLAGEN[v][2].map(([typ, titel, breite, hoehe, w, mehr = {}]) => ({ id: neueId(), typ, titel, breite, hoehe, werte: w.map((id, i) => ({ id, farbe: i + 1 })), ...mehr })) }); d.close(); neuGeladen(r.entwuerfe); gehe('entwurf', r.entwurf.id);
     }), { cls: 'main wide' }));
-  };
-  const loesche = async (l) => { if (await loescheEntwuerfe(l, neuGeladen)) gehe('entwerfen'); }, weg = (b) => iconBtn('trash', 'Löschen', tu(() => loesche([b])));
-  if (!berichte.length) return fill(main, h('section', { class: 'panel empty' }, h('h2', {}, 'Bau dir deinen eigenen Bericht'), h('p', { class: 'soft', style: 'max-width:48ch' }, 'Zieh Diagramme auf die Fläche und lege Werte deiner Geräte darauf. Der fertige Bericht steht danach links im Menü.'), btn('Neuer Bericht', neu, { cls: 'main', ic: 'plus' }), btn('Vorlagen ansehen', vorlagen, { ic: 'kopie' })));
-  fill(main, mehrfach('Eigene Berichte', btn('Neuer Bericht', neu, { cls: 'small main', ic: 'plus' }), berichte, (b) => h('div', { class: 'step' }, h('button', { type: 'button', class: 'grow blank', onclick: () => gehe(`e:${b.id}`) }, h('b', {}, b.name), h('small', {}, `im Menü unter ${rubriken.find(([k]) => k === b.rubrik)?.[1] || b.rubrik}`)), iconBtn('edit', `${b.name} bearbeiten`, () => gehe('entwurf', b.id)), weg(b)), (b) => b.name, loesche));
+  }
+}
+/** Liste der eigenen Berichte zum Öffnen, Ändern und Löschen */
+export function berichtsliste({ berichte, rubriken, gehe, neuGeladen, symbole }) {
+  const loesche = async (l) => { if (await loescheEntwuerfe(l, neuGeladen, () => gehe('berichte'))) gehe('berichte'); };
+  return mehrfach('Meine Berichte', null, berichte, (b) => h('div', { class: 'step' }, h('span', { class: 'mark', style: `background:var(--${symbole[b.symbol]})` }, icon(b.symbol)), h('button', { type: 'button', class: 'grow blank', onclick: () => gehe(`e:${b.id}`) }, h('b', {}, b.name), h('small', {}, `im Menü unter ${b.rubrik === 'Eigene Berichte' ? 'Meine Berichte' : rubriken.find(([k]) => k === b.rubrik)?.[1] || b.rubrik}`)), iconBtn('edit', `${b.name} bearbeiten`, () => gehe('entwurf', b.id)), iconBtn('trash', 'Löschen', tu(() => loesche([b])))), (b) => b.name, loesche,
+    h('p', { class: 'soft' }, 'Noch keine. Such dir oben einen Weg aus, der fertige Bericht steht danach links im Menü.'));
 }
 export function rubrikwahl(wert, rubriken, setz) {
-  const fest = [...new Map([['Eigene Berichte', 'Eigene Berichte'], ...rubriken]).entries()], da = fest.some(([k]) => k === wert), eig = h('label', { class: 'f', hidden: da }, 'Name der neuen Rubrik', h('input', { maxlength: 24, value: da ? '' : wert, oninput: (e) => setz(e.target.value) }));
+  const fest = [...new Map([['Eigene Berichte', 'Meine Berichte'], ...rubriken]).entries()], da = fest.some(([k]) => k === wert), eig = h('label', { class: 'f', hidden: da }, 'Name der neuen Rubrik', h('input', { maxlength: 24, value: da ? '' : wert, oninput: (e) => setz(e.target.value) }));
   return h('div', { class: 'stack' }, h('label', { class: 'f' }, 'Hauptrubrik im Menü', h('select', { onchange: (e) => { eig.hidden = e.target.value !== '+'; if (e.target.value === '+') eig.querySelector('input').focus(); else setz(e.target.value); } }, fest.map(([k, n]) => h('option', { value: k, selected: k === wert }, n)), h('option', { value: '+', selected: !da }, 'Neue Rubrik …'))), eig);
 }
 
 /* ---------- Designer ---------- */
-export async function designer(app, { laden, id, zeitname, spanne, rubriken, zurueck, neuGeladen, fest, start = 'bericht' }) {
+export async function designer(app, { symbole = {}, laden, id, zeitname, spanne, rubriken, zurueck, neuGeladen, fest, start = 'bericht' }) {
   const std = id.startsWith('std-'), FESTE = { 'std-uebersicht': ['kennzahlen', 'verbraucher'], 'std-strom': ['kennzahlen', 'verbraucher'], 'std-gas': ['kennzahlen'], 'std-wasser': ['kennzahlen'], 'std-pkw': ['kennzahlen', 'abrechnung'] }[id] || [];
   const E = await api('GET', `api/entwurf/${encodeURIComponent(id)}`); 
   /* Bericht, PDF und Excel bleiben verbunden: Wer im Bericht etwas ändert, sieht es auch in den Layouts.
      Was dort selbst geändert wurde (eigen), bleibt unangetastet. */
   const inhaltVon = (b) => { const { id: _i, breite: _b, hoehe: _h, quelle: _q, eigen: _e, ...r } = b; return r; };
   const kopien = (x = E) => ['pdf', 'excel'].flatMap((t) => (x[t]?.blaetter || []).flatMap((bl) => bl.bausteine));
+  const symbolwahl = () => h('div', { class: 'f' }, h('b', { style: 'font-weight:600' }, 'Zeichen im Menü'), h('div', { class: 'symbole', role: 'group', 'aria-label': 'Zeichen im Menü' }, [['', null], ...Object.entries(symbole)].map(([k, f]) => h('button', { type: 'button', 'aria-pressed': String((E.symbol || '') === k), 'aria-label': k || 'Automatisch', title: k ? null : 'Automatisch', onclick: () => aendere(() => { E.symbol = k; }) }, k ? (() => { const i = icon(k); i.style.color = `var(--${f})`; return i; })() : h('small', {}, 'Auto')))));
   const js = (b) => JSON.stringify(inhaltVon(b)), ursprung = (k) => k.quelle && E.bausteine.find((b) => b.id === k.quelle);
   const verbinde = () => { for (const k of kopien()) if (!k.quelle) { const q = E.bausteine.find((b) => js(b) === js(k)) || E.bausteine.find((b) => b.typ === k.typ && b.titel && b.titel === k.titel); if (q) { k.quelle = q.id; k.eigen = js(q) !== js(k); } } };
   let unveraendert = E.original; delete E.original; verbinde(); let gesichert = JSON.stringify(E), letzter = gesichert, uhrSp = 0, laeuft = null, fehler = '';
@@ -290,7 +297,7 @@ export async function designer(app, { laden, id, zeitname, spanne, rubriken, zur
         btn('Muster herunterladen', muster, { cls: 'small', ic: 'download' }), vorlagenknoepfe(), btn('Wieder wie im Bericht', () => aendere(() => { E[modus] = null; }), { cls: 'small danger' })];
     }
     if (!b && std) return [h('h3', {}, E.name), h('p', { class: 'small soft' }, 'Diese Standardseite kannst du frei umbauen. Zieh Werte in die Diagramme oder ergänze eigene Bausteine. PDF, Excel und die Automatik übernehmen das Ergebnis.'), id === 'std-pkw' && h('p', { class: 'small soft' }, 'Die Abrechnung für den Arbeitgeber behält immer ihre feste Form.'), vorlagenknoepfe(), btn('Original wiederherstellen', original, { cls: 'small danger', disabled: unveraendert })];
-    if (!b) return [h('h3', {}, 'Bericht'), feld('Name', h('input', { value: E.name, maxlength: 60, ...tippen(null, (w) => { E.name = w; }) })), rubrikwahl(E.rubrik, rubriken, (w) => { merke(); E.rubrik = w; kopfzeile(); }), parteiWahl(), feld('Sprache in PDF und Excel', h('select', { onchange: (e) => aendere(() => { E.sprache = e.target.value; }) }, [['', 'Wie eingestellt'], ...Object.entries(SPRACHEN)].map(([k, n]) => h('option', { value: k, selected: k === (E.sprache || '') }, n)))), vorlagenknoepfe(), h('p', { class: 'small soft' }, 'Wähl einen Baustein auf der Fläche, um ihn einzustellen.')];
+    if (!b) return [h('h3', {}, 'Bericht'), feld('Name', h('input', { value: E.name, maxlength: 60, ...tippen(null, (w) => { E.name = w; }) })), rubrikwahl(E.rubrik, rubriken, (w) => { merke(); E.rubrik = w; kopfzeile(); }), symbolwahl(), parteiWahl(), feld('Sprache in PDF und Excel', h('select', { onchange: (e) => aendere(() => { E.sprache = e.target.value; }) }, [['', 'Wie eingestellt'], ...Object.entries(SPRACHEN)].map(([k, n]) => h('option', { value: k, selected: k === (E.sprache || '') }, n)))), vorlagenknoepfe(), h('p', { class: 'small soft' }, 'Wähl einen Baustein auf der Fläche, um ihn einzustellen.')];
     const s = (k, t, z) => schalter(t, z, b[k], (w) => aendere(() => { b[k] = w; }, 'flaeche')), zahlen = b.werte.map((w) => D?.werte[schl(w)]).filter(Boolean);
     const wert = (w, i) => { const v = D?.werte[schl(w)], info = wertInfo(w.id); return h('div', { class: 'ezeile' }, h('button', { type: 'button', class: 'efarbe', style: `--c:var(--r${w.farbe})`, 'aria-label': 'Farbe wechseln', title: 'Farbe wechseln', onclick: () => aendere(() => { w.farbe = (w.farbe % 8) + 1; }) }), h('input', { value: w.name, placeholder: v?.name || info?.name || w.id, 'aria-label': 'Beschriftung', title: w.id, ...tippen(null, (x) => { w.name = x; }) }), iconBtn('neu', 'Anderen Wert wählen', () => tausche(b, w)), i > 0 && iconBtn('hoch', 'Nach oben', () => aendere(() => { b.werte.splice(i - 1, 0, b.werte.splice(i, 1)[0]); })), iconBtn('close', 'Entfernen', () => aendere(() => { b.werte.splice(i, 1); }))); };
     const kwh = b.werte.length > 0 && b.werte.every((w) => w.id.slice(0, 4) !== 'app:' && (w.kosten || (D?.werte[schl(w)]?.einheit === 'kWh' && D.werte[schl(w)].art === 'summe')));

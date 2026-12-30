@@ -1,6 +1,6 @@
 # HA Entity Report: Handbuch
 
-Version 1.14.0. Dieses Handbuch steht auch in der App unter „Einstellungen, Hilfe“, dort mit Suche, geführten Touren und zum Drucken.
+Version 1.15.0. Dieses Handbuch steht auch in der App unter „Einstellungen, Hilfe“, dort mit Suche, geführten Touren und zum Drucken.
 
 - **Loslegen**
   - [Was HA Entity Report macht](#ueberblick)
@@ -24,12 +24,14 @@ Version 1.14.0. Dieses Handbuch steht auch in der App unter „Einstellungen, Hi
   - [Entitäten](#entitaeten)
 - **Erfassen**
   - [Zähler ohne Sensor](#zaehler)
+  - [Zählerauswertung](#zaehlerwerte)
   - [Stand per Foto ablesen](#fotos)
   - [Heizöl, Flüssiggas und Pellets](#vorrat)
   - [Kosten eintragen](#kosten)
   - [Maschinen und Betrieb](#maschinen)
 - **Berichte**
   - [Berichte erstellen](#erstellen)
+  - [Berichtsarchiv](#archiv)
   - [Berichte auf dem Dashboard](#dashboard)
   - [Eigene Berichte entwerfen](#designer)
   - [Der Baustein Rechnung](#rechnung)
@@ -65,16 +67,20 @@ Version 1.14.0. Dieses Handbuch steht auch in der App unter „Einstellungen, Hi
 
 Die App wertet aus, was Home Assistant ohnehin misst: Strom, Gas, Wasser, Ladestrom, Temperatur und Luftfeuchte. Dazu kommen Zähler, die du von Hand abliest, und Kosten, die du einträgst. Am Ende steht ein Bericht als PDF oder Excel, auf Wunsch mit Anschreiben.
 
-Das Menü folgt dem Ablauf:
+Das Menü von oben nach unten:
 
 | Bereich | Das findest du dort |
 |---|---|
-| Übersicht | alle Kosten auf einen Blick |
-| Auswerten | Strom, Solaranlage, Heizung, Gas, Wasser, Firmenwagen, Raumklima |
-| Manuelle Ablesungen | Zähler ohne Sensor anlegen und ablesen, auch per Foto |
-| Kosten | Versicherung, Müll, Wartung eintragen |
-| Berichte | erstellen, selbst entwerfen, Vorlagen |
-| Einstellungen | Grunddaten, Messgeräte, Preise, Automatik, Sprache |
+| Suchen | springt zu jeder Seite, jedem Bericht und jeder Entität, auch mit Strg + K |
+| Neue Auswertung | der Assistent führt dich zum fertigen Bericht |
+| Entitäten zuordnen | alle Entitäten suchen, prüfen und in Berichte oder auf Messgeräte ziehen |
+| Auswertungen | Übersicht, Strom, Solaranlage, Heizung, Gas, Wasser, Firmenwagen, Raumklima, Kosten |
+| Meine Berichte | deine eigenen Berichte, mit passendem Zeichen |
+| Meine Zähler | Zählerauswertung und Zähler ablesen |
+| Berichte | erstellen, Berichtsarchiv, Berichtsautomatik, Entity Report Card |
+| Einstellungen | Einrichtung, Grunddaten, Messgeräte, Preise |
+
+Ein Klick auf eine Überschrift im Menü klappt die Gruppe zu.
 
 Das Fragezeichen oben rechts hilft dir auf jeder Seite weiter: Es zeigt dir die Stellen in einer kurzen Tour oder öffnet das passende Kapitel hier im Handbuch.
 
@@ -118,7 +124,7 @@ Das Fragezeichen oben rechts hilft dir auf jeder Seite weiter: Es zeigt dir die 
 | Excel | eigene Blätter mit echten Diagrammen und Summenformeln |
 | Baukasten | Berichte aus Kapiteln zusammenstellen, 5 Layouts für PDF und 3 für Excel |
 | Vorlagen | 34 fertige Auswertungen und Abrechnungen, eigene speichern und weitergeben |
-| Automatik | Berichte am Monatsanfang von selbst |
+| Berichtsautomatik | Berichte am Monatsanfang von selbst |
 
 <a name="einrichtung"></a>
 ### Erste Einrichtung
@@ -127,7 +133,7 @@ Beim ersten Öffnen wählst du aus, was dich interessiert. Daraus entsteht dein 
 
 1. **Zähler wählen:** Misst dein Zähler schon in Home Assistant, tippst du ihn an. Sonst wählst du „Ich lese selbst ab“.
 2. **Preis eintragen:** Arbeitspreis und Grundpreis stehen auf deiner letzten Rechnung. Trag sie mit Mehrwertsteuer ein.
-3. **Bericht ansehen:** Wähl aus, was hinein soll. Danach steht der Bericht im Menü unter „Eigene Berichte“.
+3. **Bericht ansehen:** Wähl aus, was hinein soll. Danach steht der Bericht im Menü unter „Meine Berichte“.
 
 Du kannst jederzeit abbrechen. Über „Neue Auswertung“ geht es weiter, dort gibt es auch Solaranlage, Heizung, Wasser, Firmenwagen, Mieterabrechnung, Raumklima und Maschinen. Unter **Einstellungen, Einrichtung** siehst du, was noch fehlt.
 
@@ -167,6 +173,8 @@ Beim ersten Start fragt dich die App, was du auswerten willst. Bei Heizung und S
 
 Unter **Einstellungen, Einrichtung** änderst du die Auswahl jederzeit. Abgewähltes wird nur ausgeblendet, deine Daten bleiben erhalten.
 
+**Einzelne Auswertung löschen:** Der Papierkorb oben neben dem Stift nimmt eine Auswertung aus dem Menü. Die Messwerte bleiben erhalten. Zurück holst du sie direkt danach mit „Rückgängig“ oder später unter „Einstellungen, Einrichtung“.
+
 <a name="checkliste"></a>
 ### Checkliste fürs Jahr
 
@@ -178,7 +186,7 @@ Unter **Einstellungen, Einrichtung** änderst du die Auswahl jederzeit. Abgewäh
 
 **Zum Jahreswechsel**
 
-- alle Zähler am 31. Dezember ablesen und den Nachweis unter „Berichte, Erstellen, Zählerstände“ ablegen
+- alle Zähler am 31. Dezember ablesen und den Nachweis unter „Bericht erstellen, Zählerstände“ ablegen
 - neue Preise unter „Preise“ vormerken
 - für den Firmenwagen festlegen, ob im neuen Jahr Tarif oder Pauschale gilt
 - Abrechnung für Mieter erstellen, sie muss spätestens zwölf Monate nach Ende des Zeitraums ankommen
@@ -188,7 +196,7 @@ Unter **Einstellungen, Einrichtung** änderst du die Auswahl jederzeit. Abgewäh
 <a name="tour-rundgang"></a>
 ### Rundgang
 
-1. Das Menü folgt dem Ablauf: auswerten, erfassen, berichten, einstellen.
+1. Links steht alles, was du brauchst: Auswertungen, deine Berichte, Zähler und das Archiv. Ganz unten sind die Einstellungen.
 2. Hier wählst du Monat, Jahr oder einen freien Zeitraum. Die Pfeile blättern.
 3. Die wichtigsten Zahlen, mit dem Vergleich zum Vorjahr.
 4. Tipp eine Säule an, um Einzelheiten zu sehen. Ein Tipp auf die Legende blendet eine Reihe aus.
@@ -213,9 +221,9 @@ Unter **Einstellungen, Einrichtung** änderst du die Auswahl jederzeit. Abgewäh
 ### Der erste Bericht
 
 1. Wähl aus, was du auswerten willst. Der Assistent fragt danach nur das Nötigste ab.
-2. Fertige Standardberichte erstellst du hier, als PDF, Excel oder beides.
+2. Drei Wege zum eigenen Bericht: aus einer Vorlage, aus Kapiteln oder frei entworfen.
 3. Vorlagen für typische Abrechnungen liegen hier. Eigene kannst du speichern und weitergeben.
-4. Hier stehen deine eigenen Berichte. Tipp auf einen, um ihn im Designer zu ändern.
+4. Jede fertige Datei landet im Berichtsarchiv. Hier blätterst du sie durch, ohne sie herunterzuladen.
 
 <a name="tour-einrichten"></a>
 ### Einrichten
@@ -312,7 +320,7 @@ Je Raum wählst du Fensterkontakte, Luftfeuchte und Temperatur. Die App schlägt
 <a name="entitaeten"></a>
 ### Entitäten
 
-Unter „Entitäten“ steht alles, was Home Assistant kennt, mit Bereich, Gerät, Labels und Integration. Abgeschaltete Entitäten fehlen.
+Unter „Entitäten zuordnen“ steht alles, was Home Assistant kennt, mit Bereich, Gerät, Labels und Integration. Abgeschaltete Entitäten fehlen.
 
 - **Suchen und filtern:** nach Name, Bereich, Label, Integration und Art
 - **Auffälliges zuerst:** nicht erreichbar, verwaist, ohne Bereich, ohne Label oder Batterie schwach
@@ -341,7 +349,7 @@ Laufzeiten gehen nur so weit zurück, wie Home Assistant den Verlauf aufhebt. Ü
 <a name="zaehler"></a>
 ### Zähler ohne Sensor
 
-Unter **Manuelle Ablesungen** legst du an, was Home Assistant nicht selbst misst. Jeder Zähler steht dort einzeln im Menü.
+Unter **Meine Zähler, Zähler ablesen** legst du an, was Home Assistant nicht selbst misst.
 
 1. „Neuer Zähler“ antippen und eine Vorlage wählen, zum Beispiel Gartenwasser, Wärme oder Betriebsstunden.
 2. Name, Bereich und Zählernummer eintragen.
@@ -356,6 +364,13 @@ Der Zähler erscheint in Home Assistant als Gerät mit Bereich und Label. Seine 
 **Kontrollablesung:** Wähl beim Zähler einen Sensor zum Vergleich. Ab der zweiten Ablesung siehst du, wie stark er abweicht.
 
 **Korrigierter Sensor:** Schalte ihn beim Zähler ein, wenn ein Sensor abweicht. Die App legt dann in Home Assistant einen zweiten Sensor an. Er zählt mit dem Original weiter, gleicht die gemessene Abweichung aus und stimmt nach jeder Ablesung wieder. Das Original bleibt unverändert. Im Energie-Dashboard kannst du den korrigierten Sensor auswählen.
+
+<a name="zaehlerwerte"></a>
+### Zählerauswertung
+
+Unter **Meine Zähler, Zählerauswertung** stehen alle Zähler nebeneinander: die von Hand abgelesenen und die zugeordneten Messgeräte. Jede Karte zeigt den Verbrauch im gewählten Jahr, den Vergleich zum Vorjahr und die Monate als Säulen.
+
+Darunter folgen der Verlauf je Monat oder Jahr und eine Tabelle mit Durchschnitt und höchstem Monat. Verglichen werden nur Monate, für die es in beiden Jahren Werte gibt. Liegt eine Ablesung über einen Monat zurück, erinnert dich die Seite daran.
 
 <a name="fotos"></a>
 ### Stand per Foto ablesen
@@ -412,9 +427,16 @@ Das Diagrammzeichen neben der Kostenstelle erstellt daraus einen Bericht.
 <a name="erstellen"></a>
 ### Berichte erstellen
 
-Unter **Berichte, Erstellen** wählst du Bereiche, Zeitraum und Format. „Zählerstände“ erstellt einen Nachweis aller Stände an einem Tag.
+Unter **Bericht erstellen** gibt es drei Wege: aus einer Vorlage, aus Kapiteln oder frei entworfen. Darunter stehen deine Berichte zum Öffnen, Ändern und Löschen.
 
-Fertige Dateien stehen rechts und liegen zusätzlich im Ordner `/media/auswertungen`.
+**Schnell exportieren** gibt eine fertige Auswertung als PDF oder Excel aus. Du wählst nur Bereiche, Zeitraum und Format. „Zählerstände“ erstellt einen Nachweis aller Stände an einem Tag.
+
+<a name="archiv"></a>
+### Berichtsarchiv
+
+Jede fertige Datei steht im **Berichtsarchiv**, die neueste oben. Tipp eine an, dann blätterst du sie direkt durch: PDF Seite für Seite, Excel als Tabelle. Diagramme in Excel siehst du erst nach dem Öffnen der Datei.
+
+Von hier lädst du Dateien herunter, teilst oder löschst sie. Mit „Auswählen“ löschst du mehrere auf einmal. Die Dateien liegen im Ordner `/media/auswertungen`.
 
 <a name="dashboard"></a>
 ### Berichte auf dem Dashboard
@@ -427,7 +449,7 @@ Mit der Karte „HA Entity Report Card“ zeigst du jeden Bericht direkt auf ein
 
 Die Karte übernimmt Farben und Schrift deines Designs und lädt die Werte alle 15 Minuten neu.
 
-**Wer sieht was?** Administratoren sehen alle Berichte. Für andere Benutzer gibst du sie unter „Berichte, Dashboard“ einzeln frei. Sie können nur ansehen, nichts ändern. Briefköpfe und Zählerfotos bleiben für sie verborgen.
+**Wer sieht was?** Administratoren sehen alle Berichte. Für andere Benutzer gibst du sie unter „Berichte, Entity Report Card“ einzeln frei. Sie können nur ansehen, nichts ändern. Briefköpfe und Zählerfotos bleiben für sie verborgen.
 
 <a name="designer"></a>
 ### Eigene Berichte entwerfen
@@ -450,7 +472,9 @@ Der Designer hat drei Schritte: **Bericht**, **PDF** und **Excel**. Was du im Be
 | Entf | Baustein löschen |
 | Alt + Pfeil | Baustein verschieben |
 
-**Löschen:** Der Papierkorb steht oben im geöffneten Bericht und in der Liste unter „Entwerfen“. Mit „Auswählen“ löschst du dort mehrere auf einmal. Bereits erstellte PDF- und Excel-Dateien bleiben erhalten, die löschst du unter „Erstellen“.
+**Löschen:** Der Papierkorb steht oben im geöffneten Bericht und in der Liste unter „Bericht erstellen“. Mit „Auswählen“ löschst du dort mehrere auf einmal. Direkt danach kannst du es rückgängig machen. Bereits erstellte Dateien bleiben im Berichtsarchiv.
+
+**Zeichen im Menü:** Die App wählt es nach Name und Inhalt aus. Rechts unter „Zeichen im Menü“ nimmst du ein anderes.
 
 <a name="rechnung"></a>
 ### Der Baustein Rechnung
@@ -505,14 +529,14 @@ Diagramme und Summen sind echt. Du kannst also in Excel weiterrechnen.
 <a name="vorlagen"></a>
 ### Vorlagen
 
-Unter **Berichte, Vorlagen** findest du fertige Abrechnungen, zum Beispiel für Strom, Gas, Wasser, Mieter, Elektro- und Hybrid-Firmenwagen oder Wärmepumpe. Dazu kommen Berichte je Thema, etwa Amortisation, Speicher-Check, Heizungsbericht oder Grundlast. Reichen deine Messwerte für eine Vorlage nicht, steht sie unter „Dafür fehlt noch etwas“ mit dem Grund. Fehlt nur ein Gerät, wählst du es beim Anlegen aus.
+Unter **Bericht erstellen, Aus einer Vorlage** findest du fertige Abrechnungen, zum Beispiel für Strom, Gas, Wasser, Mieter, Elektro- und Hybrid-Firmenwagen oder Wärmepumpe. Dazu kommen Berichte je Thema, etwa Amortisation, Speicher-Check, Heizungsbericht oder Grundlast. Reichen deine Messwerte für eine Vorlage nicht, steht sie unter „Dafür fehlt noch etwas“ mit dem Grund. Fehlt nur ein Gerät, wählst du es beim Anlegen aus.
 
 Eigene Vorlagen speicherst du im Designer. Als Datei weitergegeben enthalten sie nur Platzhalter statt deiner Geräte, persönliche Angaben fehlen, solange du sie nicht ausdrücklich einschließt.
 
 <a name="baukasten"></a>
 ### Bericht frei zusammenstellen
 
-Unter **Berichte, Zusammenstellen** baust du aus fertigen Kapiteln deinen eigenen Bericht.
+Unter **Bericht erstellen, Aus Kapiteln** baust du aus fertigen Kapiteln deinen eigenen Bericht.
 
 1. Eine fertige Mischung antippen, zum Beispiel „Spar-Check“, oder die Kapitel einzeln wählen.
 2. Die Reihenfolge mit den Pfeilen ändern.
@@ -591,7 +615,7 @@ Gibt es in Home Assistant passende Helfer, benutzt die App diese. Sonst speicher
 <a name="automatik"></a>
 ### Berichte von selbst
 
-Unter **Einstellungen, Automatik** erstellt die App am 1. des Monats ab 6 Uhr den Bericht für den Vormonat, im Januar auch den Jahresbericht. Auf Wunsch meldet sich Home Assistant, sobald er fertig ist.
+Unter **Berichte, Berichtsautomatik** erstellt die App am 1. des Monats ab 6 Uhr den Bericht für den Vormonat, im Januar auch den Jahresbericht. Auf Wunsch meldet sich Home Assistant, sobald er fertig ist.
 
 <a name="sprache"></a>
 ### Sprache

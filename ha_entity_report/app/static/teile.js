@@ -18,6 +18,7 @@ const sauber = (l) => l.flat(9).filter((x) => x !== null && x !== undefined && x
 export const $ = (s, r = document) => r.querySelector(s);
 export const fill = (el, ...kids) => { el.replaceChildren(...sauber(kids)); return el; };
 const ICONS = {
+  batterie: 'M4 8h14v8H4ZM18 10.500h2v3h-2M7 10.500v3M10 10.500v3', warnung: 'M12 4 3.500 19h17ZM12 10v4.500M12 16.800h.01', archiv: 'M4 4.500h16v4H4ZM5.500 8.500V19.500h13V8.500M10 12h4', karte: 'M3.500 5h17v14h-17ZM3.500 9h17M7 12.500h4v3.500H7ZM14 12.500h3.500M14 16h3.500', regler: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM12 3.500v2.500M12 18v2.500M3.500 12H6M18 12h2.500M6 6l1.800 1.800M16.200 16.200 18 18M6 18l1.800-1.800M16.200 7.800 18 6', ziehen: 'M4 5h7v5H4ZM4 14h7v5H4ZM14.500 7.500H20v9h-5.500M17 14l-2.500 2.500L17 19', blitz: 'M12 3.500l1.800 5 5 1.800-5 1.800-1.800 5-1.800-5-5-1.800 5-1.800ZM18.500 15.500l.8 2.200 2.200.8-2.200.8-.8 2.200-.8-2.200-2.200-.8 2.200-.8Z',
   frage: 'M12 3.500a8.500 8.500 0 1 0 0 17 8.500 8.500 0 0 0 0-17ZM9.600 9.700a2.450 2.450 0 1 1 3.500 2.200c-.75.4-1.100.9-1.100 1.700M12 16.600h.01',
   sonne: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 3v1.500M12 19.500V21M3 12h1.500M19.500 12H21M5.600 5.600l1.100 1.100M17.300 17.300l1.100 1.100M5.600 18.400l1.100-1.100M17.300 6.700l1.100-1.100', uhr: 'M12 3.500a8.500 8.500 0 1 0 0 17 8.500 8.500 0 0 0 0-17ZM12 7.500V12l3 2', person: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM4.500 20.500c.6-4 3.700-6 7.500-6s6.900 2 7.500 6', brief: 'M3.500 6h17v12h-17ZM3.500 7l8.500 6.500L20.500 7',
   fenster: 'M5 3.500h14v17H5ZM12 3.500v17M5 12h14', euro: 'M17.500 7a6.500 6.500 0 1 0 0 10M4.500 10.500h8M4.500 13.500h8', haken: 'm5 12.500 4.500 4.500L19 7', werkzeug: 'M14.500 6.500a4 4 0 0 1 5-2.500l-2.500 2.500.5 1.500 1.500.5L21.500 6a4 4 0 0 1-5.500 4.800L8 19a2 2 0 0 1-3-3l8.200-8a4 4 0 0 1 1.300-1.500Z', stern: 'm12 3.500 2.600 5.400 5.900.8-4.300 4.100 1 5.900L12 16.900l-5.200 2.800 1-5.900L3.500 9.700l5.900-.8Z',
@@ -39,12 +40,13 @@ export async function api(method, url, body) {
   return d;
 }
 let uhr;
-export function toast(text, bad) {
+/** aktion: [Beschriftung, Funktion], zum Beispiel zum Rückgängigmachen */
+export function toast(text, bad, aktion) {
   let t = $('#toast');
   if (!t) document.body.append(t = h('div', { id: 'toast', role: 'status', popover: 'manual' }));
-  t.textContent = T(text); t.className = bad ? 'bad' : '';
+  t.textContent = T(text); t.className = bad ? 'bad' : ''; if (aktion) t.append(h('button', { type: 'button', onclick: tu(async () => { t.classList.remove('on'); await aktion[1](); }) }, aktion[0]));
   try { t.hidePopover?.(); t.showPopover?.(); } catch { /* ältere Browser */ }
-  t.classList.add('on'); clearTimeout(uhr); uhr = setTimeout(() => { t.classList.remove('on'); try { t.hidePopover?.(); } catch { /* egal */ } }, bad ? 5000 : 2600);
+  t.classList.add('on'); clearTimeout(uhr); uhr = setTimeout(() => { t.classList.remove('on'); try { t.hidePopover?.(); } catch { /* egal */ } }, aktion ? 8000 : bad ? 5000 : 2600);
 }
 /** Knopf sperren, solange die Aktion läuft, und Fehler als Hinweis zeigen */
 export const tu = (fn) => async (e) => { const b = e?.currentTarget; if (b?.tagName === 'BUTTON') b.disabled = true; try { return await fn(e); } catch (x) { console.error(x); toast(x.message, true); } finally { if (b?.tagName === 'BUTTON') b.disabled = false; } };
@@ -70,5 +72,5 @@ export const mit = (x, e, d = 0) => (x === null || x === undefined ? '–' : `${
 export const eur = (x, d = 2) => mit(x, '€', d);
 export const MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'].map(T);
 export const tag = (s) => s.split('-').reverse().join(LANG === 'de' ? '.' : '/'), kurztag = (s) => (LANG === 'de' ? tag(s).slice(0, 6) : tag(s).slice(0, 5));
-export const marke = (k) => (k[0] === 'h' ? `${Number(k.slice(1))} bis ${Number(k.slice(1)) + 1} Uhr` : k.length === 7 ? `${MON[k.slice(5) - 1]} ${k.slice(0, 4)}` : new Date(`${k}T12:00`).toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }));
+export const marke = (k) => (k.length === 4 ? k : k[0] === 'h' ? `${Number(k.slice(1))} bis ${Number(k.slice(1)) + 1} Uhr` : k.length === 7 ? `${MON[k.slice(5) - 1]} ${k.slice(0, 4)}` : new Date(`${k}T12:00`).toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }));
 export const kurz = (k) => (k[0] === 'h' ? String(Number(k.slice(1))) : k.length === 7 ? MON[k.slice(5) - 1].slice(0, 3) : String(Number(k.slice(8))));

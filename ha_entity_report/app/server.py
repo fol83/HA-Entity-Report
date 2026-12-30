@@ -29,6 +29,8 @@ import klima as klima_
 import kosten as kosten_
 import pdf
 import sicherung
+import symbole
+import vorschau as vorschau_
 import texte
 import sprache
 import vorlagen
@@ -161,13 +163,52 @@ async def themen_setzen(req):
 
 
 def en_kurz():
-    return [{"id": e["id"], "name": e["name"], "rubrik": e["rubrik"], "datei": dateiname(e)} for e in en_l.l if not e["id"].startswith("std-")]
+    return [{"id": e["id"], "name": e["name"], "rubrik": e["rubrik"], "datei": dateiname(e), "symbol": symbole.symbol(e)} for e in en_l.l if not e["id"].startswith("std-")]
 
 
 @R.get("/api/basis")
 async def basis(req):
     await sp.lade("neu" in req.query)
-    return web.json_response({"heute": sp.heute().isoformat(), "anfang": sp.anfang.isoformat(), "erst": {k: v.isoformat() for k, v in sp.erst.items()}, "stand": sp.stand, "kennzeichen": sp.text("kennzeichen"), "sprachen": sprache.SPRACHEN, "einrichtung": einrichtung(), "themen": sp.e.get("themen"), "weg": sp.weg(), "parteien": [{"id": p["id"], "name": p["name"]} for p in gd.d["parteien"]], "raeume": len(kl.raeume), "entwuerfe": en_kurz(), "seiten": seiten()})
+    return web.json_response({"heute": sp.heute().isoformat(), "anfang": sp.anfang.isoformat(), "erst": {k: v.isoformat() for k, v in sp.erst.items()}, "stand": sp.stand, "kennzeichen": sp.text("kennzeichen"), "sprachen": sprache.SPRACHEN, "einrichtung": einrichtung(), "themen": sp.e.get("themen"), "weg": sp.weg(), "parteien": [{"id": p["id"], "name": p["name"]} for p in gd.d["parteien"]], "raeume": len(kl.raeume), "entwuerfe": en_kurz(), "seiten": seiten(), "ausgeblendet": sp.e.get("ausgeblendet", []), "symbole": symbole.ZEICHEN})
+
+
+AUSBLENDBAR = ("uebersicht", "strom", "pv", "heizung", "gas", "wasser", "pkw", "klima", "kosten")
+
+
+@R.put("/api/ausgeblendet")
+async def ausgeblendet(req):
+    """Standardauswertung aus dem Menü nehmen oder zurückholen. Messwerte und Einstellungen bleiben"""
+    b = await req.json()
+    if b.get("seite") not in AUSBLENDBAR:
+        raise Eingabe("Diese Seite gibt es nicht.")
+    l = [x for x in sp.e.get("ausgeblendet", []) if x != b["seite"]] + ([b["seite"]] if b.get("weg") else [])
+    sp.e["ausgeblendet"] = l
+    sichere_einstellungen(sp.e)
+    return web.json_response({"ausgeblendet": l})
+
+
+# Feste Messgeräte, die neben den Zählern von Hand in der Zählerauswertung stehen
+MESSER = {"strom": ("strom_kwh", "Netzbezug", "kWh", "strom", "bolt"), "einspeisung": ("einsp_kwh", "Einspeisung", "kWh", "pv", "sonne"), "pv": ("pv_kwh", "Solarstrom", "kWh", "pv", "sonne"), "gas": ("gas_m3", "Gas", "m³", "gas", "gas"), "wasser": ("wasser_m3", "Wasser", "m³", "wasser", "wasser"), "garten": ("garten_m3", "Gartenwasser", "m³", "wasser", "wasser"), "pkw": ("pkw_kwh", "Ladestrom", "kWh", "pkw", "auto")}
+
+
+@R.get("/api/zaehlerwerte")
+async def zaehlerwerte(req):
+    """Alle Zähler mit Monatsverbrauch: von Hand abgelesene und die zugeordneten Messgeräte"""
+    await sp.lade()
+    zl = [sp.zaehler.zeige(z) for z in sp.zaehler.l]
+    l = [{**{k: z[k] for k in ("id", "name", "einheit", "farbe", "zeichen", "stand", "zeit", "je_tag", "monate", "sinkt")}, "art": z["artname"], "hand": True} for z in zl]
+    q, hand = sp.quellen(), {z["statistik"] for z in zl}
+    jahre = [sp.auswertung(date(j, 1, 1), date(j, 12, 31), "monat") for j in range(sp.anfang.year, sp.heute().year + 1)]
+    for k, (f, n, e, farbe, zeichen) in MESSER.items():
+        if not q.get(k) or q[k] in hand:
+            continue
+        m = {x: round(w, 3) for a in jahre for x, w, t in zip(a["keys"], a["werte"].get(f) or [], a["tage"]) if t and w is not None and x >= (sp.erst[k].isoformat()[:7] if k in sp.erst else "")}
+        if not any(m.values()):
+            continue
+        s = sp.S.get(q[k], {})
+        letzte = sum(list(m.values())[-2:-1]) or None
+        l.append({"id": k, "name": n, "einheit": e, "farbe": farbe, "zeichen": zeichen, "art": (s.get("attributes") or {}).get("friendly_name") or q[k], "hand": False, "sinkt": False, "stand": zahl(s.get("state"), None), "standeinheit": (s.get("attributes") or {}).get("unit_of_measurement") or e, "zeit": None, "je_tag": round(letzte / 30.4, 3) if letzte else None, "monate": m})
+    return web.json_response({"zaehler": l, "heute": sp.heute().isoformat()})
 
 
 @R.get("/api/auswertung")
@@ -615,15 +656,20 @@ async def entwurf_speichern(req):
         while any(x["name"].lower() == b["name"].lower() for x in en_l.l):
             b["name"], k = f"{n[:55]} {k}", k + 1
     e = en_l.speichere(b)
+    if b.get("zurueck") is True and b.get("auto") is True and e["id"] not in sp.e["auto"].get("eigene", []):
+        sp.e["auto"]["eigene"] = [*sp.e["auto"].get("eigene", []), e["id"]]
+        sichere_einstellungen(sp.e)
     return web.json_response({"entwurf": e, "entwuerfe": en_kurz(), "seiten": seiten()})
 
 
 @R.delete("/api/entwurf/{id}")
 async def entwurf_weg(req):
+    auto = req.match_info["id"] in sp.e["auto"].get("eigene", [])
+    platz = next((n for n, x in enumerate(en_l.l) if x["id"] == req.match_info["id"]), None)
     en_l.loesche(req.match_info["id"])
     sp.e["auto"]["eigene"] = [x for x in sp.e["auto"].get("eigene", []) if x != req.match_info["id"]]
     sichere_einstellungen(sp.e)
-    return web.json_response({"entwuerfe": en_kurz(), "seiten": seiten()})
+    return web.json_response({"platz": platz, "auto": auto, "entwuerfe": en_kurz(), "seiten": seiten()})
 
 
 @R.post("/api/entwurfsdaten")
@@ -869,6 +915,31 @@ async def bericht_neu(req):
 async def bericht_laden(req):
     f = ablage(req.match_info["name"])
     return web.FileResponse(f, headers={"Content-Type": TYP[f.suffix[1:]], "Content-Disposition": f'{"attachment" if "dl" in req.query else "inline"}; filename="{f.name}"'})
+
+
+@R.get("/api/berichte/{name}/vorschau")
+async def bericht_vorschau(req):
+    f = ablage(req.match_info["name"])
+    try:
+        if f.suffix == ".pdf":
+            return web.json_response({"art": "pdf", "seiten": await asyncio.to_thread(vorschau_.seiten, f)})
+        return web.json_response({"art": "xlsx", "blaetter": await asyncio.to_thread(vorschau_.blaetter, f, "." if sp.e.get("sprache") == "en" else ",")})
+    except Exception as e:  # beschädigte oder fremde Datei
+        log.warning("Vorschau von %s: %s", f.name, e)
+        raise Eingabe("Für diese Datei gibt es keine Vorschau.") from e
+
+
+@R.get("/api/berichte/{name}/seite/{nummer:[0-9]{1,4}}")
+async def bericht_seite(req):
+    f = ablage(req.match_info["name"])
+    b = 360 if req.query.get("klein") else 1400
+    try:
+        d = await asyncio.to_thread(vorschau_.bild, f, f.stat().st_mtime, int(req.match_info["nummer"]), b) if f.suffix == ".pdf" else None
+    except Exception as e:
+        raise Eingabe("Für diese Datei gibt es keine Vorschau.") from e
+    if d is None:
+        raise web.HTTPNotFound
+    return web.Response(body=d, content_type="image/jpeg", headers={"Cache-Control": "private, max-age=86400"})
 
 
 @R.delete("/api/berichte/{name}")

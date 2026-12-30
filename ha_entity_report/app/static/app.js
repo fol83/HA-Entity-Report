@@ -1,9 +1,12 @@
 import { LOCALE, VERSION } from './sprache.js';
-import { KOMMA, $, api, btn, de, eur, fill, frage, h, icon, iconBtn, kurztag, marke, mehrfach, mit, MON, schalter, seg, sheet, tag, toast, tu } from './teile.js';
+import { KOMMA, $, api, btn, de, eur, fill, frage, h, icon, iconBtn, kurztag, marke, mit, MON, schalter, seg, sheet, tag, toast, tu } from './teile.js';
 import { diagramm, rang } from './diagramm.js';
 import { zaehlerSeite } from './zaehler.js';
 import { baukastenSeite } from './baukasten.js';
-import { ansehen, designer, entwerfen, loescheEntwuerfe } from './entwurf.js';
+import { ansehen, berichtsliste, designer, loescheEntwuerfe, neuerEntwurf } from './entwurf.js';
+import { archivSeite, bildchen, teile } from './archiv.js';
+import { zaehlerwerteSeite } from './zaehlerwerte.js';
+import { schnellsuche } from './schnellsuche.js';
 import { vorlagenSeite } from './vorlagen.js';
 import { zuordnen } from './messgeraete.js';
 import { grunddatenSeite } from './grunddaten.js';
@@ -12,7 +15,7 @@ import { klimaSeite } from './klima.js';
 import { entitaetenSeite } from './entitaeten.js';
 import { KARTE, dashboardSeite, karte } from './karte.js';
 import { anlageFelder, dcFragen, plaetze, ratDc } from './anlagen.js';
-import { gewaehlt, hat, setzeThemen, sichtbar, startseite, THEMEN, themenSheet, vorlagePasst } from './themen.js';
+import { gewaehlt, hat, setzeAus, setzeThemen, sichtbar, startseite, THEMEN, themenSheet, vorlagePasst } from './themen.js';
 import { hilfeSeite, hilfeZu, sprachwahl } from './hilfe.js';
 import { assistentSeite, naechster, schrittliste } from './assistent.js';
 
@@ -27,7 +30,7 @@ const ALLES = {
 /** Aufbau der Standardseiten ohne die Werte, die nicht ausgewählt sind */
 let B = ALLES;
 function ordne(b) {
-  basis = b; setzeThemen(b.themen); const weg = new Set(b.weg || []), ja = (f) => !weg.has(f) && !(f.startsWith('haus_') && weg.has('pkw_kwh'));
+  basis = b; setzeThemen(b.themen); setzeAus(b.ausgeblendet); const weg = new Set(b.weg || []), ja = (f) => !weg.has(f) && !(f.startsWith('haus_') && weg.has('pkw_kwh'));
   B = !weg.size ? ALLES : Object.fromEntries(Object.entries(ALLES).map(([k, x]) => [k, { ...x, ber: x.ber.filter((y) => hat(y)), kosten: k === 'strom' && weg.has('pkw_kwh') ? [['Strom', 'strom', 'strom_eur']] : x.kosten.filter((y) => !weg.has(y[2])), menge: k === 'strom' && weg.has('pkw_kwh') ? ['kWh', 1, [['Strom', 'strom', 'strom_kwh']]] : x.menge && [x.menge[0], x.menge[1], x.menge[2].filter((y) => !weg.has(y[2]))], spalten: x.spalten.filter((y) => ja(y[1])) }]));
   return b;
 }
@@ -35,26 +38,42 @@ function ordne(b) {
 const TSEITE = { pv: 'Solaranlage', heizung: 'Heizung' };
 const bereiche = () => Object.entries(BERNAME).filter(([k]) => hat(k));
 const ZEICHEN = { strom: 'bolt', gas: 'gas', wasser: 'wasser', pkw: 'auto' }, BERNAME = { strom: 'Strom', gas: 'Gas', wasser: 'Wasser', pkw: 'Firmenwagen' };
-// Das Menü folgt dem Ablauf: auswerten, erfassen, berichten, einstellen
-const NAV = [{ key: 'uebersicht', name: 'Übersicht', ic: 'grid' }, { key: 'neben', name: 'Auswerten', ic: 'chart', subs: [['strom', 'Strom'], ['pv', 'Solaranlage'], ['heizung', 'Heizung'], ['gas', 'Gas'], ['wasser', 'Wasser'], ['pkw', 'Firmenwagen'], ['klima', 'Raumklima']] }, { key: 'entitaeten', name: 'Entitäten', ic: 'suche' }, { key: 'hand', name: 'Manuelle Ablesungen', kurz: 'Ablesen', ic: 'zaehler', subs: [['zaehler', 'Alle Zähler']] }, { key: 'kosten', name: 'Kosten', ic: 'euro' }, { key: 'berichte', name: 'Berichte', ic: 'bericht', subs: [['berichte', 'Erstellen'], ['baukasten', 'Zusammenstellen'], ['entwerfen', 'Entwerfen'], ['vorlagen', 'Vorlagen'], ['dashboard', 'Dashboard']] }, { key: 'mehr', name: 'Einstellungen', ic: 'gear', subs: [['einrichtung', 'Einrichtung'], ['grunddaten', 'Grunddaten'], ['quellen', 'Messgeräte'], ['preise', 'Preise'], ['automatik', 'Automatik'], ['hilfe', 'Hilfe']] }];
+// Menü: oben anlegen und zuordnen, dann ansehen, unten einstellen. subs: [Seite, Name, Zeichen, Farbe, Kennung]
+const NAV = [
+  { key: 'neben', name: 'Auswertungen', kurz: 'Auswerten', ic: 'chart', subs: [['uebersicht', 'Übersicht', 'grid'], ['strom', 'Strom', 'bolt', 'strom'], ['pv', 'Solaranlage', 'sonne', 'pv'], ['heizung', 'Heizung', 'waerme', 'waerme'], ['gas', 'Gas', 'gas', 'gas'], ['wasser', 'Wasser', 'wasser', 'wasser'], ['pkw', 'Firmenwagen', 'auto', 'pkw'], ['klima', 'Raumklima', 'fenster', 'fw'], ['kosten', 'Kosten', 'euro', 'gas']] },
+  { key: 'hand', name: 'Meine Zähler', kurz: 'Zähler', ic: 'zaehler', subs: [['zaehlerwerte', 'Zählerauswertung', 'chart'], ['zaehler', 'Zähler ablesen', 'kamera']] },
+  { key: 'berichte', name: 'Berichte', ic: 'bericht', subs: [['berichte', 'Bericht erstellen', 'plus'], ['archiv', 'Berichtsarchiv', 'archiv'], ['automatik', 'Berichtsautomatik', 'uhr'], ['dashboard', 'Entity Report Card', 'karte']] },
+  { key: 'mehr', name: 'Einstellungen', kurz: 'Mehr', ic: 'gear', unten: true, subs: [['einstellungen', 'Übersicht', 'gear'], ['einrichtung', 'Einrichtung', 'haken'], ['grunddaten', 'Grunddaten', 'person'], ['quellen', 'Messgeräte', 'geraet'], ['preise', 'Preise', 'euro']] }];
+/** Seiten, die über „Bericht erstellen“ erreicht werden */
+const ELTERN = { vorlagen: 'berichte', baukasten: 'berichte', entwerfen: 'berichte' };
 const letzt = {}, ansicht = { art: 'saeulen', wert: 'kosten', aus: new Set() };
 let basis, zeit, seite, welcher, neuerZaehler = false, lauf = 0;
 
-/** Menü mit den selbst entworfenen Berichten: je Rubrik ein Punkt, darunter die Berichte */
-const RUBRIKEN = [['neben', 'Auswerten'], ['zaehler', 'Manuelle Ablesungen'], ['berichte', 'Berichte']];
-const rubriken = () => [...RUBRIKEN, ...[...new Set(basis.entwuerfe.map((e) => e.rubrik))].filter((r) => r !== 'Eigene Berichte' && !RUBRIKEN.some(([k]) => k === r)).map((r) => [r, r])];
+/** Menü mit den selbst entworfenen Berichten: je Rubrik eine Gruppe */
+const RUBRIKEN = [['neben', 'Auswertungen'], ['zaehler', 'Meine Zähler'], ['berichte', 'Berichte']], MEINE = 'Eigene Berichte';
+const rubriken = () => [...RUBRIKEN, ...[...new Set(basis.entwuerfe.map((e) => e.rubrik))].filter((r) => r !== MEINE && !RUBRIKEN.some(([k]) => k === r)).map((r) => [r, r])];
 function menue() {
-  const E = basis.einrichtung, l = NAV.filter((g) => !(E.neu && !basis.themen) || g.key === 'mehr').filter((g) => g.subs || sichtbar(g.key, E)).map((g) => ({ ...g, subs: g.subs?.filter(([k]) => sichtbar(k, E)) })).filter((g) => !g.subs || g.subs.length || g.key === 'neben');
-  // Jeder Zähler von Hand steht einzeln im Menü, dahinter geht es zum Anlegen
-  l.find((g) => g.key === 'hand')?.subs.push(...(E.hand || []).map((z) => ['zaehler', z.name, z.id]), ['zaehler', 'Neuer Zähler', 'neu']);
+  const E = basis.einrichtung, frisch = E.neu && !basis.themen, l = NAV.filter((g) => !frisch || g.unten).map((g) => ({ ...g, subs: g.subs.filter(([k]) => sichtbar(k, E)) })), eigene = [];
   for (const e of basis.entwuerfe) {
-    let g = l.find((x) => x.key === (e.rubrik === 'zaehler' ? 'hand' : e.rubrik) || (x.eigen && x.name === e.rubrik));
-    if (!g) l.splice(l.length - 1, 0, g = { key: `rubrik:${e.rubrik}`, name: e.rubrik, ic: 'ordner', eigen: true, subs: [] });
-    if (!g.subs) g.subs = [[g.key, g.name]];
-    g.subs.push([`e:${e.id}`, e.name]);
+    let g = l.find((x) => x.key === (e.rubrik === 'zaehler' ? 'hand' : e.rubrik)) || eigene.find((x) => x.rubrik === e.rubrik);
+    if (!g) { g = { key: `rubrik:${e.rubrik}`, rubrik: e.rubrik, name: e.rubrik === MEINE ? 'Meine Berichte' : e.rubrik, ic: 'ordner', eigen: true, subs: [] }; if (e.rubrik === MEINE) eigene.unshift(g); else eigene.push(g); }
+    g.subs.push([`e:${e.id}`, e.name, e.symbol, basis.symbole[e.symbol]]);
   }
-  return l.filter((g) => !g.subs || g.subs.length);
+  l.splice(1, 0, ...eigene); return l.filter((g) => g.subs.length);
 }
+/** Am Handy fünf Punkte: Eigene Berichte und Berichte teilen sich einen */
+function handymenue(l) {
+  const g = (k) => l.find((x) => x.key === k), b = g('berichte'); if (!b) return l;
+  return [g('neben'), { key: 'entitaeten', name: 'Entitäten', ic: 'ziehen', subs: null }, g('hand'), { ...b, subs: [...b.subs.slice(0, 2), ...l.filter((x) => x.eigen).flatMap((x) => x.subs), ...b.subs.slice(2)] }, { ...g('mehr'), subs: [...g('mehr').subs, ['hilfe', 'Hilfe', 'frage']] }].filter(Boolean);
+}
+/** Alles, was die Schnellsuche anspringen kann */
+function suchen() {
+  const l = menue().flatMap((g) => g.subs.map(([k, n, ic, farbe]) => ({ name: k === 'einstellungen' ? 'Einstellungen' : n, info: g.name, ic, farbe, los: () => zuSeite(k) })));
+  schnellsuche([{ name: 'Neue Auswertung', info: 'Assistent starten', ic: 'plus', wort: 'anlegen', los: () => zuSeite('neu') }, { name: 'Entitäten zuordnen', info: 'suchen und in Berichte ziehen', ic: 'ziehen', wort: 'Übersicht der Entitäten', los: () => zuSeite('entitaeten') }, ...l,
+    { name: 'Leeren Bericht entwerfen', info: 'Bericht erstellen', ic: 'edit', wort: 'Designer', los: () => entwurfNeu() }, { name: 'Vorlagen', info: 'Bericht erstellen', ic: 'kopie', los: () => zuSeite('vorlagen') }, { name: 'Aus Kapiteln zusammenstellen', info: 'Bericht erstellen', ic: 'liste', los: () => zuSeite('baukasten') }, { name: 'Neuer Zähler', info: 'Zähler', ic: 'zaehler', wort: 'anlegen', los: () => zuSeite('zaehler', 'neu') }, { name: 'Messwerte neu laden', info: 'Aktion', ic: 'neu', los: neuLaden }, { name: 'Hilfe', info: 'Handbuch und Touren', ic: 'frage', los: () => zuSeite('hilfe') }], (id) => zuSeite('entitaeten', encodeURIComponent(`q=${id}`)));
+}
+addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && basis && $('.side', app)) { e.preventDefault(); suchen(); } });
+const neuLaden = tu(async () => { ordne(await api('GET', 'api/basis?neu')); toast('Alle Werte sind neu geladen'); route(); });
 
 /* ---------- Zeitraum ---------- */
 const iso = (y, m, d) => `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`, ende = (y, m) => new Date(y, m, 0).getDate();
@@ -72,14 +91,21 @@ function zeitleiste() {
 }
 
 /* ---------- Rahmen ---------- */
+let gefaltet = new Set(); try { gefaltet = new Set(JSON.parse(localStorage.getItem('menue') || '[]')); } catch { /* ohne Speicher bleibt alles offen */ }
+function falte(k) { if (gefaltet.has(k)) gefaltet.delete(k); else gefaltet.add(k); try { localStorage.setItem('menue', JSON.stringify([...gefaltet])); } catch { /* egal */ } }
 function rahmen(titel, unter, aktion, leiste) {
-  const NAV = menue();
-  const offen = (k, i) => k === seite && (k !== 'zaehler' || (i || null) === welcher); // Zähler teilen sich eine Seite
-  const drin = (g) => g.key === seite || g.subs?.some(([k]) => k === seite), ziel = (k, i) => `#/${k}/${zeit}${i ? `/${encodeURIComponent(i)}` : ''}`, link = (k, t, cls, on = k === seite, i = null) => h('a', { href: ziel(k, i), class: cls, 'aria-current': on ? 'page' : null }, t);
-  const side = h('nav', { class: 'side', 'aria-label': 'Bereiche' }, h('a', { class: 'brand', href: ziel('uebersicht') }, icon('chart'), h('b', {}, 'HA Entity Report')), h('a', { class: 'neuaus', href: ziel('neu'), 'aria-current': seite === 'neu' ? 'page' : null }, icon('plus'), 'Neue Auswertung'), NAV.map((g) => (g.subs ? h('div', { class: 'group' }, h('p', { class: 'cap' }, icon(g.ic), g.name), g.subs.map(([k, n, i]) => link(k, i === 'neu' ? [icon('plus'), n] : n, `sub ${i === 'neu' ? 'neusub' : ''}`, offen(k, i), i))) : link(g.key, [icon(g.ic), g.name], 'top'))), VERSION && h('p', { class: 'version' }, `Version ${VERSION}`));
-  const dock = h('nav', { class: `adock ${NAV.length > 5 ? 'viele' : ''}`, 'aria-label': 'Bereiche' }, NAV.map((g) => link(g.subs ? letzt[g.key] || g.subs[0][0] : g.key, [icon(g.ic), h('span', {}, g.kurz || g.name)], '', drin(g))));
-  const hier = NAV.find(drin); if (hier?.subs) letzt[hier.key] = seite;
-  const bar = h('header', { class: 'bar' }, h('div', { class: 'stack' }, h('div', { class: 'row kopf' }, h('div', { class: 'grow' }, h('h1', {}, titel), unter && h('p', { class: 'small soft' }, unter)), aktion, seite !== 'hilfe' && iconBtn('frage', 'Hilfe zu dieser Seite', () => hilfeZu(eigener()?.std ? seite : basis.entwuerfe.some((e) => `e:${e.id}` === seite) ? 'entwerfen' : seite, zeit), { 'data-k': 'hilfe' })), hier?.subs && h('div', { class: 'seg subs' }, hier.subs.map(([k, n, i]) => link(k, n, '', offen(k, i), i))), leiste));
+  const NAV = menue(), wo = ELTERN[seite] || seite, drin = (g) => g.key === wo || g.subs?.some(([k]) => k === wo), ziel = (k) => `#/${k}/${zeit}`;
+  const link = (k, t, cls, on = k === wo) => h('a', { href: ziel(k), class: cls, 'aria-current': on ? 'page' : null }, t);
+  const zeichen = (ic, farbe) => { const i = icon(ic); if (farbe) i.style.color = `var(--${farbe})`; return i; };
+  const side = h('nav', { class: 'side', 'aria-label': 'Bereiche' }, h('a', { class: 'brand', href: ziel(startseite(basis.einrichtung)) }, icon('chart'), h('b', {}, 'HA Entity Report')),
+    h('button', { type: 'button', class: 'ssuche', onclick: suchen }, icon('suche'), h('span', { class: 'grow' }, 'Suchen'), h('kbd', {}, /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Strg K')),
+    h('a', { class: 'neuaus', href: ziel('neu'), 'aria-current': seite === 'neu' ? 'page' : null }, icon('plus'), 'Neue Auswertung'), link('entitaeten', [icon('ziehen'), 'Entitäten zuordnen'], 'top'),
+    NAV.filter((g) => !g.unten).map((g) => { const auf = !gefaltet.has(g.key) || drin(g), box = h('div', { class: 'gsubs', hidden: !auf }, g.subs.map(([k, n, ic, f]) => link(k, [zeichen(ic, f), h('span', {}, n)], 'sub'))), cap = h('button', { type: 'button', class: 'cap', 'aria-expanded': String(auf), onclick: () => { box.hidden = !box.hidden; cap.setAttribute('aria-expanded', String(!box.hidden)); falte(g.key); } }, h('span', { class: 'grow' }, g.name), icon('next')); return h('div', { class: 'group' }, cap, box); }),
+    h('div', { class: 'sunten' }, NAV.some((g) => g.unten) && link('einstellungen', [icon('gear'), 'Einstellungen'], 'top', NAV.some((g) => g.unten && drin(g))), link('hilfe', [icon('frage'), 'Hilfe'], 'top'), VERSION && h('p', { class: 'version' }, `Version ${VERSION}`)));
+  const DOCK = handymenue(NAV), dock = h('nav', { class: 'adock', 'aria-label': 'Bereiche' }, DOCK.map((g) => link(g.subs ? letzt[g.key] || g.subs[0][0] : g.key, [icon(g.ic), h('span', {}, g.kurz || g.name)], '', drin(g))));
+  const hier = DOCK.find(drin); if (hier?.subs) letzt[hier.key] = wo; const haupt = ELTERN[seite];
+  const bar = h('header', { class: 'bar' }, h('div', { class: 'stack' }, h('div', { class: 'row kopf' }, haupt && iconBtn('back', 'Zurück', () => zuSeite(haupt)), h('div', { class: 'grow' }, h('h1', {}, titel), unter && h('p', { class: 'small soft' }, unter)), aktion, h('span', { class: 'nurhandy' }, iconBtn('suche', 'Suchen', suchen)), seite !== 'hilfe' && iconBtn('frage', 'Hilfe zu dieser Seite', () => hilfeZu(eigener()?.std ? seite : basis.entwuerfe.some((e) => `e:${e.id}` === seite) ? 'entwerfen' : seite, zeit), { 'data-k': 'hilfe', class: `ibtn ${aktion ? 'nurpc' : ''}` })),
+    hier?.subs?.length > 1 && !haupt && seite !== 'einstellungen' && h('div', { class: `seg subs ${hier.key === 'mehr' && seite !== 'hilfe' ? 'immer' : ''}` }, hier.subs.map(([k, n, ic]) => link(k, k === 'einstellungen' ? icon(ic) : n, k === 'hilfe' ? 'nurhandy' : ''))), leiste));
   let main = $('main', app);
   if (!main) { main = h('main', {}); fill(app, side, h('div', { class: 'page' }, bar, main), dock); } else { $('.side', app).replaceWith(side); $('.bar', app).replaceWith(bar); const x = $('.adock', app).scrollLeft; $('.adock', app).replaceWith(dock); dock.scrollLeft = x; }
   dock.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); bar.querySelector('.subs [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
@@ -109,6 +135,12 @@ async function seitenteile(main, n, seite) {
       diagramm({ keys: A.keys, reihen: r.map(([name, farbe, f]) => ({ name, farbe, werte: A.werte[f] })), vorjahrReihen: r.map(([, , f]) => A.vorjahr[f]), einheit: e, d, art: ansicht.art, oeffnen, name: `${b.name} ${A.titel}`, aus: ansicht.aus }));
   };
   zeichne();
+  /** Das Wichtigste in Worten */
+  const saetze = [], abst = x?.alt ? (x.neu - x.alt) / x.alt * 100 : null, reihe = A.werte[b.haupt], letzte = A.keys.findLastIndex((_, i) => A.tage[i] > 0), voll = A.keys.map((_, i) => i).filter((i) => A.tage[i] > 0 && (i < letzte || A.stufe === 'tag') && reihe?.[i] !== null);
+  if (abst !== null && seite !== 'pkw') saetze.push(Math.abs(abst) < 2 ? 'Die Kosten liegen fast genau auf dem Niveau des Vorjahres.' : `Du zahlst ${eur(Math.abs(x.neu - x.alt), 0)} ${abst < 0 ? 'weniger' : 'mehr'} als im gleichen Zeitraum des Vorjahres, das sind ${de(Math.abs(abst), 0)} %.`);
+  if (voll.length > 2 && seite !== 'pkw') { const top = voll.reduce((m, i) => (reihe[i] > reihe[m] ? i : m), voll[0]), tief = voll.reduce((m, i) => (reihe[i] < reihe[m] ? i : m), voll[0]), wann = (i) => (A.stufe === 'monat' ? marke(A.keys[i]) : tag(A.keys[i])); if (reihe[top] > reihe[tief]) saetze.push(`Am teuersten: ${wann(top)} mit ${eur(reihe[top])}. Am günstigsten: ${wann(tief)} mit ${eur(reihe[tief])}.`); }
+  if (A.prognose?.[b.haupt]) saetze.push(`Geht es so weiter, werden es bis ${tag(A.bis)} rund ${eur(A.prognose[b.haupt], 0)}.`);
+  const gesagt = saetze.length > 1 && h('section', { class: `panel gesagt ${abst < -2 ? 'gut' : ''}` }, icon('blitz'), h('div', {}, h('h2', {}, 'Kurz gesagt'), saetze.map((t) => h('p', {}, t.replaceAll(' €', '\u00a0€')))));
   const zweit = [], T = { kennzahlen: () => facts };
   if (seite === 'uebersicht') {
     const zeile = (k, f, z) => h('a', { class: 'step', href: `#/${k}/${zeit}` }, h('span', { class: 'mark', style: `background:var(--${k})` }, icon(ZEICHEN[k])), h('span', { class: 'grow' }, h('b', {}, BERNAME[k]), h('small', {}, z)), h('span', { class: 'wert' }, eur(s[f]), h('small', {}, aendern(v[f], k === 'pkw' ? 'egal' : 'weniger'))), icon('next'));
@@ -136,7 +168,7 @@ async function seitenteile(main, n, seite) {
   hinweise.push(A.luecken.length > 0 && h('p', { class: 'note' }, `Datenlücken: ${A.luecken.join('; ')}.`), ab > 0 && h('p', { class: 'note' }, `Abschläge ${eur(ab)}, erwartete Kosten ${eur(soll)}: ${soll > ab ? `voraussichtlich ${eur(soll - ab)} Nachzahlung` : `voraussichtlich ${eur(ab - soll)} Guthaben`}.`));
   if (!main) return { kennzahlen: h('div', { class: 'stack', style: 'gap:14px' }, facts, hinweise), verbraucher: T.verbraucher?.(), abrechnung: T.ab };
   const E = basis.einrichtung, offen = Object.values(E.schritte).filter((x) => !x).length, karte = seite === startseite(E) && E.karte && offen > 0 && h('section', { class: 'panel liste' }, h('header', {}, h('h2', {}, 'Einrichtung abschließen'), btn('Ausblenden', tu(async () => { basis.einrichtung = (await api('PUT', 'api/eingerichtet', { ja: true })).einrichtung; route(); }), { cls: 'small' })), schrittliste(E.schritte, zuSeite));
-  return fill(main, karte, facts, hinweise[0], haupt, hinweise[1], zweit.length > 1 ? h('div', { class: 'cols' }, zweit) : zweit, tabelle);
+  return fill(main, karte, facts, gesagt, hinweise[0], haupt, hinweise[1], zweit.length > 1 ? h('div', { class: 'cols' }, zweit) : zweit, tabelle);
 }
 const zeileWert = (t, w, fett) => h('div', { class: 'row', style: 'justify-content:space-between' }, h('span', { class: fett ? '' : 'soft' }, fett ? h('b', {}, t) : t), h('b', { style: `font-variant-numeric:tabular-nums${fett ? ';font-size:1.25rem' : ''}` }, w));
 
@@ -146,23 +178,20 @@ const entwurfsid = () => (seite.startsWith('e:') ? seite.slice(2) : `std-${seite
 /* ---------- Export ---------- */
 const erzeuge = async (bereiche, formate, z = zeit, mehr = {}) => { const [von, bis] = spanne(z); return (await api('POST', 'api/berichte', { bereiche, formate, von, bis, ...mehr })).dateien; };
 const pfad = (n) => `api/berichte/${encodeURIComponent(n)}`;
-const bername = (n) => { const eig = basis.entwuerfe.find((e) => n.startsWith(`${e.datei}_`)); if (eig) n = `${eig.name.replaceAll('_', ' ')}_${n.slice(eig.datei.length + 1)}`; const [w, ...z] = n.replace(/\.\w+$/, '').split('_'); return `${w.replace('Zaehlerstaende', 'Zählerstände').replace('Uebersicht', 'Übersicht')} ${z.length > 1 ? z.map(tag).join(' bis ') : z[0].length === 10 ? tag(z[0]) : zname(z[0])}`; };
+const bername = (n) => { const wohn = basis.entwuerfe.find((e) => n.startsWith(`${e.datei}-`)); if (wohn) { const [k, ...r] = n.slice(wohn.datei.length + 1).split('_'); n = `${wohn.datei}_${r.join('_')}`; return `${bername(n)}, ${basis.parteien.find((p) => p.name.toLowerCase().replace(/[^a-z0-9]+/g, '_') === k)?.name || k.toUpperCase()}`; } const eig = basis.entwuerfe.find((e) => n.startsWith(`${e.datei}_`)); if (eig) n = `${eig.name.replaceAll('_', ' ')}_${n.slice(eig.datei.length + 1)}`; const [w, ...z] = n.replace(/\.\w+$/, '').split('_'); return `${w.replace('Zaehlerstaende', 'Zählerstände').replace('Uebersicht', 'Übersicht')} ${z.length > 1 ? z.map(tag).join(' bis ') : z[0].length === 10 ? tag(z[0]) : zname(z[0])}`; };
 /** Datei im Browser herunterladen */
 const herunter = async (n) => { const a = h('a', { href: `${pfad(n)}?dl=1`, download: n }); document.body.append(a); a.click(); a.remove(); };
-function dateizeile(n, unter, weg) {
-  const pdf = n.endsWith('.pdf');
-  const teilen = tu(async () => { const b = await (await fetch(pfad(n))).blob(), f = new File([b], n, { type: b.type }); if (!navigator.canShare?.({ files: [f] })) throw new Error('Teilen geht auf diesem Gerät nicht. Lade die Datei herunter.'); try { await navigator.share({ files: [f] }); } catch (e) { if (e.name !== 'AbortError') throw e; } });
-  return h('div', { class: 'step' }, h('span', { class: 'mark' }, h('b', { class: 'small' }, pdf ? 'PDF' : 'XLS')), h('span', { class: 'grow' }, h('b', {}, bername(n)), unter && h('small', {}, unter)), navigator.canShare && iconBtn('share', 'Teilen', teilen), h('a', { class: 'ibtn', href: `${pfad(n)}?dl=1`, download: n, 'aria-label': `${n} herunterladen`, title: 'Herunterladen' }, icon('download')), weg);
+function dateizeile(n, unter, vorher) {
+  return h('div', { class: 'step' }, bildchen(n, Date.now() / 1000), h('span', { class: 'grow' }, h('b', {}, bername(n)), unter && h('small', {}, unter)), iconBtn('suche', 'Ansehen', () => { vorher?.(); zuSeite('archiv', encodeURIComponent(n)); }), navigator.canShare && iconBtn('share', 'Teilen', tu(() => teile(n))), h('a', { class: 'ibtn', href: `${pfad(n)}?dl=1`, download: n, 'aria-label': `${n} herunterladen`, title: 'Herunterladen' }, icon('download')));
 }
-const fertig = (l) => sheet(l.length > 1 ? 'Berichte sind fertig' : 'Bericht ist fertig', h('div', { class: 'stack liste' }, l.map((n) => dateizeile(n, n.endsWith('.pdf') ? 'zum Ansehen und Drucken' : 'mit Diagrammen und Summenformeln'))), h('p', { class: 'small soft' }, 'Du findest sie auch unter Berichte.'));
+const fertig = (l) => { const d = sheet(l.length > 1 ? 'Berichte sind fertig' : 'Bericht ist fertig', h('div', { class: 'stack liste' }, l.map((n) => dateizeile(n, n.endsWith('.pdf') ? 'zum Ansehen und Drucken' : 'mit Diagrammen und Summenformeln', () => d.close()))), h('p', { class: 'small soft' }, 'Du findest sie jederzeit im Berichtsarchiv.')); return d; };
 function exportieren() {
   const eig = eigener(), name = eig ? eig.name : B[seite].name; let partei = ''; const wohn = eig && !eig.std && basis.parteien.length > 1 && h('label', { class: 'f' }, 'Wohnung', h('select', { onchange: (e) => { partei = e.target.value; } }, h('option', { value: '' }, 'Wie im Bericht eingestellt'), h('option', { value: 'alle' }, `Alle ${basis.parteien.length}, je eine Datei`), basis.parteien.map((p) => h('option', { value: p.id }, p.name)))), los = (fo) => tu(async () => { const l = eig ? await erzeuge([], fo, zeit, { art: 'eigen', entwurf: eig.id, partei }) : await erzeuge(B[seite].ber, fo); d.close(); fertig(l); });
   const d = sheet(`${name} exportieren`, h('p', {}, `Zeitraum: ${zname(zeit)}`), wohn, h('div', { class: 'two' }, btn('PDF', los(['pdf']), { cls: 'main', ic: 'bericht' }), btn('Excel', los(['xlsx']), { cls: 'main', ic: 'grid' })), btn('Beides', los(['pdf', 'xlsx'])), h('h3', {}, 'Aussehen ändern'), h('div', { class: 'two' }, ...[['pdf', 'PDF gestalten'], ['excel', 'Excel gestalten']].map(([k, t]) => btn(t, () => { d.close(); location.hash = `#/entwurf/${zeit}/${entwurfsid()}/${k}`; }, { cls: 'small', ic: 'edit' }))));
 }
 
 /* ---------- Berichte ---------- */
-async function berichte(main, n) {
-  const l = await api('GET', 'api/berichte'); if (n !== lauf) return;
+async function berichte(main) {
   const vm = weiter(basis.heute.slice(0, 7), -1); let z = art(zeit) === 'frei' ? vm : zeit, a = bereiche().length ? 'bericht' : 'zaehler';
   const ber = new Set(bereiche().map(([k]) => k)), fo = new Set(['pdf']);
   const wahl = (set, ein) => h('div', { class: 'wahl' }, ein.map(([k, t]) => h('label', {}, h('input', { type: 'checkbox', checked: set.has(k), onchange: (e) => (e.target.checked ? set.add(k) : set.delete(k)) }), t)));
@@ -171,17 +200,29 @@ async function berichte(main, n) {
   const jahre = [...new Set(monate.map((m) => m.slice(0, 4)))];
   let v1 = `${basis.heute.slice(0, 4)}-01-01`, v2 = basis.heute, tarife = true;
   const datum = (t, w, set) => h('label', { class: 'f' }, t, h('input', { type: 'date', value: w, min: basis.anfang, max: basis.heute, onchange: (e) => set(e.target.value) }));
-  const male = () => fill(form, h('h2', {}, 'Neuer Bericht'), seg([['bericht', 'Auswertung'], ['zaehler', 'Zählerstände']], a, (k) => { a = k; male(); }, 'Art'),
+  const male = () => fill(form, h('h2', {}, 'Schnell exportieren'), h('p', { class: 'small soft' }, 'Fertige Auswertung als PDF oder Excel, ohne etwas zu gestalten.'), seg([['bericht', 'Auswertung'], ['zaehler', 'Zählerstände']], a, (k) => { a = k; male(); }, 'Art'),
     a === 'bericht' ? [h('h3', {}, 'Bereiche'), wahl(ber, bereiche()), h('h3', {}, 'Zeitraum'), seg([['monat', 'Monat'], ['jahr', 'Jahr'], ['frei', 'Frei']], z === 'frei' ? 'frei' : art(z), (k) => { z = k === 'frei' ? 'frei' : k === 'jahr' ? jahre[0] : vm; male(); }, 'Zeitraum'),
       z === 'frei' ? h('div', { class: 'two' }, datum('Von', v1, (w) => { v1 = w; }), datum('Bis', v2, (w) => { v2 = w; })) : h('select', { 'aria-label': 'Zeitraum', onchange: (e) => { z = e.target.value; } }, (art(z) === 'jahr' ? jahre : monate).map((m) => h('option', { value: m, selected: m === z }, zname(m) + (m === basis.heute.slice(0, m.length) ? ' (läuft noch)' : '')))),
       schalter('Preise und Hinweise anhängen', null, tarife, (w) => { tarife = w; })] : [h('p', { class: 'soft' }, 'Nachweis aller Zählerstände an einem Tag, zum Beispiel für die Jahresablesung.'), datum('Ablesetag', v2, (w) => { v2 = w; })],
     h('h3', {}, 'Format'), wahl(fo, [['pdf', 'PDF'], ['xlsx', 'Excel']]),
-    btn('Bericht erstellen', tu(async () => { const f = a === 'zaehler' ? await erzeuge([], [...fo], `${v2}_${v2}`, { art: 'zaehler' }) : await erzeuge([...ber], [...fo], z === 'frei' ? `${v1}_${v2}` : z, { tarife }); await berichte(main, n); fertig(f); }), { cls: 'main', ic: 'plus' }));
+    btn('Datei erstellen', tu(async () => { const f = a === 'zaehler' ? await erzeuge([], [...fo], `${v2}_${v2}`, { art: 'zaehler' }) : await erzeuge([...ber], [...fo], z === 'frei' ? `${v1}_${v2}` : z, { tarife }); fertig(f); }), { cls: 'main', ic: 'download' }));
   male();
-  const loesche = async (w) => { if (!w.length || !await frage(w.length > 1 ? `${w.length} Berichte löschen?` : 'Bericht löschen?', w.length > 1 ? 'Die ausgewählten Dateien werden endgültig gelöscht. Du kannst sie jederzeit neu erstellen.' : `${bername(w[0].name)} wird endgültig gelöscht. Du kannst den Bericht jederzeit neu erstellen.`, 'Löschen')) return; for (const x of w) await api('DELETE', pfad(x.name)); toast(w.length > 1 ? `${w.length} Berichte gelöscht` : 'Bericht gelöscht'); if (n === lauf) await berichte(main, n); };
-  const weg = (x) => iconBtn('trash', 'Löschen', tu(() => loesche([x])));
-  fill(main, h('div', { class: 'cols' }, form, mehrfach('Fertige Berichte', null, l, (x) => dateizeile(x.name, `${new Date(x.am * 1000).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' })}, ${Math.max(1, Math.round(x.bytes / 1024))} KB`, weg(x)), (x) => bername(x.name), loesche, h('p', { class: 'soft' }, 'Noch keine. Stell hier deinen ersten Bericht zusammen.'))));
+  const weg = (ic, farbe, t, u, los) => h('button', { type: 'button', class: 'panel weg', onclick: los }, h('span', { class: 'mark', style: `background:var(--${farbe})` }, icon(ic)), h('b', {}, t), h('small', {}, u));
+  fill(main, h('div', { class: 'wege' }, weg('kopie', 'fw', 'Aus einer Vorlage', 'Fertige Berichte für Strom, Solar, Mieter und mehr', () => zuSeite('vorlagen')), weg('liste', 'pv', 'Aus Kapiteln', 'Haken setzen, die App stellt den Bericht zusammen', () => zuSeite('baukasten')), weg('edit', 'aw', 'Frei entwerfen', 'Diagramme und Entitäten selbst auf die Seite ziehen', entwurfNeu)),
+    h('div', { class: 'cols' }, berichtsliste({ berichte: basis.entwuerfe, rubriken: rubriken(), gehe: zuSeite, neuGeladen, symbole: basis.symbole }), form));
 }
+const entwurfNeu = () => neuerEntwurf({ rubriken: rubriken(), neuGeladen, gehe: zuSeite, vorlagen: () => zuSeite('vorlagen') });
+const archiv = (main, n) => archivSeite(main, { noch: () => n === lauf, welcher, bername, gehe: zuSeite });
+const zaehlerwerte = (main, n) => zaehlerwerteSeite(main, { noch: () => n === lauf, gehe: (s, id) => { if (!id && !sichtbar(s, basis.einrichtung)) return; zuSeite(s, id && encodeURIComponent(id)); }, nachweis: async () => fertig(await erzeuge([], ['pdf'], `${basis.heute}_${basis.heute}`, { art: 'zaehler' })) });
+/** Alle Einstellungen auf einen Blick */
+function einstellungen(main) {
+  const E = basis.einrichtung, sch = Object.values(E.schritte), L = [['einrichtung', 'haken', 'pv', 'Einrichtung', sch.every(Boolean) ? 'Alles eingerichtet. Auswahl, Sprache und Sicherung' : `${sch.filter(Boolean).length} von ${sch.length} Schritten erledigt. Auswahl, Sprache und Sicherung`], ['grunddaten', 'person', 'fw', 'Grunddaten', 'Absender, Kontakte, Wohnungen und Textbausteine'], ['quellen', 'geraet', 'aw', 'Messgeräte', 'Mit welchen Sensoren die Auswertungen rechnen'], ['preise', 'euro', 'gas', 'Preise', 'Tarife, Abschläge und frühere Preise'], ['automatik', 'uhr', 'waerme', 'Berichtsautomatik', 'Berichte am Monatsanfang von selbst erstellen'], ['dashboard', 'karte', 'strom', 'Entity Report Card', 'Berichte auf dem Dashboard und wer sie sehen darf']];
+  fill(main, h('div', { class: 'wege' }, L.filter(([k]) => sichtbar(k, E)).map(([k, ic, f, t, u]) => h('button', { type: 'button', class: 'panel weg', onclick: () => zuSeite(k) }, h('span', { class: 'mark', style: `background:var(--${f})` }, icon(ic)), h('b', {}, t), h('small', {}, u)))));
+}
+/** Standardauswertung aus dem Menü nehmen. Messwerte und Einstellungen bleiben, deshalb geht es auch zurück */
+async function holeZurueck(s) { basis.ausgeblendet = (await api('PUT', 'api/ausgeblendet', { seite: s, weg: false })).ausgeblendet; setzeAus(basis.ausgeblendet); }
+const seitenname = (s) => (s === 'klima' ? 'Raumklima' : s === 'kosten' ? 'Kosten' : TSEITE[s] || B[s]?.name || s);
+const loescheSeite = tu(async () => { const s = seite; basis.ausgeblendet = (await api('PUT', 'api/ausgeblendet', { seite: s, weg: true })).ausgeblendet; setzeAus(basis.ausgeblendet); for (const k of Object.keys(letzt)) if (letzt[k] === s) delete letzt[k]; toast(`Auswertung „${seitenname(s)}“ gelöscht`, false, ['Rückgängig', async () => { await holeZurueck(s); zuSeite(s); }]); zuSeite(startseite(basis.einrichtung)); });
 
 /* ---------- Preise ---------- */
 async function preise(main, n) {
@@ -216,7 +257,7 @@ async function automatik(main, n) {
   const E = await api('GET', 'api/einstellungen'); if (n !== lauf) return;
   const a = E.auto, ber = new Set(a.bereiche), eig = new Set(a.eigene || []), setz = (k) => (w) => { a[k] = w; };
   fill(main, h('section', { class: 'panel' }, h('h2', {}, 'Berichte von selbst'), schalter('Jeden Monat', 'Am 1. ab 6 Uhr für den Vormonat', a.monat, setz('monat')), schalter('Jedes Jahr', 'Am 1. Januar für das ganze Vorjahr', a.jahr, setz('jahr')), schalter('In Home Assistant melden', 'Mitteilung, sobald ein Bericht fertig ist', a.melden, setz('melden')), bereiche().length > 0 && h('h3', {}, 'Bereiche'), h('div', { class: 'wahl' }, bereiche().map(([k, t]) => h('label', {}, h('input', { type: 'checkbox', checked: ber.has(k), onchange: (e) => (e.target.checked ? ber.add(k) : ber.delete(k)) }), t))), basis.entwuerfe.length > 0 && [h('h3', {}, 'Eigene Berichte'), h('div', { class: 'wahl' }, basis.entwuerfe.map((x) => h('label', {}, h('input', { type: 'checkbox', checked: eig.has(x.id), onchange: (e) => (e.target.checked ? eig.add(x.id) : eig.delete(x.id)) }), x.name)))], h('h3', {}, 'Format'), schalter('PDF', null, a.pdf, setz('pdf')), schalter('Excel', null, a.xlsx, setz('xlsx')), h('p', { class: 'small soft' }, `Alle Berichte liegen im Ordner ${E.ordner}.`)),
-    h('div', { class: 'savebar' }, btn('Automatik speichern', tu(async () => { await api('PUT', 'api/einstellungen', { auto: { ...a, bereiche: [...ber].filter((k) => hat(k)), eigene: [...eig] } }); toast('Gespeichert'); }), { cls: 'main' })));
+    h('div', { class: 'savebar' }, btn('Berichtsautomatik speichern', tu(async () => { await api('PUT', 'api/einstellungen', { auto: { ...a, bereiche: [...ber].filter((k) => hat(k)), eigene: [...eig] } }); toast('Gespeichert'); }), { cls: 'main' })));
 }
 
 const neuGeladen = (l, s) => { basis.entwuerfe = l; if (s) basis.seiten = s; };
@@ -225,17 +266,16 @@ function festeTeile(vorgabe) {
   const alle = {}, n = lauf;
   return (teil, welche = vorgabe || 'uebersicht') => { const ort = h('div', { class: 'efest' }, h('p', { class: 'liest' }, 'Wird geladen')); alle[welche] ||= seitenteile(null, n, welche); alle[welche].then((T) => { if (T?.[teil]) fill(ort, T[teil]); else fill(ort, h('p', { class: 'soft' }, 'Für diesen Zeitraum gibt es keine Messwerte.')); }).catch((e) => fill(ort, h('p', { class: 'soft' }, e.message))); return ort; };
 }
-function zuSeite(s, id, mehr) { const z = `#/${s}/${zeit}${id ? `/${id}` : ''}${mehr ? `/${mehr}` : ''}`; if (location.hash === z) route(); else location.hash = z; }
+function zuSeite(s, id, mehr) { if (basis.ausgeblendet?.includes(s)) { holeZurueck(s).then(() => zuSeite(s, id, mehr)); return; } const z = `#/${s}/${zeit}${id ? `/${id}` : ''}${mehr ? `/${mehr}` : ''}`; if (location.hash === z) route(); else location.hash = z; }
 /** Letzter voller Monat */
 const vormonat = () => { const d = new Date(`${basis.heute.slice(0, 7)}-01T12:00`); d.setMonth(d.getMonth() - 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
-const entwerfenSeite = async (main) => entwerfen(main, { berichte: basis.entwuerfe, rubriken: rubriken(), neuGeladen, gehe: zuSeite, vorlagen: () => zuSeite('vorlagen') });
 const vorlagen = (main, n) => { const j = zeit.slice(0, 4), m = art(zeit) === 'monat' ? zeit : j === basis.heute.slice(0, 4) ? vormonat() : `${j}-12`; return vorlagenSeite(main, { passt: vorlagePasst, noch: () => n === lauf, gehe: zuSeite, rubriken: rubriken(), neuGeladen, spanne: { monat: spanne(m), jahr: spanne(j) } }); };
 const baukasten = (main, n) => { const j = zeit.slice(0, 4); return baukastenSeite(main, { noch: () => n === lauf, gehe: zuSeite, rubriken: rubriken(), neuGeladen, passt: vorlagePasst, spanne: spanne(art(zeit) === 'frei' ? j : zeit), zeitname: zname(art(zeit) === 'frei' ? j : zeit) }); };
 const eigen = (main, n) => ansehen(main, { id: entwurfsid(), fest: festeTeile(B[seite] ? seite : null), spanne: spanne(zeit), noch: () => n === lauf, oeffnen: (k) => gehe(seite, k), bearbeiten: () => { location.hash = `#/entwurf/${zeit}/${entwurfsid()}`; } });
 let designerZu = null, gezeigt = false;
 const neu_ = (main, n) => { const j = basis.heute.slice(0, 4); return assistentSeite(main, { noch: () => n === lauf, art: welcher, erst: !basis.einrichtung.schritte.bericht && basis.einrichtung.karte, themen: basis.themen, gehe: (z, ...m) => zuSeite(z === 'uebersicht' ? startseite(basis.einrichtung) : z, ...m), neuGeladen, ordne: async () => ordne(await api('GET', 'api/basis')), fertigeBasis: (e) => { if (e) basis.einrichtung = e; else api('GET', 'api/basis?neu').then(ordne).catch(() => {}); }, spanne: spanne(art(zeit) === 'frei' ? j : zeit), rubriken: rubriken(), laden: herunter }); };
 /** Fertigen Bericht aus Kosten oder Raumklima anlegen und öffnen */
-const schnell = async (was) => { const r = await api('POST', 'api/assistent', was); neuGeladen(r.entwuerfe, r.seiten); toast('Der Bericht steht jetzt im Menü unter „Eigene Berichte“'); gehe(`e:${r.entwurf.id}`); };
+const schnell = async (was) => { const r = await api('POST', 'api/assistent', was); neuGeladen(r.entwuerfe, r.seiten); toast('Der Bericht steht jetzt im Menü unter „Meine Berichte“'); gehe(`e:${r.entwurf.id}`); };
 const mitZeit = (fn) => (main, n) => fn(main, { noch: () => n === lauf, spanne: spanne(zeit), oeffnen: (k) => gehe(seite, k), bericht: schnell, aktion: $('#zaktion') });
 const kosten = mitZeit(kostenSeite), klima = mitZeit(klimaSeite), grunddaten = (main, n) => grunddatenSeite(main, { noch: () => n === lauf, teil: welcher || 'ich', haus: hat('mieter') || basis.parteien.length > 0 });
 /** Alle eigenen Daten als Datei sichern oder aus einer Datei übernehmen */
@@ -248,16 +288,16 @@ function sicherung() {
   return h('section', { class: 'panel stack' }, h('h2', {}, 'Sichern und umziehen'), h('p', { class: 'soft' }, 'Eine Datei mit allem, was du in der App angelegt hast. Damit ziehst du auch in eine andere Installation um. Fotos und fertige Berichte liegen im Medienordner und sind nicht enthalten.'), h('p', { class: 'small soft' }, 'Die Datei enthält persönliche Angaben. Gib sie nicht weiter.'),
     h('div', { class: 'row' }, btn('Sicherung herunterladen', () => { const a = h('a', { href: 'api/sicherung', download: '' }); document.body.append(a); a.click(); a.remove(); }, { cls: 'small', ic: 'download' }), btn('Sicherung einspielen', () => datei.click(), { cls: 'small' }), datei));
 }
-async function einrichtung(main, n) { const E = basis.einrichtung.schritte, sw = await sprachwahl(); if (n !== lauf) return; fill(main, h('section', { class: 'panel liste' }, h('h2', {}, Object.values(E).every(Boolean) ? 'Alles eingerichtet' : 'Das fehlt noch'), welcher === 'plan' && h('p', { class: 'soft' }, 'Das ist dein Plan. Du musst nicht alles heute erledigen, die App merkt sich den Stand.'), schrittliste(E, zuSeite), naechster(E) && btn('Nächsten Schritt starten', () => zuSeite(...naechster(E)), { cls: 'main', ic: 'next' })), h('section', { class: 'panel stack' }, h('h2', {}, 'Was du auswertest'), h('p', {}, gewaehlt() ? gewaehlt().map((k) => THEMEN[k][0]).join(', ') : 'Noch nichts ausgewählt, deshalb zeigt die App alles.'), h('p', { class: 'small soft' }, 'Menü, Einstellungen und Vorlagen richten sich danach.'), btn('Auswahl ändern', () => themenSheet(async () => { ordne(await api('GET', 'api/basis')); route(); }), { cls: 'small', ic: 'edit' })), hat('strom') && h('section', { class: 'panel' }, h('h2', {}, 'Einführung'), h('p', { class: 'soft' }, 'Der Assistent zeigt am Beispiel des Stromzählers, wie du zu einem fertigen Bericht kommst.'), btn('Einführung starten', () => zuSeite('neu', 'strom'), { cls: 'main', ic: 'bolt' })), sw, sicherung()); }
-const zaehlerRahmen = () => rahmen('Manuelle Ablesungen', null, h('div', { id: 'zaktion' }));
+async function einrichtung(main, n) { const E = basis.einrichtung.schritte, sw = await sprachwahl(); if (n !== lauf) return; fill(main, h('section', { class: 'panel liste' }, h('h2', {}, Object.values(E).every(Boolean) ? 'Alles eingerichtet' : 'Das fehlt noch'), welcher === 'plan' && h('p', { class: 'soft' }, 'Das ist dein Plan. Du musst nicht alles heute erledigen, die App merkt sich den Stand.'), schrittliste(E, zuSeite), naechster(E) && btn('Nächsten Schritt starten', () => zuSeite(...naechster(E)), { cls: 'main', ic: 'next' })), h('section', { class: 'panel stack' }, h('h2', {}, 'Was du auswertest'), h('p', {}, gewaehlt() ? gewaehlt().map((k) => THEMEN[k][0]).join(', ') : 'Noch nichts ausgewählt, deshalb zeigt die App alles.'), h('p', { class: 'small soft' }, 'Menü, Einstellungen und Vorlagen richten sich danach.'), btn('Auswahl ändern', () => themenSheet(async () => { ordne(await api('GET', 'api/basis')); route(); }), { cls: 'small', ic: 'edit' })), hat('strom') && h('section', { class: 'panel' }, h('h2', {}, 'Einführung'), h('p', { class: 'soft' }, 'Der Assistent zeigt am Beispiel des Stromzählers, wie du zu einem fertigen Bericht kommst.'), btn('Einführung starten', () => zuSeite('neu', 'strom'), { cls: 'main', ic: 'bolt' })), basis.ausgeblendet.length > 0 && h('section', { class: 'panel liste' }, h('h2', {}, 'Gelöschte Auswertungen'), h('p', { class: 'small soft' }, 'Die Messwerte sind noch da. Du kannst jede Auswertung zurückholen.'), basis.ausgeblendet.map((s) => h('div', { class: 'step' }, h('b', { class: 'grow' }, seitenname(s)), btn('Zurückholen', tu(async () => { await holeZurueck(s); toast('Die Auswertung ist wieder da'); route(); }), { cls: 'small', ic: 'undo' })))), sw, sicherung()); }
+const zaehlerRahmen = () => rahmen('Zähler ablesen', null, h('div', { id: 'zaktion' }));
 const zaehler = (main, n) => { const anlegen = neuerZaehler; neuerZaehler = false; return zaehlerSeite(main, { welcher, zeit, anlegen, noch: () => n === lauf, ordne: async () => ordne(await api('GET', 'api/basis?neu')), bekannt: (l) => { // Menü nachziehen, wenn ein Zähler dazukam, anders heißt oder weg ist
   const E = basis.einrichtung, neu = l.map((z) => ({ id: z.id, name: z.name })); if (JSON.stringify(neu) !== JSON.stringify(E.hand)) { E.hand = neu; E.zaehler = neu.length; zaehlerRahmen(); } } }); };
 
 /** Neue Liste übernehmen und das Menü gleich nachziehen */
-const menueNeu = (l, s) => { neuGeladen(l, s); if (seite === 'entitaeten') rahmen('Entitäten'); };
-const entitaeten = (main, n) => entitaetenSeite(main, { noch: () => n === lauf, fertig, gehe: zuSeite, neuGeladen: menueNeu, startFilter: welcher, berichte: () => basis.entwuerfe, ordne: async () => ordne(await api('GET', 'api/basis?neu')), loesche: (b) => loescheEntwuerfe([b], menueNeu) });
+const menueNeu = (l, s) => { neuGeladen(l, s); if (seite === 'entitaeten') rahmen('Entitäten zuordnen'); };
+const entitaeten = (main, n) => entitaetenSeite(main, { noch: () => n === lauf, fertig, gehe: zuSeite, neuGeladen: menueNeu, startFilter: welcher, symbole: basis.symbole, berichte: () => basis.entwuerfe, ordne: async () => ordne(await api('GET', 'api/basis?neu')), loesche: (b) => loescheEntwuerfe([b], menueNeu) });
 const dashboard = (main, n) => dashboardSeite(main, { noch: () => n === lauf });
-const SEITEN = { dashboard, entitaeten, berichte, baukasten, preise, quellen, automatik, zaehler, entwerfen: entwerfenSeite, vorlagen, kosten, klima, grunddaten, einrichtung, neu: neu_, hilfe: (main, n) => hilfeSeite(main, { noch: () => n === lauf, welcher, zeit }) };
+const SEITEN = { dashboard, entitaeten, berichte, archiv, einstellungen, zaehlerwerte, baukasten, preise, quellen, automatik, zaehler, vorlagen, kosten, klima, grunddaten, einrichtung, neu: neu_, hilfe: (main, n) => hilfeSeite(main, { noch: () => n === lauf, welcher, zeit }) };
 
 /* ---------- Start ---------- */
 async function route() {
@@ -267,15 +307,16 @@ async function route() {
     if (!basis) { fill(app, h('div', { class: 'empty', style: 'min-height:80dvh;align-content:center' }, h('h2', {}, 'Messwerte werden geladen'), h('p', { class: 'soft' }, 'Beim ersten Mal dauert das ein paar Sekunden.'))); ordne(await api('GET', 'api/basis')); app.replaceChildren(); }
     const [, s, z, dazu, mehr] = decodeURI(location.hash).split('/'); welcher = dazu ? decodeURIComponent(dazu) : null; zeit = gueltig(z) ? z : zeit || basis.heute.slice(0, 4); if (seite !== s) ansicht.aus = new Set(); 
     if (s === 'zaehler' && dazu === 'neu') { neuerZaehler = true; welcher = null; history.replaceState(null, '', `#/zaehler/${zeit}`); }
+    if (s === 'entwerfen') { location.replace(`#/berichte/${zeit}`); return; }
     const std = dazu?.startsWith('std-') && (B[dazu.slice(4)] || TSEITE[dazu.slice(4)]) ? dazu.slice(4) : null;
-    if (s === 'entwurf' && (std || basis.entwuerfe.some((e) => e.id === dazu))) { seite = s; app.replaceChildren(); designerZu = await designer(app, { id: dazu, start: ['excel', 'pdf'].includes(mehr) ? mehr : 'bericht', fest: festeTeile(std), laden: herunter, zeitname: zname(zeit), spanne: spanne(zeit), rubriken: rubriken(), neuGeladen, zurueck: () => { designerZu = null; location.hash = std ? `#/${std}/${zeit}` : `#/e:${dazu}/${zeit}`; } }); return; }
-    seite = B[s] || TSEITE[s] || basis.entwuerfe.some((e) => `e:${e.id}` === s) || SEITEN[s] ? s : startseite(basis.einrichtung); if (seite === 'uebersicht' && !sichtbar(seite)) seite = startseite(basis.einrichtung);
+    if (s === 'entwurf' && (std || basis.entwuerfe.some((e) => e.id === dazu))) { seite = s; app.replaceChildren(); designerZu = await designer(app, { symbole: basis.symbole, id: dazu, start: ['excel', 'pdf'].includes(mehr) ? mehr : 'bericht', fest: festeTeile(std), laden: herunter, zeitname: zname(zeit), spanne: spanne(zeit), rubriken: rubriken(), neuGeladen, zurueck: () => { designerZu = null; location.hash = std ? `#/${std}/${zeit}` : `#/e:${dazu}/${zeit}`; } }); return; }
+    seite = B[s] || TSEITE[s] || basis.entwuerfe.some((e) => `e:${e.id}` === s) || SEITEN[s] ? s : startseite(basis.einrichtung); if ((seite === 'uebersicht' && !sichtbar(seite)) || basis.ausgeblendet.includes(seite)) seite = startseite(basis.einrichtung);
     if (!s && basis.einrichtung.neu) seite = 'neu';
     if (['einrichtung', 'neu', 'uebersicht'].includes(seite) && gezeigt) ordne(await api('GET', 'api/basis')); gezeigt = true; if (n !== lauf) return;
-    const neu = iconBtn('neu', 'Messwerte neu laden', tu(async () => { ordne(await api('GET', 'api/basis?neu')); toast('Alle Werte sind neu geladen'); route(); }));
+    const neu = iconBtn('neu', 'Messwerte neu laden', neuLaden, { class: 'ibtn nurpc' }), weg = () => iconBtn('trash', 'Auswertung löschen', loescheSeite);
     const eig = eigener(), kopfknopf = (...k) => h('div', { class: 'row', style: 'flex-wrap:nowrap;gap:4px' }, ...k);
     const stift = () => iconBtn('edit', 'Seite bearbeiten', () => { location.hash = `#/entwurf/${zeit}/${entwurfsid()}`; });
-    const main = eig && !eig.std ? rahmen(eig.name, null, kopfknopf(iconBtn('trash', 'Bericht löschen', tu(async () => { if (await loescheEntwuerfe([eig], neuGeladen)) zuSeite('entwerfen'); })), iconBtn('edit', 'Bericht bearbeiten', () => { location.hash = `#/entwurf/${zeit}/${eig.id}`; }), btn('Export', exportieren, { cls: 'small main', ic: 'download' })), zeitleiste()) : B[seite] || TSEITE[seite] ? rahmen(TSEITE[seite] || B[seite].name, seite === 'pkw' ? basis.kennzeichen : null, kopfknopf(neu, stift(), seite === 'uebersicht' && iconBtn('plus', 'Neue Auswertung', () => zuSeite('neu'), { 'data-k': 'neu' }), btn('Export', exportieren, { cls: 'small main', ic: 'download' })), zeitleiste()) : ['kosten', 'klima'].includes(seite) ? rahmen(seite === 'kosten' ? 'Kosten' : 'Raumklima', null, h('div', { id: 'zaktion', class: 'row', style: 'flex-wrap:nowrap;gap:4px' }), zeitleiste()) : seite === 'zaehler' ? zaehlerRahmen() : rahmen({ dashboard: 'Berichte auf dem Dashboard', entitaeten: 'Entitäten', berichte: 'Berichte', baukasten: 'Bericht zusammenstellen', preise: 'Preise', quellen: 'Messgeräte', automatik: 'Automatik', entwerfen: 'Berichte entwerfen', vorlagen: 'Vorlagen', grunddaten: 'Grunddaten', einrichtung: 'Einrichtung', neu: 'Neue Auswertung', hilfe: 'Hilfe' }[seite]);
+    const main = eig && !eig.std ? rahmen(eig.name, null, kopfknopf(iconBtn('trash', 'Bericht löschen', tu(async () => { if (await loescheEntwuerfe([eig], neuGeladen, () => zuSeite(`e:${eig.id}`))) zuSeite('berichte'); })), iconBtn('edit', 'Bericht bearbeiten', () => { location.hash = `#/entwurf/${zeit}/${eig.id}`; }), btn('Export', exportieren, { cls: 'small main', ic: 'download' })), zeitleiste()) : B[seite] || TSEITE[seite] ? rahmen(TSEITE[seite] || B[seite].name, seite === 'pkw' ? basis.kennzeichen : null, kopfknopf(neu, weg(), stift(), seite === 'uebersicht' && iconBtn('plus', 'Neue Auswertung', () => zuSeite('neu'), { 'data-k': 'neu', class: 'ibtn nurhandy' }), btn('Export', exportieren, { cls: 'small main', ic: 'download' })), zeitleiste()) : ['kosten', 'klima'].includes(seite) ? rahmen(seite === 'kosten' ? 'Kosten' : 'Raumklima', null, kopfknopf(weg(), h('div', { id: 'zaktion', class: 'row', style: 'flex-wrap:nowrap;gap:4px' })), zeitleiste()) : seite === 'zaehler' ? zaehlerRahmen() : rahmen({ dashboard: 'Entity Report Card', archiv: 'Berichtsarchiv', einstellungen: 'Einstellungen', zaehlerwerte: 'Zählerauswertung', entitaeten: 'Entitäten zuordnen', berichte: 'Bericht erstellen', baukasten: 'Aus Kapiteln zusammenstellen', preise: 'Preise', quellen: 'Messgeräte', automatik: 'Berichtsautomatik', vorlagen: 'Vorlagen', grunddaten: 'Grunddaten', einrichtung: 'Einrichtung', neu: 'Neue Auswertung', hilfe: 'Hilfe' }[seite]);
     main.classList.add('laedt');
     try { await (eig ? eigen : B[seite] ? auswertung : SEITEN[seite])(main, n); } catch (e) { if (n === lauf) fill(main, h('div', { class: 'panel empty' }, h('h2', {}, 'Das hat nicht geklappt'), h('p', { class: 'soft' }, e.message), btn('Noch einmal versuchen', route, { cls: 'main' }))); console.error(e); }
     if (n === lauf) main.classList.remove('laedt');

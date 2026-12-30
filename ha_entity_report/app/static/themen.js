@@ -19,6 +19,8 @@ export const HEIZ = {
   oel: ['Heizöl', 'mit Tank', 'wasser', 'aw'], pellets: ['Pellets', 'mit Vorrat', 'waerme', 'pv'], fern: ['Fernwärme', 'mit Wärmezähler', 'home', 'fw'],
 };
 let da = null; // null: keine Auswahl getroffen, dann ist alles sichtbar
+let aus = new Set(); // gelöschte Standardauswertungen, zurückholbar
+export const setzeAus = (l) => { aus = new Set(l || []); };
 export const setzeThemen = (l) => { da = l ? new Set(l) : null; };
 export const hat = (...k) => !da || k.some((x) => da.has(x));
 export const heizt = () => Object.keys(HEIZ).filter((k) => da?.has(k));
@@ -26,6 +28,7 @@ export const gewaehlt = () => (da ? Object.keys(THEMEN).filter((k) => (k === 'he
 /** Eintrag im Menü zeigen? E: Stand der Einrichtung, damit schon Erfasstes nie verschwindet */
 export function sichtbar(seite, E = {}) {
   const v = ['strom', 'gas', 'wasser', 'pkw'];
+  if (aus.has(seite)) return false;
   if (v.includes(seite) || seite === 'klima') return hat(seite);
   if (seite === 'pv') return hat('pv');
   if (seite === 'heizung') return !da ? false : heizt().some((k) => k !== 'gas'); // nur Gas: dafür gibt es schon eine Seite
@@ -34,7 +37,7 @@ export function sichtbar(seite, E = {}) {
   if (seite === 'quellen' || seite === 'preise') return hat(...v, 'pv', ...Object.keys(HEIZ));
   return true;
 }
-export const startseite = (E) => ['uebersicht', 'strom', 'pv', 'gas', 'heizung', 'wasser', 'pkw', 'klima', 'kosten', 'zaehler', 'berichte'].find((s) => sichtbar(s, E));
+export const startseite = (E) => ['uebersicht', 'strom', 'pv', 'gas', 'heizung', 'wasser', 'pkw', 'klima', 'kosten', 'zaehlerwerte', 'berichte'].find((s) => sichtbar(s, E));
 /** Karten zum An- und Abwählen; l ist ein Set und wird direkt geändert */
 export function themenKarten(l, neu, karten = THEMEN) {
   const box = h('div', { class: 'aliste themen' });

@@ -1,3 +1,13 @@
+## 1.15.0
+- Aufgeräumtes Menü: klare Gruppen zum Zuklappen, passende Zeichen vor Auswertungen und Berichten, Einstellungen gebündelt
+- „Entitäten“ heißt jetzt „Entitäten zuordnen“, „Automatik“ heißt „Berichtsautomatik“, „Dashboard“ heißt „Entity Report Card“
+- Berichtsarchiv mit Vorschau für PDF und Excel
+- Zählerauswertung: alle Zähler nebeneinander, mit Vorjahr, Verlauf und Erinnerung ans Ablesen
+- Auswertungen und Berichte oben neben dem Stift löschen, mit „Rückgängig“
+- Schnellsuche mit Strg + K für Seiten, Berichte und Entitäten
+- „Kurz gesagt“ fasst Auswertungen in Worten zusammen
+- Tidier menu with icons, report archive with preview, meter analysis, delete with undo, quick search (Ctrl + K), analyses summed up in words
+
 ## 1.14.0
 - Entitäten in Berichte einfügen: Berichte und Messgeräte stehen links neben der Liste, ziehen oder mit dem Plus direkt einfügen, am Handy auch mit dem Finger
 - Suche im Designer und bei den Messgeräten jetzt mit Filter nach Bereich, Label und Integration

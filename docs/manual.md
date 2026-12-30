@@ -1,6 +1,6 @@
 # HA Entity Report: Manual
 
-Version 1.14.0. This manual is also in the app under “Settings, Help”, with search, guided tours and printing.
+Version 1.15.0. This manual is also in the app under “Settings, Help”, with search, guided tours and printing.
 
 - **Getting started**
   - [What HA Entity Report does](#ueberblick)
@@ -11,7 +11,7 @@ Version 1.14.0. This manual is also in the app under “Settings, Help”, with 
   - [Checklist for the year](#checkliste)
 - **Explained step by step**
   - [Quick tour](#tour-rundgang)
-  - [Read a meter](#tour-zaehler)
+  - [Read meters](#tour-zaehler)
   - [Enter costs](#tour-kosten)
   - [Your first report](#tour-bericht)
   - [Set up](#tour-einrichten)
@@ -24,12 +24,14 @@ Version 1.14.0. This manual is also in the app under “Settings, Help”, with 
   - [Entities](#entitaeten)
 - **Record**
   - [Meters without a sensor](#zaehler)
+  - [Meter analysis](#zaehlerwerte)
   - [Read the meter from a photo](#fotos)
   - [Heating oil, LPG and pellets](#vorrat)
   - [Enter costs](#kosten)
   - [Machines and small businesses](#maschinen)
 - **Reports**
   - [Create reports](#erstellen)
+  - [Report archive](#archiv)
   - [Reports on the dashboard](#dashboard)
   - [Design your own reports](#designer)
   - [The invoice block](#rechnung)
@@ -65,16 +67,20 @@ Version 1.14.0. This manual is also in the app under “Settings, Help”, with 
 
 The app evaluates what Home Assistant measures anyway: electricity, gas, water, charging, temperature and humidity. You can add meters you read by hand and costs you enter yourself. The result is a report as PDF or Excel, with a cover letter if you like.
 
-The menu follows the workflow:
+The menu from top to bottom:
 
 | Area | What you find there |
 |---|---|
-| Overview | all costs at a glance |
-| Analyse | electricity, solar system, heating, gas, water, company car, indoor climate |
-| Manual readings | add and read meters without a sensor, also by photo |
-| Costs | enter insurance, refuse collection, maintenance |
-| Reports | create, design your own, templates |
-| Settings | basic data, meters, prices, automation, language |
+| Search | jumps to any page, report or entity, also with Ctrl + K |
+| New analysis | the assistant guides you to a finished report |
+| Assign entities | search and check all entities, drag them into reports or onto meters |
+| Analyses | overview, electricity, solar system, heating, gas, water, company car, indoor climate, costs |
+| My reports | your own reports, with a matching icon |
+| My meters | meter analysis and reading meters |
+| Reports | create, report archive, report automation, Entity Report Card |
+| Settings | setup, basic data, meters, prices |
+
+Click a heading in the menu to collapse its group.
 
 The question mark at the top right helps on every page: it shows you around in a short tour or opens the matching chapter of this manual.
 
@@ -118,7 +124,7 @@ The question mark at the top right helps on every page: it shows you around in a
 | Excel | your own sheets with real charts and sum formulas |
 | Combine | build reports from chapters, 5 layouts for PDF and 3 for Excel |
 | Templates | 34 ready-made analyses and statements, save and share your own |
-| Automation | reports at the start of the month, all by themselves |
+| Report automation | reports at the start of the month, all by themselves |
 
 <a name="einrichtung"></a>
 ### First setup
@@ -167,6 +173,8 @@ When you start the app for the first time, it asks what you want to analyse. For
 
 You can change your choice at any time under **Settings, Setup**. What you deselect is only hidden, your data is kept.
 
+**Delete a single analysis:** The bin at the top next to the pencil removes an analysis from the menu. The readings are kept. Bring it back right away with “Undo” or later under “Settings, Setup”.
+
 <a name="checkliste"></a>
 ### Checklist for the year
 
@@ -188,7 +196,7 @@ You can change your choice at any time under **Settings, Setup**. What you desel
 <a name="tour-rundgang"></a>
 ### Quick tour
 
-1. The menu follows the workflow: analyse, record, report, set up.
+1. Everything you need is on the left: analyses, your reports, meters and the archive. The settings are at the very bottom.
 2. Choose a month, a year or any period here. The arrows step through.
 3. The key figures, compared with last year.
 4. Tap a bar to see details. Tapping the legend hides a series.
@@ -196,7 +204,7 @@ You can change your choice at any time under **Settings, Setup**. What you desel
 6. The question mark is on every page. It helps right where you are.
 
 <a name="tour-zaehler"></a>
-### Read a meter
+### Read meters
 
 1. Add a meter here. Templates fill in the unit and type for you.
 2. Every meter has a card. “Read meter” opens the entry form, with a photo if you like.
@@ -213,9 +221,9 @@ You can change your choice at any time under **Settings, Setup**. What you desel
 ### Your first report
 
 1. Choose what you want to evaluate. The assistant then only asks what it needs.
-2. Create ready-made standard reports here, as PDF, Excel or both.
+2. Three ways to your own report: from a template, from chapters or designed freely.
 3. Templates for typical statements are here. You can save and share your own.
-4. Your own reports are here. Tap one to change it in the designer.
+4. Every finished file ends up in the report archive. You can browse it here without downloading it.
 
 <a name="tour-einrichten"></a>
 ### Set up
@@ -312,7 +320,7 @@ For each room you choose window contacts, humidity and temperature. The app sugg
 <a name="entitaeten"></a>
 ### Entities
 
-“Entities” lists everything Home Assistant knows, with area, device, labels and integration. Disabled entities are left out.
+“Assign entities” lists everything Home Assistant knows, with area, device, labels and integration. Disabled entities are left out.
 
 - **Search and filter:** by name, area, label, integration and type
 - **Problems first:** unavailable, orphaned, without area, without label or low battery
@@ -341,7 +349,7 @@ Running times only go back as far as Home Assistant keeps its history, usually t
 <a name="zaehler"></a>
 ### Meters without a sensor
 
-Under **Manual readings** you add what Home Assistant does not measure itself. Each meter has its own entry in the menu there.
+Under **My meters, Read meters** you add what Home Assistant does not measure itself.
 
 1. Add a new meter and choose a template, for example garden water, heat or operating hours.
 2. Enter name, area and meter number.
@@ -356,6 +364,13 @@ The meter appears in Home Assistant as a device with an area and a label. Its st
 **Check reading:** choose a sensor to compare with. From the second reading on you see how far it is off.
 
 **Corrected sensor:** switch it on for the meter if a sensor is off. The app then creates a second sensor in Home Assistant. It continues counting with the original, compensates for the measured deviation and is right again after every reading. The original stays unchanged. You can select the corrected sensor in the energy dashboard.
+
+<a name="zaehlerwerte"></a>
+### Meter analysis
+
+**My meters, Meter analysis** shows all meters side by side: those you read by hand and the assigned devices. Each card shows the consumption in the chosen year, the comparison with last year and the months as bars.
+
+Below are the trend per month or year and a table with average and highest month. Only months with values in both years are compared. If a reading is more than a month old, the page reminds you.
 
 <a name="fotos"></a>
 ### Read the meter from a photo
@@ -412,9 +427,16 @@ The chart symbol next to the cost centre turns it into a report.
 <a name="erstellen"></a>
 ### Create reports
 
-Under **Reports, Create** you choose areas, period and format. The meter readings report records all readings on one day.
+Under **Create report** there are three ways: from a template, from chapters or designed freely. Your reports are listed below to open, change and delete.
 
-Finished files are listed on the right and are also stored in the folder `/media/auswertungen`.
+**Quick export** creates a finished analysis as PDF or Excel. You only choose areas, period and format. The meter readings report records all readings on one day.
+
+<a name="archiv"></a>
+### Report archive
+
+Every finished file is in the **report archive**, newest first. Tap one to browse it right away: PDF page by page, Excel as a table. Charts in Excel only show after opening the file.
+
+From here you download, share or delete files. Use “Select” to delete several at once. The files are stored in the folder `/media/auswertungen`.
 
 <a name="dashboard"></a>
 ### Reports on the dashboard
@@ -427,7 +449,7 @@ The card “HA Entity Report Card” shows any report directly on a dashboard in
 
 The card uses the colours and font of your theme and reloads the values every 15 minutes.
 
-**Who sees what?** Administrators see all reports. For other users, release them one by one under “Reports, Dashboard”. They can only view, not change anything. Letterheads and meter photos stay hidden from them.
+**Who sees what?** Administrators see all reports. For other users, release them one by one under “Reports, Entity Report Card”. They can only view, not change anything. Letterheads and meter photos stay hidden from them.
 
 <a name="designer"></a>
 ### Design your own reports
@@ -450,7 +472,9 @@ The designer has three steps: **Report**, **PDF** and **Excel**. Changes in the 
 | Delete | delete the block |
 | Alt + arrow | move the block |
 
-**Deleting:** The bin is at the top of the open report and in the list under “Design”. Use “Select” there to delete several at once. PDF and Excel files already created are kept; delete those under “Create”.
+**Deleting:** The bin is at the top of the open report and in the list under “Create report”. Use “Select” there to delete several at once. You can undo it right afterwards. Files already created stay in the report archive.
+
+**Icon in the menu:** The app chooses it by name and content. Pick another one on the right under “Icon in the menu”.
 
 <a name="rechnung"></a>
 ### The invoice block
@@ -505,14 +529,14 @@ Charts and sums are real, so you can keep calculating in Excel.
 <a name="vorlagen"></a>
 ### Templates
 
-Under **Reports, Templates** you find ready-made statements, for example for electricity, gas, water, tenants, electric and hybrid company cars or heat pumps. There are also reports by topic, such as payback, battery check, heating report or base load. If your readings are not sufficient for a template, it is listed under “Something is still missing for these” with the reason. If only a device is missing, you choose it when creating the report.
+Under **Create report, From a template** you find ready-made statements, for example for electricity, gas, water, tenants, electric and hybrid company cars or heat pumps. There are also reports by topic, such as payback, battery check, heating report or base load. If your readings are not sufficient for a template, it is listed under “Something is still missing for these” with the reason. If only a device is missing, you choose it when creating the report.
 
 You save your own templates in the designer. When shared as a file they contain only placeholders instead of your devices, and personal details are left out unless you explicitly include them.
 
 <a name="baukasten"></a>
 ### Combine your own report
 
-Under **Reports, Combine** you build your own report from ready-made chapters.
+Under **Create report, From chapters** you build your own report from ready-made chapters.
 
 1. Tap a ready-made mix, for example “Savings check”, or choose the chapters one by one.
 2. Change the order with the arrows.
@@ -591,7 +615,7 @@ If Home Assistant has matching helpers, the app uses them. Otherwise it stores t
 <a name="automatik"></a>
 ### Automatic reports
 
-Under **Settings, Automation** the app creates last month’s report on the 1st from 6 a.m., and the annual report in January. Home Assistant can notify you when it is ready.
+Under **Reports, Report automation** the app creates last month’s report on the 1st from 6 a.m., and the annual report in January. Home Assistant can notify you when it is ready.
 
 <a name="sprache"></a>
 ### Language

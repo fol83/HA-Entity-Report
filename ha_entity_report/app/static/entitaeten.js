@@ -14,10 +14,11 @@ const ZUST = { on: 'an', off: 'aus', open: 'offen', closed: 'geschlossen', home:
 const stand = (x) => (ZUST[x.zustand] ? ZUST[x.zustand] : roh(`${/^-?\d+(\.\d+)?$/.test(x.zustand) ? Number(x.zustand).toLocaleString(LOCALE, { maximumFractionDigits: 2 }) : x.zustand.slice(0, 40)} ${x.einheit}`.trim()));
 const zeitpunkt = (t) => new Date(t * 1000).toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
-export async function entitaetenSeite(main, { noch, fertig, gehe, neuGeladen, startFilter, berichte, ordne, loesche }) {
+export async function entitaetenSeite(main, { noch, fertig, gehe, neuGeladen, startFilter, berichte, ordne, loesche, symbole }) {
   const D = await api('GET', 'api/entitaeten'); if (!noch()) return;
   if (PROBLEM[startFilter]) F = { ...LEER, problem: startFilter };
-  let zeigen = 60; const ziel = { berichte, neuGeladen, ordne, gehe, loesche };
+  if (startFilter?.startsWith('q=')) F = { ...LEER, q: startFilter.slice(2) };
+  let zeigen = 60; const ziel = { berichte, neuGeladen, ordne, gehe, loesche, symbole };
   const zahlen = h('div', { class: 'facts eproblem' }), liste = h('section', { class: 'panel liste' }), filter = h('div', { class: 'efilter' });
   const passt = (x, ohne) => (!F.q || F.q.toLowerCase().split(/\s+/).every((w) => `${x.name} ${x.id} ${x.geraet} ${x.bereich}`.toLowerCase().includes(w))) && ['bereich', 'integration', 'art'].every((k) => k === ohne || !F[k] || x[k] === F[k]) && (ohne === 'label' || !F.label || x.labels.includes(F.label)) && (ohne === 'problem' || !F.problem || PROBLEM[F.problem][1](x));
   const auswahl = (k, name, alle, eigen) => {
