@@ -142,18 +142,20 @@ def _fertig():
         ("wassercheck", "Strom und Wasser", "Wasser-Check", "Verbrauch je Person, Vergleich mit dem Durchschnitt, Hinweis auf undichte Stellen.", "monat",
          [a("wasser"), b("saeulen", "Verbrauch", 12, 2, ("wasser_m3",), **VORJAHR), b("kreis", "Wofür du bezahlst", 6, 2, ("fw_eur", "aw_eur")), b("saeulen", "Gartenwasser", 6, 2, ("garten_m3",), **VORJAHR)], None),
         ("heizung", "Heizen", "Heizungsbericht", "Alle Heizungen im Haus: Kosten, Preis je kWh Wärme, Verbrauch je m² und Vergleich bei gleichem Wetter.", "jahr",
-         [a("heizung", ""), b("saeulen", "Heizkosten", 12, 2, ("gas_eur", "wp_eur", "ofen_eur", "oel_eur", "pel_eur", "fern_eur"), **VORJAHR), b("saeulen", "Wärme", 6, 2, ("gas_kwh", "wp_waerme", "ofen_kwh", "oel_l", "pel_kg", "fern_kwh")), b("saeulen", "Heizgradtage", 6, 2, ("hgt",), **VORJAHR)], None),
+         [a("heizung", ""), b("saeulen", "Heizkosten", 12, 2, ("gas_eur", "wp_eur", "ofen_eur", "oel_eur", "flu_eur", "pel_eur", "fern_eur"), **VORJAHR), b("saeulen", "Wärme", 6, 2, ("gas_kwh", "wp_waerme", "ofen_kwh", "oel_l", "flu_l", "pel_kg", "fern_kwh")), b("saeulen", "Heizgradtage", 6, 2, ("hgt",), **VORJAHR)], None),
         ("gaswetter", "Heizen", "Gasheizung im Wettervergleich", "Zeigt, ob du sparsamer heizt oder nur der Winter milder war.", "jahr",
          [a("heizung", ""), b("linie", "Gas je Heizgradtag", 6, 2, ("kwh_hgt",), **VORJAHR), b("saeulen", "Heizgradtage", 6, 2, ("hgt",), **VORJAHR), b("saeulen", "Gasverbrauch", 12, 2, ("gas_kwh",), **VORJAHR), b("tabelle", "Alle Werte", 12, 2, ("gas_m3", "gas_kwh", "hgt", "kwh_hgt", "gas_eur"))], None),
         ("wpcheck", "Heizen", "Wärmepumpe: Effizienz", "Arbeitszahl im Jahresverlauf, Preis der Wärme und Vergleich mit Gas.", "jahr",
          [a("waermepumpe", ""), b("linie", "Arbeitszahl", 6, 2, ("jaz",), **VORJAHR), b("saeulen", "Strom und Wärme", 6, 2, ("wp_kwh", "wp_waerme"), gestapelt=False), b("saeulen", "Kosten", 12, 1, ("wp_eur",), **VORJAHR), b("tabelle", "Alle Werte", 12, 2, ("wp_kwh", "wp_waerme", "jaz", "hgt", "wp_eur"))], None),
         ("ofencheck", "Heizen", "Elektroöfen im Blick", "Verbrauch und Kosten je Ofen, Anteil am Strom und Vergleich mit einer Wärmepumpe.", "jahr",
          [a("ofen", ""), b("saeulen", "Strom fürs Heizen", 12, 2, ("ofen_kwh",), **VORJAHR), b("saeulen", "Kosten", 6, 2, ("ofen_eur",), **VORJAHR), b("saeulen", "Heizgradtage", 6, 2, ("hgt",), **VORJAHR)], None),
-        ("vorrat", "Heizen", "Heizöl und Pellets: Vorrat", "Verbrauch, Kosten und wie lange der Vorrat noch reicht.", "jahr",
-         [a("vorrat", ""), b("saeulen", "Heizöl", 6, 2, ("oel_l",), **VORJAHR), b("saeulen", "Pellets", 6, 2, ("pel_kg",), **VORJAHR), b("saeulen", "Kosten", 12, 2, ("oel_eur", "pel_eur"), **VORJAHR)], None),
+        ("vorrat", "Heizen", "Brennstoff: Vorrat und Reichweite", "Verbrauch, Kosten und wie lange der Vorrat noch reicht.", "jahr",
+         [a("vorrat", ""), b("saeulen", "Heizöl", 6, 2, ("oel_l",), **VORJAHR), b("saeulen", "Flüssiggas", 6, 2, ("flu_l",), **VORJAHR), b("saeulen", "Pellets", 6, 2, ("pel_kg",), **VORJAHR), b("saeulen", "Kosten", 12, 2, ("oel_eur", "flu_eur", "pel_eur"), **VORJAHR)], None),
         # ---------- Auto und Vermietung ----------
         ("wagencheck", "Firmenwagen", "Auto: Verbrauch und Ladezeiten", "kWh und Kosten je 100 km, wann geladen wird und wie viel Sonne im Akku steckt.", "jahr",
          [a("wagen", ""), b("saeulen", "Ladestrom", 6, 2, ("pkw_kwh",), **VORJAHR), b("saeulen", "Gefahrene Kilometer", 6, 2, ("km",), **VORJAHR), b("tabelle", "Alle Werte", 12, 2, ("pkw_kwh", "erst_eur", "km"))], None),
+        ("autospeicher", "Firmenwagen", "Auto als Speicher", "Was das Auto lädt, was es ins Haus zurückgibt und was im Akku fürs Fahren bleibt.", "jahr",
+         [b("kennzahl", "Auf einen Blick", 12, 1, ("auto_ein", "auto_aus", "pkw_kwh")), b("saeulen", "Geladen und zurückgegeben", 12, 2, ("auto_ein", "auto_aus"), gestapelt=False), formel(f("Zurückgegeben", "auto_aus", "geteilt", "auto_ein", 100, "%", 0, "Anteil am geladenen Strom"), f("Ersparter Netzstrom", "auto_aus", "mal", "0.35", 1, "€", 0, "bei 35 ct je kWh, Preis anpassen"), titel="Was es bringt"), b("linie", "Autarkiegrad", 6, 2, ("autarkie",), **VORJAHR), b("tabelle", "Alle Werte", 6, 2, ("auto_ein", "auto_aus", "pkw_kwh"))], None),
         ("mietspiegel", "Vermietung", "Betriebskosten-Spiegel für Vermieter", "Kosten je m² und Monat, Vergleich zum Vorjahr, Vorauszahlungen und Frist.", "jahr",
          [a("miete", ""), b("saeulen", "Kosten im Verlauf", 12, 2, ("kosten:alle",), **VORJAHR)], None),
         ("tarifcheck", "Auswerten", "Tarif-Check Strom", "Was hättest du mit einem anderen Tarif bezahlt? Preise des Angebots eintragen und vergleichen.", "jahr",
@@ -169,16 +171,37 @@ def _fertig():
 
 
 QNAME = {"strom": "Netzbezug", "einspeisung": "Einspeisung", "pv": "Solaranlage", "pkw": "Ladestrom", "wasser": "Wasserzähler", "gas": "Gaszähler", "wp_strom": "Strom der Wärmepumpe", "wp_waerme": "Wärme der Wärmepumpe", "akku1_aus": "Speicher", "ofen1": "Elektroheizung", "oel": "Heizöl", "km": "Kilometerstand", "temperatur": "Außentemperatur"}
-_AKKU, _HEIZQ = tuple(f"{x}_aus" for x in AKKU), ("gas", "wp_strom", *OFEN, "oel", "pellets", "fern")
+_AKKU, _HEIZQ = tuple(f"{x}_aus" for x in AKKU), ("gas", "wp_strom", *OFEN, "oel", "fluessig", "pellets", "fern")
 _STROM, _EINSP, _GAS, _WASSER, _PKW, _ALLE = ("strom",), ("einspeisung",), ("gas",), ("wasser",), ("pkw",), ("strom", "gas", "wasser")
 # Vorlage -> (Themen, gebrauchte Messgeräte: aus jeder Gruppe reicht eines)
 PASST = {
     "seite-uebersicht": (_ALLE, [_ALLE]), "seite-strom": (["strom"], [_STROM]), "seite-gas": (["gas"], [_GAS]), "seite-wasser": (["wasser"], [_WASSER]), "seite-pkw": (["pkw"], [_PKW]), "seite-pv": (["pv"], [PV]), "seite-heizung": (list(HEIZ), [_HEIZQ]),
     "strom": (["strom"], [_STROM]), "gas": (["gas"], [_GAS]), "wasser": (["wasser"], [_WASSER]), "nebenkosten": (["mieter"], []), "zwischenzaehler": (["mieter", "betrieb"], []), "elektro": (["pkw"], [_PKW]), "hybrid": (["pkw"], [_PKW, ("km",)]), "waermepumpe": (["wp"], [("wp_strom",)]), "heizstrom": (["wp", "ofen"], []),
     "solar": (["pv"], [PV, _EINSP]), "solar_amort": (["pv"], [PV, _EINSP]), "solar_speicher": (["akku"], [_AKKU]), "solar_check": (["pv"], [_STROM, _EINSP]), "solar_profil": (["pv"], [_STROM, _EINSP]), "grundlast": (["strom", "pv"], [_STROM]), "stromfresser": (["strom", "pv", "betrieb"], []), "sensorcheck": ([], []), **{f"ent_{x}": ([], []) for x in ("inventur", "ordnung", "ausfall", "batterie", "laufzeit")}, "wassercheck": (["wasser"], [_WASSER]),
-    "heizung": (list(HEIZ), [_HEIZQ]), "gaswetter": (["gas"], [_GAS, ("temperatur", "temperatur2")]), "wpcheck": (["wp"], [("wp_strom",)]), "ofencheck": (["ofen"], [OFEN]), "vorrat": (["oel", "pellets"], [("oel", "pellets")]), "wagencheck": (["pkw"], [_PKW]), "mietspiegel": (["mieter"], []),
+    "heizung": (list(HEIZ), [_HEIZQ]), "gaswetter": (["gas"], [_GAS, ("temperatur", "temperatur2")]), "wpcheck": (["wp"], [("wp_strom",)]), "ofencheck": (["ofen"], [OFEN]), "vorrat": (["oel", "fluessig", "pellets"], [("oel", "fluessig", "pellets")]), "wagencheck": (["pkw"], [_PKW]), "mietspiegel": (["mieter"], []), "autospeicher": (["pkw"], [_PKW, ("auto_aus",)]),
     "tarifcheck": (["strom"], [_STROM]), "abschlag": (_ALLE, [_ALLE]), "steckbrief": (_ALLE, [_ALLE]), "uebergabe": (["mieter", "zaehler", "strom", "gas", "wasser"], []),
 }
+
+
+def passe_an(f, p, sp):
+    """Fertige Vorlage an die Angaben aus „Mein Zuhause“ anpassen: Fläche, Personen, Hoch- und Niedertarif"""
+    P = sp.P(sp.heute())
+    for x in alle_bausteine(f):
+        l = []
+        for z in x.get("zeilen", []):
+            if x["typ"] == "formel":
+                if z["name"] == "Heizen je m²":
+                    z.update({"a": "app:heiz_kwh", **({"b": f"{p['flaeche']:g}", "hinweis": ""} if p["flaeche"] else {})})
+                if z["name"] in ("Strom je Person", "Wasser je Person") and p["personen"]:
+                    z.update({"b": f"{p['personen']:g}", "hinweis": ""})
+                if z["name"] == "Ersparter Netzstrom" and P["s_ap"]:
+                    z.update({"b": f"{P['s_ap']:g}", "hinweis": "zum heutigen Arbeitspreis"})
+            if x["typ"] == "rechnung" and p["strom"]["tarif"] == "htnt" and z.get("wert") == "app:strom_kwh" and z.get("feld") == "s_ap":
+                l += [{**z, "name": "Arbeitspreis Hochtarif", "wert": "app:ht_kwh"}, {**z, "name": "Arbeitspreis Niedertarif", "wert": "app:nt_kwh", "feld": "s_nt"}]
+            else:
+                l.append(z)
+        if "zeilen" in x:
+            x["zeilen"] = l
 
 
 class Vorlagen:
@@ -221,7 +244,7 @@ class Vorlagen:
         """Zu welchen Themen eine Vorlage gehört und welche Messgeräte dafür noch fehlen"""
         themen, braucht = PASST.get(i.removeprefix("fertig-"), ([], []))
         q = self.en.sp.quellen()
-        return {"themen": list(themen), "fehlt": [QNAME.get(g[0], g[0]) for g in braucht if not any(q.get(x) for x in g)]}
+        return {"themen": list(themen), "fehlt": [QNAME.get(g[0], g[0]) for g in braucht if not any(q.get(x) for x in g) and not (g == _EINSP and self.en.sp.e["optionen"]["null"])]}
 
     def liste(self):
         kurz = lambda v: {k: v[k] for k in ("id", "gruppe", "name", "was", "zeit")} | {"teile": ["bericht", "excel", "pdf"] if v["bausteine"] else ["excel"] * bool(v["excel"]) + ["pdf"] * bool(v["pdf"]), "typen": list(dict.fromkeys(x["typ"] for x in v["bausteine"]))[:6], **self.passung(v["id"])}

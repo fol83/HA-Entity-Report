@@ -1,6 +1,6 @@
 # HA Entity Report: Manual
 
-Version 1.16.3. This manual is also in the app under “Settings, Help”, with search, guided tours and printing.
+Version 1.17.0. This manual is also in the app under “Settings, Help”, with search, guided tours and printing.
 
 - **Getting started**
   - [What HA Entity Report does](#ueberblick)
@@ -17,6 +17,8 @@ Version 1.16.3. This manual is also in the app under “Settings, Help”, with 
   - [Set up](#tour-einrichten)
 - **Analyse**
   - [My home](#zuhause)
+  - [Setup of solar system, battery and car](#aufbau)
+  - [Confirm changes](#aenderungen)
   - [Electricity, gas and water](#auswerten)
   - [Solar system and battery](#solar)
   - [Heating](#heizung)
@@ -95,6 +97,7 @@ The question mark at the top right helps on every page: it shows you around in a
 | Feature | What it does |
 |---|---|
 | My home | what living costs per month, with overview, entities and dashboard to match your home |
+| Confirm changes | deletes nothing without your consent and brings back previous details |
 | Distribution at home | which meter sits behind which, without counting twice |
 | Costs and consumption | electricity, gas, water and waste water by day, month or year |
 | Comparison with last year | only over days that have readings in both years |
@@ -261,20 +264,70 @@ You can change your choice at any time under **Settings, Setup**. What you desel
 <a name="zuhause"></a>
 ### My home
 
-Under **Analyses, My home** you answer a few questions: owned or rented, type of building, heating, electricity tariff, solar system, battery, water and running costs. The app turns this into your personal overview with a house that looks like yours.
+Under **Analyses, My home** you answer a few questions about building, heating, electricity, solar system, battery, car, water and running costs. The app then shows which readings it needs and sets everything up at the push of a button.
 
 <a href="../ha_entity_report/app/static/hilfe/bilder/en/zuhause.webp"><img src="../ha_entity_report/app/static/hilfe/bilder/en/zuhause.webp" alt="My home with all housing costs" width="640"></a>
 
+**What measures this?** For each value the app suggests a matching sensor. If nothing measures it, the app creates a meter to read by hand, with area and label. You can change any value or leave it for later.
+
+| Your detail | What the app sets up |
+|---|---|
+| Oil, LPG, pellets | stock with level, consumption, mixed price and range |
+| Fireplace | wood stock in stacked cubic metres, price per kWh of heat |
+| Heat pump | electricity and heat, performance factor, with its own tariff if you like |
+| Central heating | heat cost allocators or heat meter, plus hot water |
+| Solar system | yield per inverter and feed-in |
+| Battery | charged and discharged per battery |
+| Electric car | charging, kilometres, reimbursement for company cars |
+| Car as storage | electricity coming back from the car |
+| High and low tariff | both registers with their own price |
+
+Matching reports are added and, if you like, key figures as entities, for example housing costs per month, tank level, performance factor or self-sufficiency. “Create dashboard” turns them into a dashboard of their own in Home Assistant. Meters and key figures need the MQTT integration.
+
+**What the overview shows**
+
 - **Housing costs:** energy, water and fixed costs together, per month, per m² and per person
-- **Heating energy:** your consumption per m², sorted into the classes of the German energy certificate
-- **Heating with wood:** price per kWh of heat, with and without your time
-- **Solar system:** measured yield compared with the usual one, estimated from power, orientation, tilt and the location in Home Assistant. With the purchase costs entered under “Prices” you also see when it is paid off.
-- **Dates:** for example chimney sweep, maintenance and contract end. Enter a date via the calendar icon next to a running cost.
-- **Matching reports:** The app suggests templates that suit your home and creates them in one go.
+- **Heat:** your consumption per m², placed in the classes of the German energy certificate
+- **Solar system:** measured yield compared with the usual one, estimated from power, orientation, tilt and location
+- **Dates:** for example chimney sweep and end of contract
+- **Still missing:** values without a sensor or reading
 
-Running costs are also added to the “Costs” page. If you have already entered the same type of cost there, your entry stays as it is.
+<a name="aufbau"></a>
+### Setup of solar system, battery and car
 
-**In Home Assistant:** If you like, the app creates key figures as entities, for example housing costs per month, energy class and self-sufficiency. This requires the MQTT integration. “Create dashboard” builds a separate “My home” dashboard from Home Assistant cards.
+How the app calculates self-consumption and self-sufficiency depends on what your devices measure.
+
+| Setup | What to choose |
+|---|---|
+| Panels facing east and west | one roof area per direction |
+| Two inverters with their own value | 2 separately metered inverters |
+| Everything goes to the grid | full feed-in, one meter is enough |
+| One system full, one with surplus | “Both”, with two feed-in meters |
+| The inverter throttles down | zero feed-in, no feed-in meter |
+| Retrofitted battery, separate device | own inverter |
+| Battery and panels on one device | hybrid inverter |
+| Battery at the balcony solar | “With its own battery” for balcony solar |
+
+**What does the yield value show?** If it also rises while the battery is charging, it counts everything the panels produce. If it shows something at night while discharging, it only counts what reaches the house.
+
+**If the car returns electricity,** the app needs a separate meter for it. Only what stayed in the car then counts as charging, for the reimbursement too.
+
+Electricity from a combined heat and power unit or a wind turbine is not calculated separately yet.
+
+<a name="aenderungen"></a>
+### Confirm changes
+
+If your details change, for example from oil to heat pump, some things no longer match. The app does not delete anything by itself. What is left over is listed under **Settings, Confirm changes**. While something is waiting there, the item also appears at the top of the menu.
+
+<a href="../ha_entity_report/app/static/hilfe/bilder/en/aenderungen.webp"><img src="../ha_entity_report/app/static/hilfe/bilder/en/aenderungen.webp" alt="Confirm changes" width="640"></a>
+
+- **Ticked:** is deleted as soon as you confirm.
+- **Not ticked:** stays, and the app does not ask again.
+- **Bring back previous details:** undoes the whole change. What was created for it disappears again.
+
+Meters with readings are never preselected. Sensors that do not come from the app are never deleted, only their assignment.
+
+**Just testing?** “Delete details” on the “My home” page resets everything. You then confirm here what should disappear.
 
 <a name="auswerten"></a>
 ### Electricity, gas and water
@@ -444,6 +497,8 @@ By default the app reads the photo itself, without internet. Under photo recogni
 ### Heating oil, LPG and pellets
 
 Here you enter what is left. Consumption is the decrease between two readings.
+
+**Sensor in the tank?** Choose it as the level sensor of the meter. The app then enters the level by itself and notices when the tank was refilled. If it measures percent, also enter the tank size. You add the price of the delivery by hand.
 
 After a delivery, switch on “Has been refilled” and enter:
 

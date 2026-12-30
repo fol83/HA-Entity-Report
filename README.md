@@ -22,7 +22,8 @@ Alle Bilder zeigen erfundene Daten.
 
 | Bereich | Was sie macht |
 |---|---|
-| Mein Zuhause | Fragen zu Haus, Heizung und Kosten, daraus eine persönliche Übersicht, Entitäten und ein Dashboard |
+| Mein Zuhause | Fragen zu Haus, Heizung, Solaranlage, Speicher und Auto, daraus Zähler, Berichte, Entitäten und ein Dashboard |
+| Änderungen bestätigen | was nicht mehr passt, wird erst nach Zustimmung gelöscht und lässt sich zurückholen |
 | Verteilung im Haus | Flussbild für Strom, Wasser und Gas, ohne doppelt zu zählen |
 | Auswerten | Strom, Gas, Wasser und Ladestrom des Firmenwagens, mit Vorjahr, Hochrechnung und Abschlag |
 | Solaranlage | Eigenverbrauch, Autarkiegrad, Amortisation, Speicher und wann Strom übrig ist |
@@ -101,7 +102,7 @@ Genannte Marken wie Home Assistant oder Excel gehören ihren Inhabern, es besteh
 
 > **Private hobby project (vibe coding):** most of this app was written by an AI. There is no company behind it, no support and no warranty.
 
-- My home: a few questions about your home become a personal overview, entities and a dashboard
+- My home: questions about house, heating, solar system, battery and car become meters, reports, entities and a dashboard. Leftovers are only deleted after you confirm
 - Distribution at home: flow chart for electricity, water and gas without counting twice
 - Report automation: when and for which period, for each report
 - Electricity, gas, water and charging with last year, projection and instalments

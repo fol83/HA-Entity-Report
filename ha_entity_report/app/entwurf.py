@@ -19,12 +19,12 @@ FARBEN = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a
 # Fertig gerechnete Größen der App: Gerät im Baum -> [(Feld, Name, Einheit)]
 FELDER = {
     "Gesamt": [("summe_eur", "Nebenkosten gesamt", "€"), ("netto_eur", "Nebenkosten nach Erstattung", "€")],
-    "Strom": [("strom_kwh", "Netzbezug", "kWh"), ("haus_kwh", "Haushalt", "kWh"), ("strom_eur", "Stromkosten", "€"), ("haus_eur", "Stromkosten Haushalt", "€"), ("pkw_eur", "Stromkosten Ladestrom", "€"), ("last_kwh", "Verbrauch im Haus", "kWh")],
+    "Strom": [("strom_kwh", "Netzbezug", "kWh"), ("haus_kwh", "Haushalt", "kWh"), ("strom_eur", "Stromkosten", "€"), ("haus_eur", "Stromkosten Haushalt", "€"), ("pkw_eur", "Stromkosten Ladestrom", "€"), ("last_kwh", "Verbrauch im Haus", "kWh"), ("ht_kwh", "Netzbezug Hochtarif", "kWh"), ("nt_kwh", "Netzbezug Niedertarif", "kWh")],
     "Solaranlage": [("pv_kwh", "Solarstrom erzeugt", "kWh"), ("eigen_kwh", "Selbst genutzt", "kWh"), ("einsp_kwh", "Einspeisung", "kWh"), ("autarkie", "Autarkiegrad", "%"), ("eigenquote", "Eigenverbrauchsquote", "%"), ("solar_eur", "Nutzen gesamt", "€"), ("eigen_eur", "Gesparter Strombezug", "€"), ("einsp_eur", "Einspeisevergütung", "€"), ("akku_ein", "Speicher geladen", "kWh"), ("akku_aus", "Speicher entladen", "kWh"), ("akku_eta", "Wirkungsgrad Speicher", "%")],
-    "Heizung": [("heiz_eur", "Heizkosten gesamt", "€"), ("heiz_kwh", "Wärme gesamt", "kWh"), ("wp_kwh", "Wärmepumpe, Strom", "kWh"), ("wp_waerme", "Wärmepumpe, Wärme", "kWh"), ("jaz", "Arbeitszahl", ""), ("wp_eur", "Wärmepumpe, Kosten", "€"), ("ofen_kwh", "Elektroheizung", "kWh"), ("ofen_eur", "Elektroheizung, Kosten", "€"), ("oel_l", "Heizöl", "L"), ("oel_eur", "Heizölkosten", "€"), ("pel_kg", "Pellets", "kg"), ("pel_eur", "Pelletkosten", "€"), ("fern_kwh", "Fernwärme", "kWh"), ("fern_eur", "Fernwärmekosten", "€")],
+    "Heizung": [("heiz_eur", "Heizkosten gesamt", "€"), ("heiz_kwh", "Wärme gesamt", "kWh"), ("wp_kwh", "Wärmepumpe, Strom", "kWh"), ("wp_waerme", "Wärmepumpe, Wärme", "kWh"), ("jaz", "Arbeitszahl", ""), ("wp_eur", "Wärmepumpe, Kosten", "€"), ("ofen_kwh", "Elektroheizung", "kWh"), ("ofen_eur", "Elektroheizung, Kosten", "€"), ("oel_l", "Heizöl", "L"), ("oel_eur", "Heizölkosten", "€"), ("flu_l", "Flüssiggas", "L"), ("flu_eur", "Flüssiggaskosten", "€"), ("pel_kg", "Pellets", "kg"), ("pel_eur", "Pelletkosten", "€"), ("fern_kwh", "Fernwärme", "kWh"), ("fern_eur", "Fernwärmekosten", "€")],
     "Gas": [("gas_m3", "Gasverbrauch", "m³"), ("gas_kwh", "Gas in kWh", "kWh"), ("gas_eur", "Gaskosten", "€"), ("hgt", "Heizgradtage", "Kd"), ("kwh_hgt", "Gas je Heizgradtag", "kWh/Kd")],
     "Wasser": [("wasser_m3", "Wasserverbrauch", "m³"), ("wasser_eur", "Wasserkosten", "€"), ("fw_eur", "Frischwasser", "€"), ("aw_eur", "Abwasser", "€"), ("garten_m3", "Gartenwasser", "m³"), ("garten_eur", "Ersparnis Gartenwasser", "€")],
-    "Firmenwagen": [("pkw_kwh", "Ladestrom", "kWh"), ("erst_eur", "Erstattung Ladestrom", "€"), ("km", "Gefahrene Kilometer", "km")],
+    "Firmenwagen": [("pkw_kwh", "Ladestrom", "kWh"), ("erst_eur", "Erstattung Ladestrom", "€"), ("km", "Gefahrene Kilometer", "km"), ("auto_ein", "Auto geladen", "kWh"), ("auto_aus", "Auto gibt zurück", "kWh")],
 }
 APP = {f"app:{f}": (n, e, f) for l in FELDER.values() for f, n, e in l}
 
@@ -54,7 +54,7 @@ SEITEN = {
         _KZ, _b("saeulen", "Kosten", 6, 2, [("fw_eur", 1), ("aw_eur", 7)], **_VJ), _b("saeulen", "Verbrauch", 6, 2, [("wasser_m3", 1)], **_VJ),
         _b("tabelle", "Alle Werte", 12, 2, [("wasser_m3", 1), ("fw_eur", 1), ("aw_eur", 7), ("wasser_eur", 2)])]),
     "pkw": ("Firmenwagen", ["kennzahlen", "abrechnung"], [
-        _KZ, _b("saeulen", "Erstattung", 6, 2, [("erst_eur", 7)], **_VJ), _b("saeulen", "Ladestrom", 6, 2, [("pkw_kwh", 7)], **_VJ),
+        _KZ, _b("saeulen", "Erstattung", 6, 2, [("erst_eur", 7)], **_VJ), _b("saeulen", "Auto geladen und zurückgegeben", 6, 2, [("auto_ein", 7), ("auto_aus", 3)], gestapelt=False), _b("saeulen", "Ladestrom", 6, 2, [("pkw_kwh", 7)], **_VJ),
         _b("saeulen", "Gefahrene Kilometer", 6, 2, [("km", 1)]), _b("fest", "", 6, 2, teil="abrechnung"),
         _b("tabelle", "Alle Werte", 12, 2, [("pkw_kwh", 7), ("erst_eur", 7), ("km", 1)])]),
 }
@@ -68,7 +68,7 @@ SEITEN["pv"] = ("Solaranlage", [], [
     _a("tagesprofil", titel="Der typische Tag"), _a("speicher"), _b("saeulen", "Speicher geladen und entladen", 12, 2, [("akku_ein", 1), ("akku_aus", 3)], gestapelt=False), _a("amortisation"), _a("speichercheck"),
     _b("tabelle", "Alle Werte", 12, 2, [("pv_kwh", 4), ("eigen_kwh", 3), ("einsp_kwh", 4), ("strom_kwh", 1), ("autarkie", 1), ("solar_eur", 3)])])
 SEITEN["heizung"] = ("Heizung", [], [
-    _a("heizung", titel=""), _b("saeulen", "Heizkosten", 12, 2, [("gas_eur", 2), ("wp_eur", 1), ("ofen_eur", 4), ("oel_eur", 5), ("pel_eur", 6), ("fern_eur", 7)], **_VJ),
+    _a("heizung", titel=""), _b("saeulen", "Heizkosten", 12, 2, [("gas_eur", 2), ("wp_eur", 1), ("ofen_eur", 4), ("oel_eur", 5), ("flu_eur", 8), ("pel_eur", 6), ("fern_eur", 7)], **_VJ),
     _a("waermepumpe"), _b("linie", "Arbeitszahl", 6, 2, [("jaz", 1)], **_VJ), _b("saeulen", "Wärmepumpe: Strom und Wärme", 6, 2, [("wp_kwh", 1), ("wp_waerme", 2)], gestapelt=False), _a("ofen"), _a("vorrat"), _b("saeulen", "Heizgradtage", 12, 1, [("hgt", 1)], **_VJ)])
 SCHALTER = ("gross", "vergleich", "summiert", "gefuellt", "prozent", "beschriftung", "punkte", "glatt", "trend", "voll", "filter", "verlauf_klein")
 WAHL = {"rechnung": ("", *RECHNUNG), "inhalt": ("verlauf", "summen"), "legende": ("unten", "rechts", "oben", "keine"), "bedingt": ("", "balken", "farben", "pfeile")}
@@ -106,9 +106,14 @@ class Entwuerfe:
         gibt = {f for x in self.sp.satz.values() for f in x}
         gibt |= {f for f, (z, n, _) in QUOTEN.items() if z in gibt and n in gibt} | ({"kwh_hgt"} if {"gas_kwh", "hgt"} <= gibt else set())
         for b in l:
+            if self.sp.e["optionen"]["privat"]:  # privates Auto: Kosten statt Erstattung
+                if b["typ"] == "fest" and b.get("teil") == "abrechnung":
+                    continue
+                if any(w["id"] == "app:erst_eur" for w in b["werte"]) and not any(w["id"] == "app:strom_eur" or w["id"] == "app:summe_eur" for w in b["werte"]):
+                    b = {**b, "titel": "Ladekosten" if b["titel"] == "Erstattung" else b["titel"], "werte": [{**w, "id": "app:pkw_eur"} if w["id"] == "app:erst_eur" else w for w in b["werte"]]}
             if b["typ"] == "analyse":
                 _, themen, _, braucht = ARTEN[b["art"]]
-                if not any(self.sp.aktiv(t) for t in themen) or (b["titel"] or b["art"] not in ("solar", "heizung")) and b["art"] != "amortisation" and not all(any(q.get(x) for x in g) for g in braucht):
+                if not any(self.sp.aktiv(t) for t in themen) or (b["titel"] or b["art"] not in ("solar", "heizung")) and b["art"] != "amortisation" and not all(any(q.get(x) for x in g) or g == ("einspeisung",) and self.sp.e["optionen"]["null"] for g in braucht) or b["art"] in ("speichercheck", "tagesprofil") and not q.get("einspeisung"):
                     continue
             elif b["werte"]:
                 da = [w for w in b["werte"] if w["id"][:4] != "app:" or w["id"][4:] == "strom_kwh" or w["id"][4:] not in weg and w["id"][4:] in gibt]

@@ -22,7 +22,9 @@ PV = ("pv", "pv2", "pv3")
 AKKU = ("akku1", "akku2", "akku3")
 OFEN = tuple(f"ofen{i}" for i in range(1, 7))
 VORGABE = {
-    "quellen": {q: "" for q in ("strom", "einspeisung", *PV, *(f"{a}_{x}" for a in AKKU for x in ("ein", "aus")), "pkw", "wasser", "gas", "garten", "km", "temperatur", "temperatur2", "wp_strom", "wp_waerme", *OFEN, "oel", "pellets", "fern")},
+    "quellen": {q: "" for q in ("strom", "strom_nt", "einspeisung", "einspeisung2", *PV, *(f"{a}_{x}" for a in AKKU for x in ("ein", "aus")), "pkw", "auto_aus", "wasser", "gas", "garten", "km", "temperatur", "temperatur2", "wp_strom", "wp_waerme", *OFEN, "oel", "fluessig", "pellets", "fern")},
+    # Besonderheiten aus „Mein Zuhause“: Auto ist kein Firmenwagen, Anlage speist nichts ein, Hoch- und Niedertarif, Auto gibt Strom zurück
+    "optionen": {"privat": False, "null": False, "htnt": False, "rueck": False},
     # Angaben zu den Anlagen: Leistung, Kosten, Datum. akku1_dc: lädt direkt aus den Modulen, der Solarzähler sitzt dahinter
     "anlage": {"kwp": None, "kosten": None, "foerderung": None, "laufend": None, "start": "", "akku_kwh": None, "akku_kosten": None, "akku_start": "", "akku1_dc": False, "akku2_dc": False, "akku3_dc": False},
     "frueher": [],
@@ -32,6 +34,7 @@ VORGABE = {
 # Preisfeld: (Helfer aktuell, Helfer neu, Gruppe, Name, Einheit)
 PREISE = {
     "s_ap": ("input_number.strompreis_aktuell", "input_number.nk_strom_arbeitspreis_neu", "strom", "Arbeitspreis", "€/kWh"),
+    "s_nt": ("input_number.hr_strom_niedertarif", None, "strom", "Arbeitspreis Niedertarif", "€/kWh"),
     "s_gp": ("input_number.nk_strom_grundpreis", "input_number.nk_strom_grundpreis_neu", "strom", "Grundpreis", "€/Monat"),
     "g_ap": ("input_number.nk_gas_arbeitspreis", "input_number.nk_gas_arbeitspreis_neu", "gas", "Arbeitspreis", "€/kWh"),
     "g_gp": ("input_number.nk_gas_grundpreis", "input_number.nk_gas_grundpreis_neu", "gas", "Grundpreis", "€/Monat"),
@@ -47,12 +50,14 @@ PREISE = {
     "h_gp": ("input_number.hr_waermepumpe_grundpreis", None, "wp", "Eigener Stromtarif, Grundpreis", "€/Monat"),
     "o_ap": ("input_number.hr_heizoel_preis", None, "oel", "Heizöl", "€/L"),
     "o_hw": ("input_number.hr_heizoel_heizwert", None, "oel", "Heizwert", "kWh/L"),
+    "t_ap": ("input_number.hr_fluessiggas_preis", None, "fluessig", "Flüssiggas", "€/L"),
+    "t_hw": ("input_number.hr_fluessiggas_heizwert", None, "fluessig", "Heizwert", "kWh/L"),
     "l_ap": ("input_number.hr_pellets_preis", None, "pellets", "Pellets", "€/kg"),
     "l_hw": ("input_number.hr_pellets_heizwert", None, "pellets", "Heizwert", "kWh/kg"),
     "f_ap": ("input_number.hr_fernwaerme_arbeitspreis", None, "fern", "Arbeitspreis", "€/kWh"),
     "f_gp": ("input_number.hr_fernwaerme_grundpreis", None, "fern", "Grundpreis", "€/Monat"),
 }
-VORPREIS = {"g_bw": 10, "g_zz": 1, "o_hw": 10, "l_hw": 4.8}
+VORPREIS = {"g_bw": 10, "g_zz": 1, "o_hw": 10, "t_hw": 6.57, "l_hw": 4.8}
 AB = {g: f"input_datetime.nk_{g}_aenderung_ab" for g in ("strom", "gas", "wasser")}
 ENDE = {g: f"input_datetime.nk_{g}_vertragsende" for g in ("strom", "gas", "wasser")}
 ABSCHLAG = {g: f"input_number.nk_{g}_abschlag" for g in ("strom", "gas", "wasser")}
@@ -65,8 +70,8 @@ BRAUCHT = {
     "strom_eur": ["strom"], "haus_eur": ["strom", "pkw"], "pkw_eur": ["pkw"], "erst_eur": ["pkw"], "eigen_eur": ["pv", "einspeisung"], "fw_eur": ["wasser"], "aw_eur": ["wasser"],
     "wasser_eur": ["wasser"], "gas_eur": ["gas"], "summe_eur": ["strom", "wasser", "gas"], "netto_eur": ["strom", "wasser", "gas"],
     "last_kwh": ["strom", "pv"], "einsp_eur": ["einspeisung"], "solar_eur": ["pv", "einspeisung"], "akku_ein": ["akku1_ein"], "akku_aus": ["akku1_aus"],
-    "wp_kwh": ["wp_strom"], "wp_waerme": ["wp_waerme"], "wp_eur": ["wp_strom"], "ofen_kwh": ["ofen1"], "ofen_eur": ["ofen1"], "oel_l": ["oel"], "oel_kwh": ["oel"], "oel_eur": ["oel"], "pel_kg": ["pellets"], "pel_kwh": ["pellets"], "pel_eur": ["pellets"], "fern_kwh": ["fern"], "fern_eur": ["fern"],
-    "heiz_kwh": ["gas", "wp_waerme", "ofen1", "oel", "pellets", "fern"], "heiz_eur": ["gas", "wp_strom", "ofen1", "oel", "pellets", "fern"],
+    "wp_kwh": ["wp_strom"], "wp_waerme": ["wp_waerme"], "wp_eur": ["wp_strom"], "ofen_kwh": ["ofen1"], "ofen_eur": ["ofen1"], "oel_l": ["oel"], "oel_kwh": ["oel"], "oel_eur": ["oel"], "flu_l": ["fluessig"], "flu_kwh": ["fluessig"], "flu_eur": ["fluessig"], "auto_ein": ["pkw"], "auto_aus": ["auto_aus"], "ht_kwh": ["strom"], "nt_kwh": ["strom_nt"], "pel_kg": ["pellets"], "pel_kwh": ["pellets"], "pel_eur": ["pellets"], "fern_kwh": ["fern"], "fern_eur": ["fern"],
+    "heiz_kwh": ["gas", "wp_waerme", "ofen1", "oel", "fluessig", "pellets", "fern"], "heiz_eur": ["gas", "wp_strom", "ofen1", "oel", "fluessig", "pellets", "fern"],
 }
 # Verhältnisse werden aus den Summen gerechnet, nie selbst aufsummiert: (Zähler, Nenner, Faktor)
 QUOTEN = {"autarkie": ("eigen_kwh", "last_kwh", 100), "eigenquote": ("eigen_kwh", "pv_kwh", 100), "akku_eta": ("akku_aus", "akku_ein", 100), "jaz": ("wp_waerme", "wp_kwh", 1)}
@@ -75,12 +80,12 @@ ZAEHLER = {"strom": "Strom", "pkw": "Ladestrom", "wasser": "Wasser", "gas": "Gas
 
 
 # Was beim ersten Start abgefragt wird: Thema -> Messgeräte, die dazu gehören
-HEIZ = {"gas": ["gas"], "wp": ["wp_strom", "wp_waerme"], "ofen": list(OFEN), "oel": ["oel"], "pellets": ["pellets"], "fern": ["fern"]}
-THEMEN = {"strom": ["strom"], "wasser": ["wasser", "garten"], **{k: [*v, "temperatur", "temperatur2"] for k, v in HEIZ.items()}, "pkw": ["pkw", "km"], "pv": [*PV, "einspeisung", "strom"], "akku": [f"{a}_{x}" for a in AKKU for x in ("ein", "aus")],
+HEIZ = {"gas": ["gas"], "wp": ["wp_strom", "wp_waerme"], "ofen": list(OFEN), "oel": ["oel"], "fluessig": ["fluessig"], "pellets": ["pellets"], "fern": ["fern"]}
+THEMEN = {"strom": ["strom", "strom_nt"], "wasser": ["wasser", "garten"], **{k: [*v, "temperatur", "temperatur2"] for k, v in HEIZ.items()}, "pkw": ["pkw", "km", "auto_aus"], "pv": [*PV, "einspeisung", "einspeisung2", "strom", "strom_nt"], "akku": [f"{a}_{x}" for a in AKKU for x in ("ein", "aus")],
           "klima": [], "mieter": [], "kosten": [], "betrieb": [], "zaehler": []}
-WEG = {"strom": ["strom_kwh", "strom_eur", "haus_kwh", "haus_eur"], "gas": ["gas_m3", "gas_kwh", "gas_eur", "kwh_hgt"], "wasser": ["wasser_m3", "wasser_eur", "fw_eur", "aw_eur", "garten_m3", "garten_eur"],
-       "pkw": ["pkw_kwh", "pkw_eur", "erst_eur", "km"], "pv": ["pv_kwh", "einsp_kwh", "eigen_kwh", "eigen_eur", "einsp_eur", "solar_eur", "last_kwh", "autarkie", "eigenquote"], "akku": ["akku_ein", "akku_aus", "akku_eta"],
-       "wp": ["wp_kwh", "wp_waerme", "wp_eur", "jaz"], "ofen": ["ofen_kwh", "ofen_eur"], "oel": ["oel_l", "oel_kwh", "oel_eur"], "pellets": ["pel_kg", "pel_kwh", "pel_eur"], "fern": ["fern_kwh", "fern_eur"]}
+WEG = {"strom": ["strom_kwh", "strom_eur", "haus_kwh", "haus_eur", "ht_kwh", "nt_kwh"], "gas": ["gas_m3", "gas_kwh", "gas_eur", "kwh_hgt"], "wasser": ["wasser_m3", "wasser_eur", "fw_eur", "aw_eur", "garten_m3", "garten_eur"],
+       "pkw": ["pkw_kwh", "pkw_eur", "erst_eur", "km", "auto_ein", "auto_aus"], "pv": ["pv_kwh", "einsp_kwh", "eigen_kwh", "eigen_eur", "einsp_eur", "solar_eur", "last_kwh", "autarkie", "eigenquote"], "akku": ["akku_ein", "akku_aus", "akku_eta"],
+       "wp": ["wp_kwh", "wp_waerme", "wp_eur", "jaz"], "ofen": ["ofen_kwh", "ofen_eur"], "oel": ["oel_l", "oel_kwh", "oel_eur"], "fluessig": ["flu_l", "flu_kwh", "flu_eur"], "pellets": ["pel_kg", "pel_kwh", "pel_eur"], "fern": ["fern_kwh", "fern_eur"]}
 
 
 def lade_einstellungen():
@@ -166,15 +171,23 @@ class Preise:
         return self._m[d]
 
 
-def tageswert(d, q, P, erst, dc=()):
+def tageswert(d, q, P, erst, dc=(), opt=None):
     """Mengen und Kosten eines Tages. q: Rohwerte, erst: erster Messtag je Zähler."""
     p, n = P(d), monthrange(d.year, d.month)[1]
     aktiv = lambda z: z in erst and d >= erst[z]
     r = {}
-    s, k, w, g = (q.get(x) for x in ("strom", "pkw", "wasser", "gas"))
-    r["strom_kwh"], r["pkw_kwh"], r["wasser_m3"], r["gas_m3"], r["pv_kwh"], r["einsp_kwh"], r["km"] = s, k, w, g, q.get("pv"), q.get("einspeisung"), q.get("km")
+    opt = opt or {}
     su = lambda l: None if all(q.get(x) is None for x in l) else sum(q.get(x) or 0 for x in l)
-    pv, ein, aus = su(PV), su([f"{a}_ein" for a in AKKU]), su([f"{a}_aus" for a in AKKU])
+    s, k, w, g, nt, rueck = su(("strom", "strom_nt")), q.get("pkw"), q.get("wasser"), q.get("gas"), q.get("strom_nt"), q.get("auto_aus")
+    if nt is not None:
+        r["ht_kwh"], r["nt_kwh"] = q.get("strom") or 0, nt
+    if rueck is not None:  # Was das Auto ins Haus zurückgibt, ist kein Ladestrom fürs Fahren
+        r["auto_ein"], r["auto_aus"] = k or 0, rueck
+        k = (k or 0) - rueck
+    pv, ein, aus, einsp = su(PV), su([f"{a}_ein" for a in AKKU]), su([f"{a}_aus" for a in AKKU]), su(("einspeisung", "einspeisung2"))
+    if einsp is None and opt.get("null"):
+        einsp = 0.0
+    r["strom_kwh"], r["pkw_kwh"], r["wasser_m3"], r["gas_m3"], r["pv_kwh"], r["einsp_kwh"], r["km"] = s, k, w, g, q.get("pv"), None if opt.get("null") and not einsp else einsp, q.get("km")
     r["akku_ein"], r["akku_aus"] = ein, aus
     if pv is not None:  # Speicher vor dem Wechselrichter: Was hineingeht, sieht der Solarzähler nicht, was herauskommt, schon
         r["pv_kwh"] = max(0.0, pv + sum((q.get(f"{a}_ein") or 0) - (q.get(f"{a}_aus") or 0) for a in dc))
@@ -182,11 +195,11 @@ def tageswert(d, q, P, erst, dc=()):
         r["haus_kwh"] = s - (k or 0)
     if g is not None:
         r["gas_kwh"] = g * p["g_bw"] * p["g_zz"]
-    if pv is not None and q.get("einspeisung") is not None:
+    if pv is not None and einsp is not None:
         netz = [a for a in AKKU if a not in dc and (q.get(f"{a}_ein") is not None or q.get(f"{a}_aus") is not None)]
-        e = pv - q["einspeisung"] + sum((q.get(f"{a}_aus") or 0) - (q.get(f"{a}_ein") or 0) for a in netz)
+        e = pv - einsp + sum((q.get(f"{a}_aus") or 0) - (q.get(f"{a}_ein") or 0) for a in netz)
         r["eigen_kwh"] = e if netz else max(0.0, e)
-        r["eigen_eur"], r["einsp_eur"] = r["eigen_kwh"] * p["s_ap"], q["einspeisung"] * p["e_ap"]
+        r["eigen_eur"], r["einsp_eur"] = r["eigen_kwh"] * p["s_ap"], einsp * p["e_ap"]
         r["solar_eur"] = r["eigen_eur"] + r["einsp_eur"]
         if s is not None:
             r["last_kwh"] = max(0.0, s + r["eigen_kwh"])
@@ -194,10 +207,12 @@ def tageswert(d, q, P, erst, dc=()):
     if t is not None:
         r["hgt"] = 20 - t if t < 15 else 0.0
     if aktiv("strom"):
-        r["strom_eur"] = (s or 0) * p["s_ap"] + p["s_gp"] / n
+        r["strom_eur"] = ((s or 0) - (nt or 0)) * p["s_ap"] + (nt or 0) * (p["s_nt"] or p["s_ap"]) + p["s_gp"] / n
         r["haus_eur"] = r["strom_eur"] - (k or 0) * p["s_ap"]
     if k is not None:
-        r["pkw_eur"], r["erst_eur"] = k * p["s_ap"], k * p["p_ap"]
+        r["pkw_eur"] = k * p["s_ap"]
+        if not opt.get("privat"):
+            r["erst_eur"] = k * p["p_ap"]
     if aktiv("wasser"):
         r["fw_eur"] = (w or 0) * p["w_ap"] + p["w_gp"] / n
         # Gartenwasser läuft nicht in den Kanal
@@ -214,16 +229,16 @@ def tageswert(d, q, P, erst, dc=()):
     r["ofen_kwh"] = su(OFEN)
     if r["ofen_kwh"] is not None:
         r["ofen_eur"] = r["ofen_kwh"] * p["s_ap"]
-    for z, m, kwh, eur, ap, hw in (("oel", "oel_l", "oel_kwh", "oel_eur", "o_ap", "o_hw"), ("pellets", "pel_kg", "pel_kwh", "pel_eur", "l_ap", "l_hw")):
+    for z, m, kwh, eur, ap, hw in (("oel", "oel_l", "oel_kwh", "oel_eur", "o_ap", "o_hw"), ("fluessig", "flu_l", "flu_kwh", "flu_eur", "t_ap", "t_hw"), ("pellets", "pel_kg", "pel_kwh", "pel_eur", "l_ap", "l_hw")):
         if q.get(z) is not None:
             r[m], r[kwh], r[eur] = q[z], q[z] * p[hw], q[z] * p[ap]
     if aktiv("fern"):
         r["fern_kwh"], r["fern_eur"] = q.get("fern") or 0, (q.get("fern") or 0) * p["f_ap"] + p["f_gp"] / n
-    for f, l in (("heiz_kwh", ("gas_kwh", "wp_waerme", "ofen_kwh", "oel_kwh", "pel_kwh", "fern_kwh")), ("heiz_eur", ("gas_eur", "wp_eur", "ofen_eur", "oel_eur", "pel_eur", "fern_eur"))):
+    for f, l in (("heiz_kwh", ("gas_kwh", "wp_waerme", "ofen_kwh", "oel_kwh", "flu_kwh", "pel_kwh", "fern_kwh")), ("heiz_eur", ("gas_eur", "wp_eur", "ofen_eur", "oel_eur", "flu_eur", "pel_eur", "fern_eur"))):
         if any(r.get(x) is not None for x in l):
             r[f] = sum(r.get(x) or 0 for x in l)
     # Strom für Wärmepumpe und Öfen steckt schon im Netzbezug, außer die Wärmepumpe hat einen eigenen Tarif und Zähler
-    teile = [r[f] for f in ("strom_eur", "wasser_eur", "gas_eur", "oel_eur", "pel_eur", "fern_eur", *(["wp_eur"] if p["h_ap"] else [])) if f in r]
+    teile = [r[f] for f in ("strom_eur", "wasser_eur", "gas_eur", "oel_eur", "flu_eur", "pel_eur", "fern_eur", *(["wp_eur"] if p["h_ap"] else [])) if f in r]
     if teile:
         r["summe_eur"] = sum(teile)
         r["netto_eur"] = r["summe_eur"] - (r.get("erst_eur") or 0)
@@ -275,11 +290,13 @@ class Speicher:
 
     def quellen(self):
         ja = {z for t, l in THEMEN.items() if self.aktiv(t) for z in l}
+        o = self.e["optionen"]
+        ja -= {k for k, f in (("strom_nt", "htnt"), ("auto_aus", "rueck")) if not o[f]} | ({"einspeisung", "einspeisung2"} if o["null"] else set())
         return {k: v for k, v in self.e["quellen"].items() if v and k in ja}
 
     def weg(self):
         """Werte, die nicht ausgewählt sind und deshalb nirgends auftauchen sollen"""
-        return [f for t, l in WEG.items() if not self.aktiv(t) for f in l] + ([] if any(self.aktiv(t) for t in HEIZ) else ["hgt", "heiz_kwh", "heiz_eur"])
+        return [f for t, l in WEG.items() if not self.aktiv(t) for f in l] + (["erst_eur"] if self.e["optionen"]["privat"] and self.aktiv("pkw") else []) + ([] if any(self.aktiv(t) for t in HEIZ) else ["hgt", "heiz_kwh", "heiz_eur"])
 
     async def lade(self, neu=False):
         async with self.sperre:
@@ -306,7 +323,7 @@ class Speicher:
                 st = staende.setdefault(name, {})
                 for r in stat.get(sid, []):
                     d = (datetime.fromtimestamp(r["start"] / 1000, self.tz) + timedelta(hours=12)).date()
-                    if name == "oel" and r.get("change") is not None and self.e.get("oel_m3"):
+                    if name in ("oel", "fluessig") and r.get("change") is not None and self.e.get(f"{name}_m3"):
                         r = {**r, "change": r["change"] * 1000}  # Home Assistant liefert Volumen in m³
                     v = r.get("mean") if name.startswith("temperatur") else r.get("change")
                     if r.get("state") is not None:
@@ -356,7 +373,7 @@ class Speicher:
             rest += self.z.get("garten", {}).get(d) or 0
             abzug[d] = max(0.0, min(rest, self.z.get("wasser", {}).get(d) or 0))
             rest -= abzug[d]
-        self.satz = {d: tageswert(d, {**{k: v.get(d) for k, v in self.z.items()}, "abzug": abzug.get(d)}, self.P, self.erst, self.dc()) for d in tage(anfang, self.heute())}
+        self.satz = {d: tageswert(d, {**{k: v.get(d) for k, v in self.z.items()}, "abzug": abzug.get(d)}, self.P, self.erst, self.dc(), self.e["optionen"]) for d in tage(anfang, self.heute())}
 
     # ---------- Auswertung ----------
     def gueltig(self, feld, d):
@@ -425,7 +442,7 @@ class Speicher:
                     return w[vorjahr(d)]
                 m = [w[x] for x in letzte if x in w]
                 return sum(m) / len(m) if m else None
-            kunst = {d: tageswert(d, {z: menge(z, d) for z in self.z if z not in ("km", "temperatur")}, self.P, self.erst, self.dc()) for d in rest}
+            kunst = {d: tageswert(d, {z: menge(z, d) for z in self.z if z not in ("km", "temperatur")}, self.P, self.erst, self.dc(), self.e["optionen"]) for d in rest}
             prog = summe({**self.satz, **kunst}, alle)
             prog = {f: round(v, 4) for f, v in prog.items() if f not in ("hgt", "km", *VERHAELTNIS)}
         luecken = []

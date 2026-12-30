@@ -1,3 +1,13 @@
+## 1.17.0
+- „Mein Zuhause“ richtet jetzt alles ein: Aus deinen Angaben folgen die nötigen Messwerte, Zähler, Berichte und Entitäten, mit Vorschlägen für passende Sensoren
+- Füllstand für Öl, Flüssiggas, Pellets und Holz wird gleich mit angelegt, auch mit Sensor im Tank. Neu: Flüssiggas mit Tank als Heizung
+- Solaranlage im Detail: mehrere Dachflächen, Überschuss, Volleinspeisung, beides oder Nulleinspeisung, bis zu drei Wechselrichter, drei Bauarten für Speicher, Speicher am Balkonkraftwerk
+- E-Auto: privat oder Firmenwagen, Plug-in-Hybrid, Auto als Speicher für das Haus
+- Hoch- und Niedertarif mit zwei Zählwerken, Zentralheizung mit Heizkostenverteilern
+- Neue Seite „Änderungen bestätigen“: Passt etwas nicht mehr zu deinen Angaben, wird es erst nach deiner Bestätigung gelöscht. Alte Angaben lassen sich zurückholen
+- 14 neue Kennzahlen als Entitäten, zum Beispiel Füllstand, Reichweite, Arbeitszahl und Ladekosten
+- My home now sets up meters, sensors, reports and entities from your details, with tank levels, detailed solar, battery and car setups, and a page to confirm or undo changes
+
 ## 1.16.3
 - Handbuch und Beschreibung ergänzt: alle Funktionen im Überblick, neue Hilfen bei Problemen, Speicherorte
 - Manual and description updated

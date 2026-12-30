@@ -17,7 +17,7 @@ SONNE = (3, 5, 9, 12, 13, 13, 13, 12, 9, 6, 3, 2)
 HEIZEN = (17, 15, 13, 8, 4, 1.3, 1.3, 1.4, 3, 8, 12, 16)
 WASSER_SCHNITT = 122  # Liter je Person und Tag, BDEW für 2024
 SPEICHER = 0.9        # angenommener Wirkungsgrad beim Speicher-Check
-SYSTEME = {"gas": ("Gas", "gas_kwh", "gas_eur"), "wp": ("Wärmepumpe", "wp_waerme", "wp_eur"), "ofen": ("Elektroheizung", "ofen_kwh", "ofen_eur"), "oel": ("Heizöl", "oel_kwh", "oel_eur"), "pellets": ("Pellets", "pel_kwh", "pel_eur"), "fern": ("Fernwärme", "fern_kwh", "fern_eur")}
+SYSTEME = {"gas": ("Gas", "gas_kwh", "gas_eur"), "wp": ("Wärmepumpe", "wp_waerme", "wp_eur"), "ofen": ("Elektroheizung", "ofen_kwh", "ofen_eur"), "oel": ("Heizöl", "oel_kwh", "oel_eur"), "fluessig": ("Flüssiggas", "flu_kwh", "flu_eur"), "pellets": ("Pellets", "pel_kwh", "pel_eur"), "fern": ("Fernwärme", "fern_kwh", "fern_eur")}
 _stunden = {}
 
 
@@ -91,7 +91,7 @@ async def solar(en, von, bis):
         k.append(["Autarkiegrad", mit(s["autarkie"], "%"), "vom Verbrauch im Haus"])
     if "solar_eur" in s:
         k.append(["Nutzen", eur(s["solar_eur"]), f"davon {eur(s['einsp_eur'])} Vergütung" if s.get("einsp_eur") else "gesparter Strom"])
-    if not sp.quellen().get("einspeisung"):
+    if not sp.quellen().get("einspeisung") and not sp.e["optionen"]["null"]:
         hin.append("Ohne Zähler für die Einspeisung lässt sich nicht sagen, wie viel Strom du selbst nutzt. Ordne ihn unter Einstellungen, Messgeräte zu.")
     elif "autarkie" not in s:
         hin.append("Für den Autarkiegrad fehlt der Zähler für den Netzbezug.")
@@ -208,7 +208,7 @@ async def speichercheck(en, von, bis):
     q, h = sp.quellen(), sp.heute()
     if not q.get("einspeisung") or not q.get("strom"):
         return fehlt("Dafür braucht die App die Zähler für Netzbezug und Einspeisung.")
-    W = await stunden(sp, {"netz": ["strom"], "einsp": ["einspeisung"]}, h - timedelta(365), h - timedelta(1))
+    W = await stunden(sp, {"netz": ["strom", "strom_nt"], "einsp": ["einspeisung", "einspeisung2"]}, h - timedelta(365), h - timedelta(1))
     t = sorted(set(W["netz"]) & set(W["einsp"]))
     if len(t) < 24 * 14:
         return fehlt("Dafür braucht die App mindestens zwei Wochen Stundenwerte.")
@@ -240,7 +240,7 @@ async def tagesprofil(en, von, bis):
     if not q.get("einspeisung") or not q.get("strom"):
         return fehlt("Dafür braucht die App die Zähler für Netzbezug und Einspeisung.")
     ende = min(bis, sp.heute())
-    W = await stunden(sp, {"netz": ["strom"], "einsp": ["einspeisung"], "pv": PV}, max(von, ende - timedelta(365)), ende)
+    W = await stunden(sp, {"netz": ["strom", "strom_nt"], "einsp": ["einspeisung", "einspeisung2"], "pv": PV}, max(von, ende - timedelta(365)), ende)
     if len(W["netz"]) < 48:
         return fehlt("Für diesen Zeitraum gibt es noch keine Stundenwerte.")
     n, r = {}, {k: [0.0] * 24 for k in W}
@@ -271,7 +271,7 @@ async def grundlast(en, von, bis):
         return fehlt("Ordne zuerst deinen Stromzähler zu.")
     ende = min(bis, sp.heute())
     netz = [x for a in AKKU if a not in sp.dc() for x in (f"{a}_aus",)]
-    W = await stunden(sp, {"netz": ["strom"], "pv": PV, "einsp": ["einspeisung"], "aus": netz, "ein": [x.replace("_aus", "_ein") for x in netz], "heiz": ["wp_strom", *OFEN]}, max(von, ende - timedelta(365)), ende)
+    W = await stunden(sp, {"netz": ["strom", "strom_nt"], "pv": PV, "einsp": ["einspeisung", "einspeisung2"], "aus": netz, "ein": [x.replace("_aus", "_ein") for x in netz], "heiz": ["wp_strom", *OFEN]}, max(von, ende - timedelta(365)), ende)
     je = {}
     for t, v in W["netz"].items():
         d = datetime.fromtimestamp(t / 1000, sp.tz)
@@ -372,17 +372,41 @@ async def ofen(en, von, bis):
     return {"karten": k, "hinweise": hin, "tabelle": {"kopf": ["Gerät", "Strom", "Kosten"], "zeilen": [[n, mit(w, "kWh", 1), eur(e)] for n, w, e in z]}}
 
 
+def reicht(rest, d, jahr):
+    """(Rest, Tag), an dem ein Vorrat bei üblichem Verlauf über die Heizmonate leer ist"""
+    for _ in range(1500):
+        laenge = ((d.replace(day=28) + timedelta(4)).replace(day=1) - timedelta(1)).day
+        rest -= jahr * HEIZEN[d.month - 1] / 100 / laenge
+        if rest <= 0:
+            break
+        d += timedelta(1)
+    return rest, d
+
+
+def vorratsstand(sp, platz):
+    """Letzter abgelesener Vorrat und wie lange er reicht, für die Kennzahlen"""
+    q, feld = sp.quellen().get(platz, ""), {"oel": "oel_l", "fluessig": "flu_l", "pellets": "pel_kg"}[platz]
+    z = next((x for x in sp.zaehler.l if f"auswertungen:{x['id']}" == q), None)
+    if not z or not z["ablesungen"]:
+        return None
+    a = z["ablesungen"][-1]
+    stand, tag = a["stand"] if a.get("start") is None else a["start"], datetime.fromisoformat(a["zeit"]).date()
+    j, _ = jahreswert(sp, feld, HEIZEN)
+    rest, d = reicht(stand, tag, j) if j else (1, tag)
+    return {"stand": stand, "bis": d.isoformat() if rest <= 0 else None}
+
+
 async def vorrat(en, von, bis):
     """Heizöl und Pellets: Verbrauch, Kosten und wie lange der Vorrat noch reicht"""
     sp = en.sp
     s, P, k, hin, zeilen = sp.auswertung(von, bis)["summe"], sp.P(min(bis, sp.heute())), [], [], []
-    for t, m, eu, n, e in (("oel", "oel_l", "oel_eur", "Heizöl", "L"), ("pellets", "pel_kg", "pel_eur", "Pellets", "kg")):
+    for t, m, eu, n, e in (("oel", "oel_l", "oel_eur", "Heizöl", "L"), ("fluessig", "flu_l", "flu_eur", "Flüssiggas", "L"), ("pellets", "pel_kg", "pel_eur", "Pellets", "kg")):
         if m not in s:
             continue
         k += [[n, mit(s[m], e), eur(s[eu])]]
         j, _ = jahreswert(sp, m, HEIZEN)
         if j:
-            k.append([f"{n} im Jahr", mit(j, e), eur(j * P["o_ap" if t == "oel" else "l_ap"])])
+            k.append([f"{n} im Jahr", mit(j, e), eur(j * P[{"oel": "o_ap", "fluessig": "t_ap"}.get(t, "l_ap")])])
         q = sp.quellen().get(t, "")
         zl = next((x for x in sp.zaehler.l if f"auswertungen:{x['id']}" == q), None)
         y = sp.zaehler.zeige(zl) if zl else None
@@ -393,13 +417,7 @@ async def vorrat(en, von, bis):
             for x in [x for x in y["fuellungen"] if x["zeit"][:10] <= bis.isoformat()][-8:]:
                 zeilen.append([datum(x["zeit"][:10]), n, mit(x["menge"], e), "–" if x["preis"] is None else eur(x["preis"] * f), "–" if x["betrag"] is None else eur(x["betrag"]), "–" if x["misch"] is None else eur(x["misch"] * f)])
         if y and y["sinkt"] and y["stand"] is not None and j:
-            rest, d = y["stand"], datetime.fromisoformat(y["zeit"]).date()
-            for _ in range(1500):
-                laenge = ((d.replace(day=28) + timedelta(4)).replace(day=1) - timedelta(1)).day
-                rest -= j * HEIZEN[d.month - 1] / 100 / laenge
-                if rest <= 0:
-                    break
-                d += timedelta(1)
+            rest, d = reicht(y["stand"], datetime.fromisoformat(y["zeit"]).date(), j)
             k.append(["Reicht bis", datum(d.isoformat()) if rest <= 0 else "über 4 Jahre", f"bei {mit(y['stand'], e)} Vorrat"])
             if rest <= 0:
                 hin.append(f"Rechne mit einer Bestellung spätestens im {['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'][(d - timedelta(42)).month - 1]} {(d - timedelta(42)).year}, dann bleiben sechs Wochen Reserve.")
@@ -453,11 +471,14 @@ async def wagen(en, von, bis):
     s, ende = A["summe"], min(bis, sp.heute())
     if "pkw_kwh" not in s:
         return fehlt("Ordne zuerst den Zähler für den Ladestrom zu.")
-    k, hin = [["Zu Hause geladen", mit(s["pkw_kwh"], "kWh"), eur(s.get("erst_eur"))]], []
+    k, hin = [["Zu Hause geladen", mit(s["pkw_kwh"], "kWh"), eur(s.get("erst_eur", s["pkw_eur"]))]], []
+    if s.get("auto_aus"):
+        k.append(["Zurück ins Haus", mit(s["auto_aus"], "kWh"), f"geladen {mit(s['auto_ein'], 'kWh')}"])
+        hin.append("Oben steht, was im Auto geblieben ist. Strom, den das Auto ans Haus zurückgibt, ist abgezogen.")
     if s.get("km"):
-        k += [["Gefahren", mit(s["km"], "km"), "laut Kilometerstand"], ["Je 100 km", mit(s["pkw_kwh"] / s["km"] * 100, "kWh", 1), "nur zu Hause geladen"], ["Kosten je 100 km", eur(s["erst_eur"] / s["km"] * 100), "ohne Laden unterwegs"]]
+        k += [["Gefahren", mit(s["km"], "km"), "laut Kilometerstand"], ["Je 100 km", mit(s["pkw_kwh"] / s["km"] * 100, "kWh", 1), "nur zu Hause geladen"], ["Kosten je 100 km", eur(s.get("erst_eur", s["pkw_eur"]) / s["km"] * 100), "ohne Laden unterwegs"]]
     q = sp.quellen()
-    W = await stunden(sp, {"auto": ["pkw"], "pv": PV, "einsp": ["einspeisung"]}, max(von, ende - timedelta(365)), ende)
+    W = await stunden(sp, {"auto": ["pkw"], "pv": PV, "einsp": ["einspeisung", "einspeisung2"]}, max(von, ende - timedelta(365)), ende)
     ges = sum(W["auto"].values())
     if ges > 1:
         nacht = sum(v for t, v in W["auto"].items() if not 6 <= datetime.fromtimestamp(t / 1000, sp.tz).hour < 22)
@@ -497,8 +518,8 @@ async def miete(en, von, bis):
 ARTEN = {
     "solar": ("Solaranlage im Überblick", ["pv"], solar, [PV]), "amortisation": ("Amortisation", ["pv"], amortisation, [PV, ("einspeisung",)]), "speicher": ("Speicher", ["akku"], speicher, [tuple(f"{a}_aus" for a in AKKU)]),
     "speichercheck": ("Speicher-Check", ["pv"], speichercheck, [("strom",), ("einspeisung",)]), "tagesprofil": ("Tagesverlauf", ["pv"], tagesprofil, [("strom",), ("einspeisung",)]), "grundlast": ("Grundlast", ["strom", "pv"], grundlast, [("strom",)]),
-    "heizung": ("Heizkosten im Überblick", list(HEIZ), heizung, [("gas", "wp_strom", *OFEN, "oel", "pellets", "fern")]), "waermepumpe": ("Wärmepumpe", ["wp"], waermepumpe, [("wp_strom",)]), "ofen": ("Elektroheizung", ["ofen"], ofen, [OFEN]),
-    "vorrat": ("Vorrat und Reichweite", ["oel", "pellets"], vorrat, [("oel", "pellets")]), "wasser": ("Wasser-Check", ["wasser"], wasser, [("wasser",)]), "wagen": ("Verbrauch des Autos", ["pkw"], wagen, [("pkw",)]), "miete": ("Betriebskosten-Spiegel", ["mieter", "kosten"], miete, []),
+    "heizung": ("Heizkosten im Überblick", list(HEIZ), heizung, [("gas", "wp_strom", *OFEN, "oel", "fluessig", "pellets", "fern")]), "waermepumpe": ("Wärmepumpe", ["wp"], waermepumpe, [("wp_strom",)]), "ofen": ("Elektroheizung", ["ofen"], ofen, [OFEN]),
+    "vorrat": ("Vorrat und Reichweite", ["oel", "fluessig", "pellets"], vorrat, [("oel", "fluessig", "pellets")]), "wasser": ("Wasser-Check", ["wasser"], wasser, [("wasser",)]), "wagen": ("Verbrauch des Autos", ["pkw"], wagen, [("pkw",)]), "miete": ("Betriebskosten-Spiegel", ["mieter", "kosten"], miete, []),
     "stromfresser": ("Stromfresser und Dauerläufer", ["strom", "pv", "betrieb"], stromfresser, []), "sensorcheck": ("Sensor-Check", list(THEMEN), sensorcheck, []),
     **{k: (n, list(THEMEN), f, []) for k, n, f in (("ent_inventur", "Inventur", inventur), ("ent_ordnung", "Ordnung", ordnung), ("ent_ausfall", "Nicht erreichbar", ausfaelle), ("ent_batterie", "Batterien", batterien), ("ent_laufzeit", "Laufzeiten", laufzeiten))},
 }

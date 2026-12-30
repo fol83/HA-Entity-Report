@@ -4,18 +4,19 @@ import json
 import math
 import re
 import secrets
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 
 import analyse
+import bedarf
 import ha
-from daten import ENDE, datum, tage
+from daten import AKKU, ENDE, PV, datum
 from sprache import T, zahl_lesen
 from zaehler import Falsch, Zaehler, slug
 
 LABEL = "Mein Zuhause"
 ROLLE = ("eigentuemer", "vermieter", "mieter")
 ART = ("efh", "dhh", "rh", "mfh", "whg", "gewerbe")
-HEIZ = ("gas", "oel", "fern", "wp", "pellets", "ofen", "kamin")
+HEIZ = ("gas", "oel", "fluessig", "fern", "wp", "pellets", "ofen", "kamin")
 # Laufende Kosten: Kennung -> (Kostenart, Zeichen, Farbe, üblicher Verteilerschlüssel oder "" wenn nicht auf Mieter umlegbar)
 KOSTEN = {
     "miete": ("Miete", "home", "aw", ""), "kredit": ("Kredit", "home", "aw", ""), "hausgeld": ("Hausgeld", "home", "aw", ""), "grundsteuer": ("Grundsteuer", "bericht", "fw", "flaeche"), "muell": ("Müllabfuhr", "tonne", "pv", "personen"), "gebaeude": ("Gebäudeversicherung", "schild", "fw", "flaeche"),
@@ -42,10 +43,14 @@ def _n(v, lo=0.0, hi=1e7):
 
 def pruefe(b, alt=None):
     alt = alt or {}
-    t = lambda k: b.get(k) if isinstance(b.get(k), dict) else {}
+    t = lambda k, o=b: o.get(k) if isinstance(o.get(k), dict) else {}
     wahl = lambda w, m, v="": w if w in m else v
-    flaeche = lambda x: {"an": bool(x.get("an")), "kwp": _n(x.get("kwp"), 0, 1000), "azimut": int(_n(x.get("azimut"), 0, 360) or 0) if x.get("azimut") not in (None, "") else 180, "neigung": int(_n(x.get("neigung"), 0, 90) or 0) if x.get("neigung") not in (None, "") else 30}
-    k, s, w, alte = t("kamin"), t("strom"), t("wasser"), {x["id"]: x for x in alt.get("kosten", [])}
+    ganz = lambda v, lo, hi, d: int(_n(v, lo, hi)) if v not in (None, "") else d
+    dach = lambda x, n=30: {"name": str(x.get("name") or "").strip()[:30], "kwp": _n(x.get("kwp"), 0, 1000), "azimut": ganz(x.get("azimut"), 0, 360, 180), "neigung": ganz(x.get("neigung"), 0, 90, n)}
+    k, s, w, pv, ba, ak, wp, au, alte = t("kamin"), t("strom"), t("wasser"), t("pv"), t("balkon"), t("akku"), t("wp"), t("auto"), {x["id"]: x for x in alt.get("kosten", [])}
+    fl = pv.get("flaechen") if isinstance(pv.get("flaechen"), list) and pv["flaechen"] else [pv] if pv.get("kwp") not in (None, "") else [{}]
+    if "auto" not in b and (s.get("wallbox") or s.get("firma")):  # Angaben aus Version 1.16
+        au = {"an": True, "wer": "firma" if s.get("firma") else "privat"}
     kosten = []
     for x in (b.get("kosten") or [])[:40]:
         if not isinstance(x, dict):
@@ -55,10 +60,16 @@ def pruefe(b, alt=None):
         if not name or not betrag:
             continue
         i = re.sub(r"\W", "", str(x.get("id") or ""))[:12] or secrets.token_hex(4)
-        kosten.append({"id": i, "art": x["art"] if x.get("art") in KOSTEN else "", "name": name, "betrag": round(betrag, 2), "takt": wahl(x.get("takt"), JAHR, "jahr"), "termin": (datum(x.get("termin")) or date(1970, 1, 1)).isoformat() if datum(x.get("termin")) else "", "buchung": alte.get(i, {}).get("buchung", "")})
-    return {"rolle": wahl(b.get("rolle"), ROLLE), "art": wahl(b.get("art"), ART), "flaeche": _n(b.get("flaeche"), 1, 1e6), "personen": _n(b.get("personen"), 1, 1000), "wohnungen": _n(b.get("wohnungen"), 1, 1000), "baujahr": int(_n(b.get("baujahr"), 1000, 2100) or 0) or None,
-            "heiz": [x for x in HEIZ if x in (b.get("heiz") or [])], "warmwasser": wahl(b.get("warmwasser"), ("heizung", "strom", "solar")), "kamin": {"rm": _n(k.get("rm"), 0, 1000), "preis": _n(k.get("preis"), 0, 10000), "stunden": _n(k.get("stunden"), 0, 9000), "lohn": _n(k.get("lohn"), 0, 1000)},
-            "strom": {"tarif": wahl(s.get("tarif"), ("fest", "dynamisch", "htnt"), "fest"), "wallbox": bool(s.get("wallbox")), "firma": bool(s.get("firma"))}, "pv": flaeche(t("pv")), "balkon": flaeche(t("balkon")), "akku": {"an": bool(t("akku").get("an")), "kwh": _n(t("akku").get("kwh"), 0, 1000)},
+        kosten.append({"id": i, "art": x["art"] if x.get("art") in KOSTEN else "", "name": name, "betrag": round(betrag, 2), "takt": wahl(x.get("takt"), JAHR, "jahr"), "termin": datum(x.get("termin")).isoformat() if datum(x.get("termin")) else "", "buchung": alte.get(i, {}).get("buchung", "")})
+    auto = {"an": bool(au.get("an")), "wer": wahl(au.get("wer"), ("privat", "firma", "beides"), "privat"), "antrieb": wahl(au.get("antrieb"), ("elektro", "hybrid"), "elektro"), "rueck": wahl(au.get("rueck"), ("nein", "haus", "netz"), "nein"), "kwh": _n(au.get("kwh"), 0, 1000)}
+    return {"rolle": wahl(b.get("rolle"), ROLLE), "art": wahl(b.get("art"), ART), "flaeche": _n(b.get("flaeche"), 1, 1e6), "personen": _n(b.get("personen"), 1, 1000), "wohnungen": _n(b.get("wohnungen"), 1, 1000), "baujahr": ganz(b.get("baujahr"), 1000, 2100, None),
+            "heiz": [x for x in HEIZ if x in (b.get("heiz") or [])], "zentral": bool(b.get("zentral")), "verteilt": wahl(b.get("verteilt"), ("hkv", "waerme"), "hkv"), "warmwasser": wahl(b.get("warmwasser"), ("heizung", "strom", "bwwp", "solar")), "thermie": bool(b.get("thermie")),
+            "wp": {"art": wahl(wp.get("art"), ("luft", "erde", "wasser")), "eigen": bool(wp.get("eigen")), "waerme": bool(wp.get("waerme", True))}, "ofen": {"n": ganz(t("ofen").get("n"), 1, 6, 1), "nacht": bool(t("ofen").get("nacht"))}, "tank": {x: _n(t("tank").get(x), 0, 1e6) for x in ("oel", "fluessig", "pellets")},
+            "kamin": {"rm": _n(k.get("rm"), 0, 1000), "preis": _n(k.get("preis"), 0, 10000), "stunden": _n(k.get("stunden"), 0, 9000), "lohn": _n(k.get("lohn"), 0, 1000)},
+            "strom": {"tarif": wahl(s.get("tarif"), ("fest", "dynamisch", "htnt"), "fest"), "wallbox": auto["an"], "firma": auto["an"] and auto["wer"] != "privat"}, "auto": auto,
+            "pv": {"an": bool(pv.get("an")), "flaechen": [dach(x) for x in fl[:6] if isinstance(x, dict)], "betrieb": wahl(pv.get("betrieb"), ("ueberschuss", "voll", "gemischt", "null"), "ueberschuss"), "zaehler": max(2 if pv.get("betrieb") == "gemischt" else 1, ganz(pv.get("zaehler"), 1, 3, 1)), "misst": wahl(pv.get("misst"), ("module", "haus"), "module"), "start": datum(pv.get("start")).isoformat() if datum(pv.get("start")) else "", "kosten": _n(pv.get("kosten"), 0, 1e7)},
+            "balkon": {"an": bool(ba.get("an")), **dach(ba, 70), "betrieb": wahl(ba.get("betrieb"), ("ueberschuss", "null"), "ueberschuss"), "speicher": bool(ba.get("speicher")), "kwh": _n(ba.get("kwh"), 0, 100), "misst": wahl(ba.get("misst"), ("module", "haus"), "haus")},
+            "akku": {"an": bool(ak.get("an")), "kwh": _n(ak.get("kwh"), 0, 1000), "aufbau": wahl(ak.get("aufbau"), ("ac", "hybrid", "module"), "ac"), "anzahl": ganz(ak.get("anzahl"), 1, 3, 1), "netz": bool(ak.get("netz")), "kosten": _n(ak.get("kosten"), 0, 1e7)},
             "wasser": {"brunnen": bool(w.get("brunnen")), "zisterne": bool(w.get("zisterne")), "garten": bool(w.get("garten"))}, "kosten": kosten, "entitaeten": bool(b.get("entitaeten", alt.get("entitaeten")))}
 
 
@@ -84,7 +95,7 @@ def ertrag(kwp, azimut, neigung, breite=51.0):
 
 
 def soll(p, breite):
-    l = [ertrag(x["kwp"], x["azimut"], x["neigung"], breite) for x in (p["pv"], p["balkon"]) if x["an"] and x["kwp"]]
+    l = [ertrag(x["kwp"], x["azimut"], x["neigung"], breite) for x in [*(p["pv"]["flaechen"] if p["pv"]["an"] else []), *([p["balkon"]] if p["balkon"]["an"] else [])] if x["kwp"]]
     return [sum(x) for x in zip(*l)] if l else None
 
 
@@ -92,8 +103,8 @@ def im_jahr(k):
     return k["betrag"] * JAHR[k["takt"]]
 
 
-def holz(p):
-    k = p["kamin"]
+def holz(p, gemessen=None):
+    k = {**p["kamin"], **({"rm": gemessen} if gemessen else {})}
     if "kamin" not in p["heiz"] or not k["rm"]:
         return None
     geld, zeit, waerme = k["rm"] * (k["preis"] or 0), (k["stunden"] or 0) * (k["lohn"] or 0), k["rm"] * RAUMMETER * OFEN
@@ -105,7 +116,16 @@ def zustandszahl(hoehe):
     return round(273.15 / 288.15 * (1016 - 0.12 * hoehe + 22) / 1013.25, 4)
 
 
-ENERGIE = [("strom_eur", "Strom", "bolt", "strom"), ("gas_eur", "Gas", "gas", "gas"), ("wasser_eur", "Wasser", "wasser", "wasser"), ("oel_eur", "Heizöl", "wasser", "aw"), ("pel_eur", "Pellets", "waerme", "waerme"), ("fern_eur", "Fernwärme", "home", "fw")]
+def holzverbrauch(sp):
+    """Raummeter in den letzten zwölf Monaten, sobald der Vorrat fast ein Jahr lang abgelesen ist"""
+    ab, su = (sp.heute() - timedelta(365)).isoformat()[:7], 0
+    for z in sp.zaehler.l:
+        if z["art"] == "holz" and len(z["ablesungen"]) > 1 and z["ablesungen"][0]["zeit"][:10] <= (sp.heute() - timedelta(330)).isoformat():
+            su += sum(v for k, v in sp.zaehler.zeige(z)["monate"].items() if k > ab)
+    return round(su, 1) or None
+
+
+ENERGIE = [("strom_eur", "Strom", "bolt", "strom"), ("gas_eur", "Gas", "gas", "gas"), ("wasser_eur", "Wasser", "wasser", "wasser"), ("oel_eur", "Heizöl", "wasser", "aw"), ("flu_eur", "Flüssiggas", "gas", "gas"), ("pel_eur", "Pellets", "waerme", "waerme"), ("fern_eur", "Fernwärme", "home", "fw")]
 
 
 async def ort():
@@ -128,7 +148,7 @@ async def uebersicht(en, p, von, bis):
     liste = [*ENERGIE, *([("wp_eur", "Wärmepumpe", "waerme", "fw")] if eigen_wp else [])]
     posten = [{"name": na, "ic": ic, "farbe": f, "wert": round(S[k], 2), "energie": True, "feld": k} for k, na, ic, f in liste if S.get(k)]
     posten += [{"name": k["name"], "ic": KOSTEN.get(k["art"], ("", "euro", "aw"))[1], "farbe": KOSTEN.get(k["art"], ("", "", "aw"))[2], "wert": round(im_jahr(k) * anteil, 2), "energie": False} for k in p["kosten"]]
-    h = holz(p)
+    h = holz(p, holzverbrauch(sp))
     if h and h["geld"]:
         posten.append({"name": "Brennholz", "ic": "baum", "farbe": "waerme", "wert": round(h["geld"] * anteil, 2), "energie": False})
     fest = sum(x["wert"] for x in posten if not x["energie"])
@@ -167,7 +187,7 @@ async def uebersicht(en, p, von, bis):
     tipps = []
     if "gas" in p["heiz"] and hoehe is not None and P["g_zz"] and abs(P["g_zz"] - (z := zustandszahl(float(hoehe)))) > 0.008:
         tipps.append({"ic": "gas", "titel": "Zustandszahl prüfen", "text": f"Für deine Höhenlage sind etwa {z:.4f}".replace(".", ",") + " üblich, eingetragen ist ein anderer Wert. Der genaue steht auf deiner Gasrechnung.", "ziel": "preise"})
-    if S.get("pv_kwh") and not p["akku"]["an"]:
+    if S.get("pv_kwh") and not bedarf.speicher(p) and not bedarf.ohne_einspeisung(p) and p["pv"]["betrieb"] != "voll":
         tipps.append({"ic": "batterie", "titel": "Lohnt sich ein Speicher?", "text": "Die App rechnet es mit deinen echten Stundenwerten durch.", "ziel": "vorlagen"})
     if not S.get("pv_kwh") and p["rolle"] != "mieter" and p["art"] != "whg" and not p["pv"]["an"]:
         tipps.append({"ic": "sonne", "titel": "Was brächte eine Solaranlage?", "text": f"10 kWp nach Süden liefern bei dir im Jahr rund {round(sum(ertrag(10, 180, 30, breite)), -2):.0f} kWh.", "ziel": ""})
@@ -176,7 +196,7 @@ async def uebersicht(en, p, von, bis):
     if p["rolle"] == "vermieter" and not sp.grund.d["parteien"]:
         tipps.append({"ic": "home", "titel": "Wohnungen eintragen", "text": "Dann verteilt die App die Kosten und schreibt die Abrechnung für jeden Mieter.", "ziel": "grunddaten"})
     return {"von": A["von"], "bis": A["bis"], "titel": A["titel"], "tage": n, "laufend": A["laufend"], "posten": sorted(posten, key=lambda x: -x["wert"]), "gesamt": round(ges, 2), "gut": gut, "netto": round(ges - gut, 2), "monat": round((ges - gut) / n * 30.4375, 2), "m2": round((ges - gut) / n * 30.4375 / fl, 2) if fl else None, "person": round((ges - gut) / n * 30.4375 / pe, 2) if pe else None, "tag": round((ges - gut) / n, 2), "prognose": prog,
-            "monate": monate, "waerme": waerme, "holz": h, "sonne": sonne, "termine": sorted(termine, key=lambda x: x["am"])[:6], "tipps": tipps[:4], "fluss": {k: round(S[k], 1) for k in ("strom_kwh", "pv_kwh", "eigen_kwh", "einsp_kwh", "akku_aus", "last_kwh", "pkw_kwh", "gas_kwh", "gas_m3", "wasser_m3", "wp_kwh", "oel_l", "pel_kg", "fern_kwh", "autarkie") if S.get(k)}, "flaeche": fl, "personen": pe, "co2": round((S.get("gas_kwh") or 0) * 0.1814 + (S.get("strom_kwh") or 0) * 0.35)}
+            "monate": monate, "waerme": waerme, "holz": h, "sonne": sonne, "termine": sorted(termine, key=lambda x: x["am"])[:6], "tipps": tipps[:4], "fluss": {k: round(S[k], 1) for k in ("strom_kwh", "pv_kwh", "eigen_kwh", "einsp_kwh", "akku_aus", "last_kwh", "pkw_kwh", "gas_kwh", "gas_m3", "wasser_m3", "wp_kwh", "oel_l", "flu_l", "auto_aus", "pel_kg", "fern_kwh", "autarkie") if S.get(k)}, "flaeche": fl, "personen": pe, "co2": round((S.get("gas_kwh") or 0) * 0.1814 + (S.get("strom_kwh") or 0) * 0.35)}
 
 
 # ---------- Übernehmen ----------
@@ -198,62 +218,44 @@ def buche(p, ks):
     return n
 
 
-def themen(p, vorher):
-    """Passende Themen, Gewähltes bleibt"""
-    t = set(vorher or []) | {"strom"} | {x for x in p["heiz"] if x != "kamin"}
-    t |= {"pv"} if p["pv"]["an"] or p["balkon"]["an"] else set()
-    t |= {"akku"} if p["akku"]["an"] else set()
-    t |= {"pkw"} if p["strom"]["firma"] else set()
-    t |= {"mieter", "kosten"} if p["rolle"] == "vermieter" else set()
-    t |= {"kosten"} if p["kosten"] or "kamin" in p["heiz"] else set()
-    return t | {"wasser"}
-
-
-def berichte(p, q):
-    """[(Vorlage, Grund)] passend zu dieser Konstellation, soweit Messgeräte da sind"""
-    l = [("steckbrief", "Alles auf einer Seite")]
-    if p["pv"]["an"] or p["balkon"]["an"]:
-        l += [("solar", "Ertrag, Eigenverbrauch und Nutzen"), ("solar_amort", "Wann die Anlage bezahlt ist")]
-        l += [("solar_speicher", "Was der Speicher bringt")] if p["akku"]["an"] else [("solar_check", "Lohnt sich ein Speicher?")]
-    if "gas" in p["heiz"]:
-        l.append(("gaswetter", "Sparsamer geheizt oder nur milder Winter?"))
-    if "wp" in p["heiz"]:
-        l.append(("wpcheck", "Arbeitszahl und Preis der Wärme"))
-    if "ofen" in p["heiz"]:
-        l.append(("ofencheck", "Was die Elektroöfen kosten"))
-    if {"oel", "pellets"} & set(p["heiz"]):
-        l.append(("vorrat", "Wie lange der Vorrat reicht"))
-    l += [("wassercheck", "Verbrauch je Person und undichte Stellen"), ("stromfresser", "Welche Geräte viel brauchen"), ("tarifcheck", "Lohnt sich ein anderer Tarif?")]
-    if p["strom"]["firma"]:
-        l.append(("elektro", "Ladestrom für den Arbeitgeber"))
-    if p["rolle"] == "vermieter":
-        l.append(("mietspiegel", "Betriebskosten je m²"))
-    return l
-
-
 # ---------- Entitäten ----------
+_EN = ("€", "monetary")
+# Kennung: (Name, Einheit, Geräteklasse, Zeichen)
 ENT = {
-    "wohnkosten": ("Wohnkosten je Monat", "€", "monetary", "mdi:home-city", "monat"), "energiekosten": ("Energiekosten dieses Jahr", "€", "monetary", "mdi:cash", "energie"), "hochrechnung": ("Wohnkosten Hochrechnung Jahr", "€", "monetary", "mdi:chart-line", "prognose"), "je_m2": ("Wohnkosten je m² und Monat", "€", "monetary", "mdi:ruler-square", "m2"),
-    "waerme": ("Heizwärme je m² und Jahr", "kWh/m²", None, "mdi:radiator", "waerme"), "klasse": ("Energieklasse nach Verbrauch", None, None, "mdi:alpha-c-box", "klasse"), "solar_soll": ("Solarertrag im Vergleich zum Üblichen", "%", None, "mdi:solar-power", "quote"), "solar_monat": ("Üblicher Solarertrag diesen Monat", "kWh", None, "mdi:solar-power-variant", "sollmonat"),
-    "autarkie": ("Autarkiegrad dieses Jahr", "%", None, "mdi:home-lightning-bolt", "autarkie"), "bezahlt": ("Solaranlage bezahlt", "%", None, "mdi:piggy-bank", "bezahlt"), "co2": ("CO₂ durch Strom und Gas dieses Jahr", "kg", None, "mdi:molecule-co2", "co2"), "termin": ("Nächster Termin ums Haus", None, None, "mdi:calendar", "termin"),
+    "wohnkosten": ("Wohnkosten je Monat", *_EN, "mdi:home-city"), "energiekosten": ("Energiekosten dieses Jahr", *_EN, "mdi:cash"), "hochrechnung": ("Wohnkosten Hochrechnung Jahr", *_EN, "mdi:chart-line"), "je_m2": ("Wohnkosten je m² und Monat", *_EN, "mdi:ruler-square"),
+    "waerme": ("Heizwärme je m² und Jahr", "kWh/m²", None, "mdi:radiator"), "klasse": ("Energieklasse nach Verbrauch", None, None, "mdi:alpha-c-box"), "heizkosten": ("Heizkosten dieses Jahr", *_EN, "mdi:radiator"), "waermepreis": ("Preis je kWh Wärme", "ct/kWh", None, "mdi:thermometer-lines"), "arbeitszahl": ("Arbeitszahl der Wärmepumpe dieses Jahr", None, None, "mdi:heat-pump"),
+    **{f"vorrat_{k}": (f"{n}, Füllstand", "%", None, "mdi:barrel" if k != "pellets" else "mdi:grain") for k, (n, _) in bedarf.VORRAT.items()}, **{f"reicht_{k}": (f"{n} reicht bis", None, "date", "mdi:calendar-alert") for k, (n, _) in bedarf.VORRAT.items()},
+    "solar_soll": ("Solarertrag im Vergleich zum Üblichen", "%", None, "mdi:solar-power"), "solar_monat": ("Üblicher Solarertrag diesen Monat", "kWh", None, "mdi:solar-power-variant"), "solar_nutzen": ("Nutzen der Solaranlage dieses Jahr", *_EN, "mdi:piggy-bank-outline"), "autarkie": ("Autarkiegrad dieses Jahr", "%", None, "mdi:home-lightning-bolt"), "eigenquote": ("Eigenverbrauchsquote dieses Jahr", "%", None, "mdi:home-import-outline"), "bezahlt": ("Solaranlage bezahlt", "%", None, "mdi:piggy-bank"),
+    "speicher_eta": ("Wirkungsgrad des Speichers dieses Jahr", "%", None, "mdi:battery-sync"), "speicher_zyklen": ("Vollzyklen des Speichers dieses Jahr", None, None, "mdi:battery-charging-100"),
+    "ladestrom": ("Ladestrom diesen Monat", "kWh", None, "mdi:ev-station"), "ladekosten": ("Ladekosten diesen Monat", *_EN, "mdi:ev-station"), "erstattung": ("Erstattung Ladestrom diesen Monat", *_EN, "mdi:cash-refund"), "auto_zurueck": ("Strom aus dem Auto diesen Monat", "kWh", None, "mdi:car-electric"),
+    "wasser_person": ("Wasser je Person und Tag", "L", None, "mdi:water"), "co2": ("CO₂ durch Strom und Gas dieses Jahr", "kg", None, "mdi:molecule-co2"), "termin": ("Nächster Termin ums Haus", None, None, "mdi:calendar"),
 }
 
 
 async def entwerte(en, p):
+    """{Kennung: Wert} für alles, was zu dieser Konstellation gehört und sich schon berechnen lässt"""
     sp = en.sp
     await sp.lade()
     h = sp.heute()
     U = await uebersicht(en, p, date(h.year, 1, 1), date(h.year, 12, 31))
-    s, w = U["sonne"] or {}, U["waerme"] or {}
-    bezahlt = None
-    a = sp.e["anlage"]
+    s, w, S = U["sonne"] or {}, U["waerme"] or {}, sp.auswertung(date(h.year, 1, 1), h)["summe"]
+    M = sp.auswertung(h.replace(day=1), h)["summe"]
+    bezahlt, a, r = None, sp.e["anlage"], lambda v, n=1: None if v is None else round(v, n)
     if a["kosten"]:
         start = date.fromisoformat(a["start"]) if a["start"] else None
         mess, vor, _ = analyse.bisher(sp, "solar_eur", start, analyse.SONNE)
         if mess is not None:
             bezahlt = round(max(0, mess + (vor or 0)) / max(1, a["kosten"] - (a["foerderung"] or 0) + (a["akku_kosten"] or 0)) * 100, 1)
-    x = {"monat": U["monat"], "energie": round(sum(y["wert"] for y in U["posten"] if y["energie"]), 2), "prognose": U["prognose"], "m2": U["m2"], "waerme": w.get("wert"), "klasse": w.get("klasse"), "quote": s.get("quote"), "sollmonat": next((m["soll"] for m in s.get("monate", []) if m["key"] == h.isoformat()[:7]), None), "autarkie": round(U["fluss"]["autarkie"], 1) if "autarkie" in U["fluss"] else None, "bezahlt": bezahlt, "co2": U["co2"], "termin": f"{U['termine'][0]['name']}, {date.fromisoformat(U['termine'][0]['am']):%d.%m.%Y}" if U["termine"] else None}
-    return {k: x[v[4]] for k, v in ENT.items() if x[v[4]] is not None}
+    x = {"wohnkosten": U["monat"], "energiekosten": round(sum(y["wert"] for y in U["posten"] if y["energie"]), 2), "hochrechnung": U["prognose"], "je_m2": U["m2"], "waerme": w.get("wert"), "klasse": w.get("klasse"), "heizkosten": r(S.get("heiz_eur"), 2), "waermepreis": r(S["heiz_eur"] / S["heiz_kwh"] * 100) if S.get("heiz_kwh") and S.get("heiz_eur") else None, "arbeitszahl": r(S.get("jaz"), 2),
+         "solar_soll": s.get("quote"), "solar_monat": next((m["soll"] for m in s.get("monate", []) if m["key"] == h.isoformat()[:7]), None), "solar_nutzen": r(S.get("solar_eur"), 2), "autarkie": r(S.get("autarkie")), "eigenquote": r(S.get("eigenquote")), "bezahlt": bezahlt, "speicher_eta": r(S.get("akku_eta")), "speicher_zyklen": r(S["akku_aus"] / a["akku_kwh"]) if S.get("akku_aus") and a["akku_kwh"] else None,
+         "ladestrom": r(M.get("pkw_kwh")), "ladekosten": r(M.get("pkw_eur"), 2), "erstattung": r(M.get("erst_eur"), 2), "auto_zurueck": r(M.get("auto_aus")), "wasser_person": r(S["wasser_m3"] * 1000 / max(1, h.timetuple().tm_yday) / (p["personen"] or 1), 0) if S.get("wasser_m3") and p["personen"] else None, "co2": U["co2"], "termin": f"{U['termine'][0]['name']}, {date.fromisoformat(U['termine'][0]['am']):%d.%m.%Y}" if U["termine"] else None}
+    for k in bedarf.VORRAT:
+        v = analyse.vorratsstand(sp, k)
+        if v:
+            x[f"reicht_{k}"] = v["bis"]
+            x[f"vorrat_{k}"] = round(v["stand"] / p["tank"][k] * 100, 1) if p["tank"][k] else None
+    soll = bedarf.kennzahlen(p)
+    return {k: v for k, v in x.items() if v is not None and k in soll}
 
 
 def _thema(k):
@@ -261,23 +263,29 @@ def _thema(k):
 
 
 async def melde(en, p, neu=False):
-    """Werte an Home Assistant geben, beim ersten Mal die Entitäten anlegen. Liefert {Kennung: Wert}"""
+    """Werte an Home Assistant geben, beim ersten Mal die Entitäten anlegen. Entfernt wird hier nichts, das geschieht erst nach Bestätigung."""
     w = await entwerte(en, p)
+    da = bedarf.gebaut(en.sp.e)["entitaeten"]
     befehle = []
-    if neu:
-        ger = {"identifiers": ["auswertungen_haus"], "name": T("Mein Zuhause"), "manufacturer": "HA Entity Report", "model": T("Kennzahlen zur Wohnsituation")}
-        for k, (n, e, dk, ic, _) in ENT.items():
-            c = {"device": ger, "state_topic": "auswertungen/haus", "origin": {"name": "HA Entity Report"}, "name": T(n), "unique_id": f"auswertungen_haus_{k}", "default_entity_id": f"sensor.{slug(T('Mein Zuhause'))}_{k}", "icon": ic, "value_template": f"{{{{ value_json.{k} }}}}", **({"unit_of_measurement": e} if e else {}), **({"device_class": dk} if dk else {}), **({"state_class": "measurement"} if e and dk != "monetary" else {})}
-            befehle.append(Zaehler.sende(_thema(k), c if k in w else ""))
+    for k in w:
+        if neu or k not in da:
+            n, e, dk, ic = ENT[k]
+            c = {"device": {"identifiers": ["auswertungen_haus"], "name": T("Mein Zuhause"), "manufacturer": "HA Entity Report", "model": T("Kennzahlen zur Wohnsituation")}, "state_topic": "auswertungen/haus", "origin": {"name": "HA Entity Report"}, "name": T(n), "unique_id": f"auswertungen_haus_{k}", "default_entity_id": f"sensor.{slug(T('Mein Zuhause'))}_{k}", "icon": ic, "value_template": f"{{{{ value_json.{k} | default(none) }}}}", **({"unit_of_measurement": e} if e else {}), **({"device_class": dk} if dk else {}), **({"state_class": "measurement"} if e and dk != "monetary" else {})}
+            befehle.append(Zaehler.sende(_thema(k), c))
     try:
         await ha.frage(*befehle, Zaehler.sende("auswertungen/haus", w))
     except ha.HaFehler as e:
         raise Falsch("Die Entitäten ließen sich nicht anlegen. Dafür muss in Home Assistant die MQTT-Integration laufen.") from e
+    da += [k for k in w if k not in da]
     return w
 
 
-async def raeume_auf():
-    await ha.frage(*[Zaehler.sende(_thema(k), "") for k in ENT], Zaehler.sende("auswertungen/haus", ""))
+async def entferne(e, ids):
+    """Entitäten aus Home Assistant nehmen, erst nach Bestätigung"""
+    da = bedarf.gebaut(e)["entitaeten"]
+    if ids:
+        await ha.frage(*[Zaehler.sende(_thema(k), "") for k in ids])
+    da[:] = [k for k in da if k not in ids]
 
 
 async def kennungen():
@@ -299,6 +307,11 @@ async def kennungen():
 PFAD = "mein-zuhause"
 
 
+def dashboard_stand(sp, p):
+    """Woran man erkennt, ob das Dashboard noch zu Angaben und Messgeräten passt"""
+    return json.dumps([sorted(bedarf.kennzahlen(p)), sorted(sp.quellen().items())])
+
+
 async def dashboard(sp, p):
     """Eigenes Dashboard mit Karten von Home Assistant, passend zu Wohnsituation und Messgeräten"""
     e, q = await kennungen(), sp.quellen()
@@ -309,13 +322,17 @@ async def dashboard(sp, p):
     abschnitt = lambda t, ic, *l: {"type": "grid", "cards": [ueber(t, ic), *[x for x in l if x]]}
     s = [abschnitt("Kosten", "mdi:cash", kachel("wohnkosten", "deep-purple"), kachel("je_m2", "deep-purple"), kachel("hochrechnung", "indigo"), kachel("energiekosten", "amber"), kachel("termin", "blue-grey", grid_options={"columns": "full"}))]
     if q.get("strom"):
-        s.append(abschnitt("Strom", "mdi:flash", graph("Netzbezug je Monat", [q["strom"]]), kachel("co2", "green")))
-    if q.get("pv"):
-        s.append(abschnitt("Solaranlage", "mdi:solar-power", messer("autarkie", 0, 100, {"green": 50, "yellow": 25, "red": 0}), messer("solar_soll", 0, 150, {"green": 90, "yellow": 70, "red": 0}), kachel("bezahlt", "green"), kachel("solar_monat", "amber"), graph("Solarertrag je Monat", [q["pv"], q.get("einspeisung")])))
-    if (h := [q[k] for k in ("gas", "wp_strom", "oel", "pellets", "fern", "ofen1") if q.get(k)]):
-        s.append(abschnitt("Heizung", "mdi:radiator", kachel("klasse", "orange"), kachel("waerme", "orange"), *[graph("Verbrauch je Monat", [x]) for x in h[:2]]))
+        s.append(abschnitt("Strom", "mdi:flash", graph("Netzbezug je Monat", [q["strom"], q.get("strom_nt")]), kachel("co2", "green")))
+    if any(q.get(k) for k in PV):
+        s.append(abschnitt("Solaranlage", "mdi:solar-power", messer("autarkie", 0, 100, {"green": 50, "yellow": 25, "red": 0}), messer("solar_soll", 0, 150, {"green": 90, "yellow": 70, "red": 0}), kachel("solar_nutzen", "green"), kachel("bezahlt", "green"), kachel("eigenquote", "amber"), kachel("solar_monat", "amber"), graph("Solarertrag je Monat", [*(q.get(k) for k in PV), q.get("einspeisung")])))
+    if (h := [(q[f"{a}_ein"], q[f"{a}_aus"]) for a in AKKU if q.get(f"{a}_ein") and q.get(f"{a}_aus")]):
+        s.append(abschnitt("Speicher", "mdi:home-battery", kachel("speicher_eta", "teal"), kachel("speicher_zyklen", "teal"), graph("Geladen und entladen", [x for y in h for x in y])))
+    if q.get("pkw"):
+        s.append(abschnitt("Auto", "mdi:car-electric", kachel("ladestrom", "pink"), kachel("ladekosten", "pink"), kachel("erstattung", "green"), kachel("auto_zurueck", "teal"), graph("Ladestrom je Monat", [q["pkw"], q.get("auto_aus")])))
+    if (h := [q[k] for k in ("gas", "wp_strom", "oel", "fluessig", "pellets", "fern", "ofen1") if q.get(k)]):
+        s.append(abschnitt("Heizung", "mdi:radiator", *[messer(f"vorrat_{k}", 0, 100, {"green": 30, "yellow": 15, "red": 0}) for k in bedarf.VORRAT], *[kachel(f"reicht_{k}", "orange") for k in bedarf.VORRAT], kachel("heizkosten", "orange"), kachel("waermepreis", "orange"), kachel("arbeitszahl", "green"), kachel("klasse", "orange"), kachel("waerme", "orange"), *[graph("Verbrauch je Monat", [x]) for x in h[:2]]))
     if q.get("wasser"):
-        s.append(abschnitt("Wasser", "mdi:water", graph("Wasserverbrauch je Monat", [q["wasser"], q.get("garten")])))
+        s.append(abschnitt("Wasser", "mdi:water", kachel("wasser_person", "light-blue"), graph("Wasserverbrauch je Monat", [q["wasser"], q.get("garten")])))
     l = (await ha.frage({"type": "lovelace/dashboards/list"}))[0]
     if not any(x.get("url_path") == PFAD for x in l):
         await ha.frage({"type": "lovelace/dashboards/create", "url_path": PFAD, "title": T("Mein Zuhause"), "icon": "mdi:home-heart", "show_in_sidebar": True, "require_admin": False, "mode": "storage"})

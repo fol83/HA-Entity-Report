@@ -233,7 +233,7 @@ def bericht(sp, A, bereiche, tarife=True, eigen=None):
     for b in bereiche:
         if fluss and b not in eigen:
             fluss.append(PageBreak())
-        if b == "pkw":
+        if b == "pkw" and BEREICHE["pkw"]["haupt"] == "erst_eur":
             fluss += kopf(f"Ladestrom Firmenwagen {A['titel']}", sp.text("untertitel") or stand) + seite_pkw(A, sp)
         elif b in eigen:
             fluss += [*entwurf_pdf.fluss(sp, *eigen[b], briefe, b, bool(fluss)), NextPageTemplate("hoch")]

@@ -73,6 +73,14 @@ def tariftext(P, g):
     return ", ".join(z) or "kein Preis hinterlegt"
 
 
+_FIRMA = BEREICHE["pkw"]
+
+
+def auto(privat):
+    """Ein privates E-Auto hat Ladekosten, ein Firmenwagen eine Erstattung"""
+    BEREICHE["pkw"] = _FIRMA if not privat else dict(_FIRMA, name="E-Auto", haupt="pkw_eur", kosten=[("Ladekosten", "pkw", "pkw_eur")], spalten=[("Ladestrom", "pkw_kwh", "kWh", 2), ("Kosten", "pkw_eur", "€", 2), ("Gefahren", "km", "km", 0)])
+
+
 def bereich(b, A):
     """Aufbau einer Auswertung ohne die Werte, die nicht ausgewählt sind"""
     B, weg = BEREICHE[b], set(A.get("weg") or [])

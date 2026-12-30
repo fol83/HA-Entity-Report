@@ -37,6 +37,7 @@ ARTEN = {
     "oel_tank": ("Heizöl, Tankstand", "L", None, None, "mdi:barrel", "Heizung", "Verbrauch aus sinkendem Tankstand", "gas", "gas", 0),
     "gas_tank": ("Flüssiggas, Tankstand", "L", None, None, "mdi:propane-tank", "Heizung", "Verbrauch aus sinkendem Tankstand", "gas", "gas", 0),
     "pellets": ("Pellets, Vorrat", "kg", None, None, "mdi:grain", "Heizung", "Verbrauch aus sinkendem Vorrat", "gas", "gas", 0),
+    "holz": ("Brennholz, Vorrat", "Rm", None, None, "mdi:pine-tree", "Heizung", "Verbrauch aus sinkendem Vorrat, in Raummetern", "waerme", "baum", 1),
     "wasser": ("Wasser", "m³", "water", "volume", "mdi:water", "Wasser", "Hauptzähler oder Kaltwasser", "wasser", "wasser", 3),
     "warmwasser": ("Warmwasser", "m³", "water", "volume", "mdi:water-thermometer", "Wasser", "Zähler in der Wohnung", "waerme", "wasser", 3),
     "garten": ("Gartenwasser", "m³", "water", "volume", "mdi:sprinkler", "Wasser", "Abzugszähler fürs Abwasser", "pv", "wasser", 3),
@@ -48,9 +49,9 @@ ARTEN = {
     "eigen": ("Anderer Zähler", "", None, None, "mdi:counter", "Sonstiges", "Mit eigener Einheit", "aw", "zaehler", 1),
 }
 # Bei Vorräten zählt, was fehlt: Der Stand sinkt, nach dem Auffüllen beginnt er neu
-SINKT = {"oel_tank", "gas_tank", "pellets"}
+SINKT = {"oel_tank", "gas_tank", "pellets", "holz"}
 # Vorräte, die als Heizung mitrechnen: Platz unter Messgeräte, Preisfeld
-VORRAT = {"oel_tank": ("oel", "o_ap"), "pellets": ("pellets", "l_ap")}
+VORRAT = {"oel_tank": ("oel", "o_ap"), "gas_tank": ("fluessig", "t_ap"), "pellets": ("pellets", "l_ap")}
 
 
 def einheit_von(z):
@@ -248,6 +249,43 @@ class Zaehler:
             su += max(0, jetzt * m - r[-1]["state"]) if jetzt * m - r[-1]["state"] < max(5, su) else 0  # seit der letzten vollen Stunde
         return {"stand": round(stand + su * faktor, 4), "faktor": round(faktor, 4), "seit": t.isoformat()}
 
+    # ---------- Füllstand vom Sensor ----------
+    def fuellstand(self, z):
+        """Aktueller Stand laut Sensor im Tank, umgerechnet in die Einheit des Zählers"""
+        s = self.sp.S.get(z.get("fuellsensor") or "", {})
+        v, e = zahl(s.get("state")) if s.get("state") not in ("unavailable", "unknown", None, "") else None, (s.get("attributes") or {}).get("unit_of_measurement") or ""
+        if v is None or v < 0:
+            return None
+        ziel = einheit_von(z)
+        if e == "%":
+            return round(v / 100 * z["groesse"], 1) if z.get("groesse") else None
+        f = 1 if e == ziel else {("m³", "L"): 1000, ("l", "L"): 1, ("mL", "L"): 0.001, ("gal", "L"): 3.78541, ("t", "kg"): 1000, ("g", "kg"): 0.001}.get((e, ziel))
+        return round(v * f, 1) if f else None
+
+    async def lies_fuellstaende(self):
+        """Trägt Stände vom Tanksensor ein: beim Auffüllen sofort, sonst bei spürbarer Änderung, höchstens einmal am Tag"""
+        n = 0
+        for z in list(self.l):
+            v = self.fuellstand(z) if z.get("fuellsensor") else None
+            if v is None:
+                continue
+            a, jetzt = z["ablesungen"][-1] if z["ablesungen"] else None, datetime.now(self.sp.tz)
+            if a:
+                alt = a["stand"] if a.get("start") is None else a["start"]
+                alter = (jetzt - datetime.fromisoformat(a["zeit"])).total_seconds() / 3600
+                stufe = max((z.get("groesse") or alt) * 0.01, 0.1)
+                if v > alt + 4 * stufe and alter >= 1:
+                    b = {"stand": alt, "wechsel": True, "start": v, "menge": round(v - alt, 1)}
+                elif alter >= 20 and (alt - v >= stufe or alter >= 7 * 24):
+                    b = {"stand": min(v, alt)}  # Der Sensor schwankt, der Vorrat wird aber nie von selbst mehr
+                else:
+                    continue
+            else:
+                b = {"stand": v}
+            await self.ablesen(z["id"], {**b, "zeit": jetzt.replace(second=0, microsecond=0).isoformat(), "sensor": True})
+            n += 1
+        return n
+
     async def melde_korrigiert(self, nur_id=None):
         """Läuft alle fünf Minuten und nach jeder Ablesung"""
         for z in self.l:
@@ -271,6 +309,11 @@ class Zaehler:
             else:
                 z = {"id": f"{slug(name)[:40]}_{secrets.token_hex(2)}", "ablesungen": []}
             neu = {**z, "name": name, "art": art, "einheit": str(b.get("einheit") or "").strip()[:12] if art == "eigen" else "", "bereich": str(b.get("bereich") or ""), "nummer": str(b.get("nummer") or "").strip()[:40], "vergleich": str(b.get("vergleich") or "") if re.fullmatch(r"[a-z0-9_]+[.:][a-z0-9_]+", str(b.get("vergleich") or "")) else "", "korrektur": bool(b.get("korrektur")) and bool(b.get("vergleich")) and art not in SINKT, "nachkomma": max(0, min(4, int(zahl(b.get("nachkomma")) or 0)))}
+            fs = str(b.get("fuellsensor") or "")
+            neu["groesse"] = max(0, min(1e6, zahl(b.get("groesse")) or 0)) or None if art in SINKT else None
+            neu["fuellsensor"] = fs if art in SINKT and re.fullmatch(r"[a-z0-9_]+\.[a-z0-9_]+", fs) else ""
+            if neu["fuellsensor"] and not neu["groesse"] and (self.sp.S.get(fs, {}).get("attributes") or {}).get("unit_of_measurement") == "%":
+                raise Falsch("Der Sensor misst Prozent. Trag noch ein, wie viel in den Tank passt.")
             try:
                 await self.melde_an(neu)
             except (Falsch, ha.HaFehler):
@@ -302,7 +345,7 @@ class Zaehler:
                 raise Falsch("Bitte trage den Anfangsstand des neuen Zählers ein.")
             rest = [a for a in z["ablesungen"] if a["id"] != b.get("id")]
             alt = next((a for a in z["ablesungen"] if a["id"] == b.get("id")), {})
-            a = {"id": b.get("id") or secrets.token_hex(4), "zeit": t.isoformat(), "stand": round(stand, 4), "start": round(start, 4) if b.get("wechsel") else None, "foto": alt.get("foto"), "von": "foto" if b.get("foto") else alt.get("von", "hand")}
+            a = {"id": b.get("id") or secrets.token_hex(4), "zeit": t.isoformat(), "stand": round(stand, 4), "start": round(start, 4) if b.get("wechsel") else None, "foto": alt.get("foto"), "von": "foto" if b.get("foto") else "sensor" if b.get("sensor") else alt.get("von", "hand")}
             uhr = lambda x: datetime.fromisoformat(x["zeit"])
             if z["art"] in SINKT:
                 self.kosten(a, b, all(uhr(x) > t for x in rest))

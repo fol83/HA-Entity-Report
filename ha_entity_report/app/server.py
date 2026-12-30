@@ -7,7 +7,6 @@ import logging
 import os
 import pathlib
 import re
-import time
 from datetime import date, datetime, timedelta
 
 from aiohttp import web
@@ -22,6 +21,7 @@ import entwurf as en
 import entwurf_excel
 import entwurf_pdf
 import excel
+import form
 import grunddaten
 import ha
 import karte as karte_
@@ -38,8 +38,10 @@ import sprache
 import vorlagen
 import vorschlag
 import zaehler as zm
+import bedarf
+import einrichten
 import zuhause
-from daten import AKKU, HEIZ, PV, THEMEN, AB, ABSCHLAG, ENDE, MON, PREISE, TEXTE, Speicher, lade_einstellungen, sichere_einstellungen, zahl
+from daten import AKKU, HEIZ, OFEN, PV, THEMEN, AB, ABSCHLAG, ENDE, MON, PREISE, TEXTE, Speicher, lade_einstellungen, sichere_einstellungen, zahl
 from daten import datum as als_datum
 from sprache import JETZT, T, zahl_lesen
 
@@ -61,6 +63,7 @@ en_l.kosten, en_l.klima = ks, kl
 vl = vorlagen.Vorlagen(en_l)
 ka = karte_.Karten(sp, en_l, vl)
 pl = plaene.Plaene(sp, sichere_einstellungen)
+ez = einrichten.Einrichten(sp, en_l, gd, ks, vl, pl, lambda l: uebersetze(l))
 BILD = asyncio.Lock()
 R = web.RouteTableDef()
 
@@ -74,6 +77,7 @@ async def rahmen(req, handler):
     if req.remote not in ERLAUBT and "*" not in ERLAUBT:
         return web.Response(status=403, text="Nur über Home Assistant erreichbar.")
     JETZT.set(app_sprache())
+    form.auto(sp.e["optionen"]["privat"])
     try:
         req["admin"] = await karte_.ist_admin(req)
         if not req["admin"] and not ka.darf(req.method, req.path):
@@ -174,7 +178,7 @@ def en_kurz():
 @R.get("/api/basis")
 async def basis(req):
     await sp.lade("neu" in req.query)
-    return web.json_response({"heute": sp.heute().isoformat(), "anfang": sp.anfang.isoformat(), "erst": {k: v.isoformat() for k, v in sp.erst.items()}, "stand": sp.stand, "kennzeichen": sp.text("kennzeichen"), "sprachen": sprache.SPRACHEN, "einrichtung": einrichtung(), "themen": sp.e.get("themen"), "weg": sp.weg(), "parteien": [{"id": p["id"], "name": p["name"]} for p in gd.d["parteien"]], "raeume": len(kl.raeume), "entwuerfe": en_kurz(), "seiten": seiten(), "ausgeblendet": sp.e.get("ausgeblendet", []), "symbole": symbole.ZEICHEN})
+    return web.json_response({"heute": sp.heute().isoformat(), "anfang": sp.anfang.isoformat(), "erst": {k: v.isoformat() for k, v in sp.erst.items()}, "stand": sp.stand, "kennzeichen": sp.text("kennzeichen"), "sprachen": sprache.SPRACHEN, "einrichtung": einrichtung(), "themen": sp.e.get("themen"), "weg": sp.weg(), "parteien": [{"id": p["id"], "name": p["name"]} for p in gd.d["parteien"]], "raeume": len(kl.raeume), "entwuerfe": en_kurz(), "seiten": seiten(), "ausgeblendet": sp.e.get("ausgeblendet", []), "symbole": symbole.ZEICHEN, "optionen": sp.e["optionen"], "aenderungen": len(ez.uebrig())})
 
 
 AUSBLENDBAR = ("uebersicht", "strom", "pv", "heizung", "gas", "wasser", "pkw", "klima", "kosten")
@@ -247,7 +251,7 @@ async def tarife(req):
     await sp.lade()
     P = sp.P
     zeige = lambda d: d.isoformat() if d else ""
-    aus = {"preise": [{"feld": f, "gruppe": g, "name": n, "einheit": e, "wert": P.jetzt[f], "neu": P.neu.get(f) or (zahl(sp.S.get(i2, {}).get("state"), 0) if i2 else None) or None, "hatneu": bool(i2 and i2 in sp.S), "da": i in sp.S} for f, (i, i2, g, n, e) in PREISE.items()],
+    aus = {"preise": [{"feld": f, "gruppe": g, "name": n, "einheit": e, "wert": P.jetzt[f], "neu": P.neu.get(f) or (zahl(sp.S.get(i2, {}).get("state"), 0) if i2 else None) or None, "hatneu": bool(i2 and i2 in sp.S), "da": i in sp.S} for f, (i, i2, g, n, e) in PREISE.items() if f != "s_nt" or sp.e["optionen"]["htnt"]],
            "ab": {g: zeige(d) for g, d in P.ab.items()}, "ende": {g: zeige(als_datum(sp.S.get(i, {}).get("state"))) for g, i in ENDE.items()},
            "abschlag": {g: zahl(sp.S.get(i, {}).get("state"), 0) for g, i in ABSCHLAG.items()}, "texte": {k: sp.text(k) for k in TEXTE}, "frueher": sp.e["frueher"], "helfer": any(not sp.S[p[0]].get("app") for p in PREISE.values())}
     return web.json_response(aus)
@@ -369,9 +373,9 @@ async def einstellungen_setzen(req):
             if v and not re.fullmatch(r"[a-z0-9_]+[.:][a-z0-9_]+", v):
                 raise Eingabe(f"„{v}“ ist keine gültige Entität.")
             sp.e["quellen"][k] = v
-            if k == "oel":  # Tankstand der App zählt Liter, Volumenzähler liefern m³
+            if k in ("oel", "fluessig"):  # Tankstand der App zählt Liter, Volumenzähler liefern m³
                 m = (await ha.frage({"type": "recorder/list_statistic_ids"}))[0]
-                sp.e["oel_m3"] = any(x["statistic_id"] == v and x.get("unit_class") == "volume" for x in m)
+                sp.e[f"{k}_m3"] = any(x["statistic_id"] == v and x.get("unit_class") == "volume" for x in m)
     for k, v in (b.get("anlage") or {}).items():
         if k.endswith("_dc"):
             v = bool(v)
@@ -458,15 +462,38 @@ async def assistent_(req):
 
 # ---------- Mein Zuhause ----------
 def profil():
-    return sp.e.get("zuhause")
+    return ez.profil()
 
 
-def zuhause_wahl():
-    """Was die App zu den Angaben vorschlägt"""
-    p, da = profil(), {e["name"].lower() for e in en_l.l}
-    namen = {v["id"]: v for v in vl.liste()}
-    l = [{"id": k, "name": v["name"], "grund": g, "fehlt": v["fehlt"], "da": v["name"].lower() in da} for k, g in zuhause.berichte(p, sp.quellen()) if (v := namen.get(f"fertig-{k}"))]
-    return {"berichte": l, "entitaeten": [v[0] for v in zuhause.ENT.values()]}
+def zuhause_wahl(p):
+    """Berichte, die zu den Angaben passen"""
+    da, eigen = {e["name"].lower() for e in en_l.l}, {e["id"] for e in en_l.l}
+    g, namen = bedarf.gebaut(sp.e)["berichte"], {v["id"]: v for v in vl.liste()}
+    return [{"id": k, "name": v["name"], "grund": w, "fehlt": v["fehlt"], "vor": vor, "da": g.get(k) in eigen or v["name"].lower() in da} for k, w, vor in bedarf.berichte(p) if (v := namen.get(f"fertig-{k}"))]
+
+
+async def vorschlaege():
+    l = (await ha.frage({"type": "recorder/list_statistic_ids"}))[0]
+    art = {"energy": "energie", "volume": "volumen", "distance": "strecke", "temperature": "temperatur"}
+    try:
+        prefs = (await ha.frage({"type": "energy/get_prefs"}))[0] or {}
+    except ha.HaFehler:  # Energie-Dashboard noch nicht eingerichtet
+        prefs = {}
+    name = {x["statistic_id"]: (x.get("name") or (sp.S.get(x["statistic_id"], {}).get("attributes") or {}).get("friendly_name") or x["statistic_id"], art.get(x.get("unit_class"))) for x in l if not x["statistic_id"].startswith("auswertungen:")}
+    vor = analyse.vorschlaege(prefs, name, sp.e["quellen"])
+    return {k: {"id": i, "name": name[i][0]} for k, i in vor.items() if i in name}
+
+
+def fuellsensoren():
+    """Sensoren, die einen Füllstand messen könnten: im Tank, im Pelletlager"""
+    fuell = [{"id": i, "name": (s.get("attributes") or {}).get("friendly_name") or i, "einheit": s["attributes"]["unit_of_measurement"]} for i, s in sp.S.items() if i.startswith("sensor.") and (s.get("attributes") or {}).get("unit_of_measurement") in ("%", "L", "l", "m³", "kg", "t") and (s["attributes"].get("device_class") not in ("battery", "humidity", "power_factor", "moisture", "gas")) and re.search(r"tank|f(ü|ue)ll|(ö|oe)l|pellet|level|vorrat|zisterne", f"{i} {s['attributes'].get('friendly_name', '')}", re.I)]
+    return sorted(fuell, key=lambda x: x["name"])[:40]
+
+
+@R.get("/api/fuellsensoren")
+async def fuellstaende(req):
+    await sp.lade()
+    return web.json_response(fuellsensoren())
 
 
 @R.get("/api/zuhause")
@@ -477,43 +504,69 @@ async def zuhause_lesen(req):
     if not p:  # Was die App schon weiß, ist beim ersten Mal vorausgefüllt
         t, q = sp.e.get("themen") or [], sp.quellen()
         erst = [{"id": "", "art": k, "name": v[0], "betrag": b["betrag"], "takt": b["takt"], "termin": ""} for k, v in zuhause.KOSTEN.items() for b in ks.l if b["kategorie"] == v[0] and not b["stelle"] and b["takt"] in zuhause.JAHR][:20]
-        return web.json_response({"profil": None, "katalog": kat, "vorgabe": {"flaeche": o["flaeche"], "personen": o["personen"], "heiz": [x for x in HEIZ if x in t or x in q or x == "wp" and "wp_strom" in q], "pv": {"an": "pv" in q or "pv" in t, "kwp": a["kwp"]}, "akku": {"an": "akku" in t, "kwh": a["akku_kwh"]}, "rolle": "vermieter" if gd.d["parteien"] else "", "kosten": erst, "strom": {"firma": "pkw" in q}, "wasser": {"garten": "garten" in q}}})
+        n = sum(1 for x in AKKU if q.get(f"{x}_aus"))
+        vor = {"flaeche": o["flaeche"], "personen": o["personen"], "heiz": [x for x in HEIZ if x in t or any(y in q for y in HEIZ[x])], "pv": {"an": "pv" in q or "pv" in t, "kwp": a["kwp"], "start": a["start"], "kosten": a["kosten"], "zaehler": max(1, sum(1 for x in PV if x in q))}, "akku": {"an": "akku" in t or n > 0, "kwh": a["akku_kwh"], "kosten": a["akku_kosten"], "anzahl": max(1, n), "aufbau": "module" if a["akku1_dc"] else "ac"}, "ofen": {"n": max(1, sum(1 for x in OFEN if x in q))},
+               "rolle": "vermieter" if gd.d["parteien"] else "", "kosten": erst, "auto": {"an": "pkw" in q, "wer": "firma"}, "wasser": {"garten": "garten" in q}, "strom": {}}
+        return web.json_response({"profil": None, "katalog": kat, "vorgabe": zuhause.pruefe(vor) | {"rolle": vor["rolle"]}, "offen": len(ez.uebrig())})
     von, bis = spanne(req.query)
-    return web.json_response({"profil": p, "katalog": kat, "bild": await zuhause.uebersicht(en_l, p, von, bis), "wahl": zuhause_wahl(), "dashboard": sp.e.get("zuhause_dashboard") or ""})
+    return web.json_response({"profil": p, "katalog": kat, "bild": await zuhause.uebersicht(en_l, p, von, bis), "wahl": {"berichte": zuhause_wahl(p)}, "messen": await ez.liste(p), "dashboard": sp.e.get("zuhause_dashboard") or "", "offen": len(ez.uebrig())})
 
 
 @R.put("/api/zuhause")
 async def zuhause_speichern(req):
-    """Angaben speichern und in Grunddaten, Anlage, Kosten und Themen übernehmen"""
+    """Angaben speichern. Was nicht mehr passt, wird nicht gelöscht, sondern zum Bestätigen vorgelegt."""
+    await ez.speichere(await req.json())
+    return web.json_response({"ok": True, "offen": len(ez.uebrig())})
+
+
+@R.delete("/api/zuhause")
+async def zuhause_leeren(req):
+    await ez.loesche_angaben()
+    return web.json_response({"ok": True, "offen": len(ez.uebrig())})
+
+
+@R.post("/api/zuhause/plan")
+async def zuhause_plan(req):
+    """Was aus Angaben folgt, noch ohne etwas zu speichern: nötige Messwerte mit Vorschlägen, Berichte und Kennzahlen"""
+    await sp.lade()
     p = zuhause.pruefe(await req.json(), profil())
-    if not p["rolle"] or not p["art"]:
-        raise Eingabe("Sag noch, wie du wohnst.")
-    weg = {k["buchung"] for k in (profil() or {}).get("kosten", []) if k["buchung"]} - {k["buchung"] for k in p["kosten"]}
-    for i in weg:
-        ks.loesche(i)
-    zuhause.buche(p, ks)
-    sp.e["zuhause"] = p
-    if p["flaeche"] or p["personen"]:
-        gd.setze({"objekt": {**gd.d["objekt"], **{k: p[k] for k in ("flaeche", "personen") if p[k]}}})
-    kwp = sum(x["kwp"] or 0 for x in (p["pv"], p["balkon"]) if x["an"])
-    if kwp:
-        sp.e["anlage"]["kwp"] = round(kwp, 3)
-    if p["akku"]["an"] and p["akku"]["kwh"]:
-        sp.e["anlage"]["akku_kwh"] = p["akku"]["kwh"]
-    if sp.e.get("themen") is not None or not sp.quellen():
-        t = zuhause.themen(p, sp.e.get("themen"))
-        sp.e["themen"] = [x for x in THEMEN if x in t]
-    sichere_einstellungen(sp.e)
-    en_l.vergiss()
-    await sp.lade(True)
-    if p["entitaeten"]:
-        await zuhause.melde(en_l, p, True)
-    return web.json_response({"ok": True})
+    vor = await vorschlaege()
+    ber = (await ha.frage({"type": "config/area_registry/list"}))[0]
+    l = await ez.liste(p, vor)
+    for x in l:
+        x["bereich"] = ez.bereich(x, ber)
+    return web.json_response({"messen": l, "berichte": zuhause_wahl(p), "kennzahlen": [zuhause.ENT[k][0] for k in zuhause.ENT if k in bedarf.kennzahlen(p)], "bereiche": sorted(({"id": x["area_id"], "name": x["name"]} for x in ber), key=lambda x: x["name"].lower()), "fuellsensoren": fuellsensoren()})
+
+
+@R.post("/api/zuhause/anlegen")
+async def zuhause_anlegen(req):
+    r = await ez.anlegen(await req.json(), lambda: JETZT.set(bericht_sprache()))
+    JETZT.set(app_sprache())
+    return web.json_response({**r, "offen": len(ez.uebrig()), "entwuerfe": en_kurz(), "seiten": seiten()})
+
+
+@R.get("/api/aenderungen")
+async def aenderungen(req):
+    await sp.lade()
+    return web.json_response(ez.stand())
+
+
+@R.post("/api/aenderungen")
+async def aenderungen_setzen(req):
+    b = await req.json()
+    r = await ez.bestaetige([str(x) for x in b.get("weg") or []], [str(x) for x in b.get("bleibt") or []])
+    return web.json_response({**r, **ez.stand(), "entwuerfe": en_kurz(), "seiten": seiten()})
+
+
+@R.post("/api/aenderungen/zurueck")
+async def aenderungen_zurueck(req):
+    await ez.zurueck()
+    return web.json_response({**ez.stand(), "entwuerfe": en_kurz(), "seiten": seiten()})
 
 
 @R.post("/api/zuhause/ertrag")
 async def zuhause_ertrag(req):
-    p = zuhause.pruefe({"pv": {**(await req.json()), "an": True}})
+    p = zuhause.pruefe({"pv": {"flaechen": [await req.json()], "an": True}})
     l = zuhause.soll(p, (await zuhause.ort())[0])
     return web.json_response({"jahr": round(sum(l)) if l else 0, "monate": [round(x) for x in l or []]})
 
@@ -523,16 +576,16 @@ async def zuhause_entitaeten(req):
     p = profil()
     if not p:
         raise Eingabe("Beantworte zuerst die Fragen zu deinem Zuhause.")
-    if (await req.json()).get("an"):
-        w = await zuhause.melde(en_l, p, True)
-        l = await zuhause.kennungen()
-        p["entitaeten"] = True
-    else:
-        await zuhause.raeume_auf()
-        w, l = {}, {}
-        p["entitaeten"] = False
+    p["entitaeten"] = bool((await req.json()).get("an"))
+    w = {}
+    if p["entitaeten"]:
+        try:
+            w = await ez.melde(True)
+        except (zm.Falsch, ha.HaFehler):
+            p["entitaeten"] = False
+            raise
     sichere_einstellungen(sp.e)
-    return web.json_response({"entitaeten": [{"id": l[k], "name": zuhause.ENT[k][0], "wert": v, "einheit": zuhause.ENT[k][1] or ""} for k, v in w.items() if k in l]})
+    return web.json_response({"entitaeten": len(w), "offen": len(ez.uebrig())})
 
 
 @R.post("/api/zuhause/dashboard")
@@ -541,34 +594,21 @@ async def zuhause_dashboard(req):
     if not p:
         raise Eingabe("Beantworte zuerst die Fragen zu deinem Zuhause.")
     if not p["entitaeten"]:
-        await zuhause.melde(en_l, p, True)
         p["entitaeten"] = True
+        await ez.melde(True)
     JETZT.set(app_sprache())
-    sp.e["zuhause_dashboard"] = await zuhause.dashboard(sp, p)
-    sichere_einstellungen(sp.e)
+    await ez.dashboard()
     return web.json_response({"pfad": sp.e["zuhause_dashboard"]})
 
 
 @R.post("/api/zuhause/berichte")
 async def zuhause_berichte(req):
     """Mehrere passende Vorlagen auf einmal als eigene Berichte anlegen"""
-    ids = [str(x) for x in ((await req.json()).get("ids") or [])][:15]
-    erlaubt = {k for k, _ in zuhause.berichte(profil() or zuhause.pruefe({}), sp.quellen())}
-    n = 0
-    JETZT.set(bericht_sprache())
-    for i in ids:
-        if i not in erlaubt:
-            continue
-        v = vl.hole(f"fertig-{i}")
-        f = vl.ersetze(v, {k: sp.quellen()[w] for k, w in vorlagen.AUS_QUELLE.items() if sp.quellen().get(w)})
-        await sp.lade()
-        f["bausteine"] = en_l.passend(f["bausteine"])
-        uebersetze(vorlagen.alle_bausteine(f))
-        name = T(v["name"])
-        if any(e["name"].lower() == name.lower() for e in en_l.l):
-            continue
-        en_l.speichere({"name": name, "rubrik": "Eigene Berichte", "bausteine": f["bausteine"], "pdf": f["pdf"], "excel": f["excel"]})
-        n += 1
+    if not profil():
+        raise Eingabe("Beantworte zuerst die Fragen zu deinem Zuhause.")
+    await sp.lade()
+    n = await ez.berichte([str(x) for x in (await req.json()).get("ids") or []], lambda: JETZT.set(bericht_sprache()))
+    sichere_einstellungen(sp.e)
     return web.json_response({"angelegt": n, "entwuerfe": en_kurz(), "seiten": seiten()})
 
 
@@ -712,7 +752,7 @@ async def karten(req):
     """Welche Berichte die Karte zeigen kann, dazu das Wenige, was sie sonst noch braucht"""
     await sp.lade()
     frei = ka.frei()
-    return web.json_response({"heute": sp.heute().isoformat(), "anfang": sp.anfang.isoformat(), "erst": {k: v.isoformat() for k, v in sp.erst.items()}, "themen": sp.e.get("themen"), "weg": sp.weg(), "admin": req["admin"], "berichte": [{**x, "frei": x["id"] in frei} for x in ka.liste() if req["admin"] or x["id"] in frei]})
+    return web.json_response({"heute": sp.heute().isoformat(), "anfang": sp.anfang.isoformat(), "erst": {k: v.isoformat() for k, v in sp.erst.items()}, "themen": sp.e.get("themen"), "optionen": sp.e["optionen"], "weg": sp.weg(), "admin": req["admin"], "berichte": [{**x, "frei": x["id"] in frei} for x in ka.liste() if req["admin"] or x["id"] in frei]})
 
 
 @R.put("/api/karte")
@@ -1209,12 +1249,18 @@ async def automatik(app):
         while True:
             runde += 1
             try:
+                if not runde % 10 and any(z.get("fuellsensor") for z in sp.zaehler.l):
+                    sp.S = {s["entity_id"]: s for s in (await ha.frage({"type": "get_states"}))[0]}
+                    sp.ergaenze()
+                    if await sp.zaehler.lies_fuellstaende():
+                        en_l.vergiss()
+                        await sp.lade(True)
                 if runde % 15:
                     await laufe_plaene()
                     await asyncio.sleep(60)
                     continue
                 if not runde % 60 and (profil() or {}).get("entitaeten"):
-                    await zuhause.melde(en_l, profil(), runde == 0)
+                    await ez.melde(runde == 0)
                 if kl.raeume and datetime.now(sp.tz).hour >= 1 or not kl.tage:
                     await kl.zaehle()
                 await laufe_plaene()

@@ -173,7 +173,7 @@ def bericht(sp, A, bereiche, tarife=True, eigen=None):
         P = sp.P(date.fromisoformat(A["ende"]))
         preise = [x for x in PREISE.items() if sp.aktiv(x[1][2]) and P[x[0]]]
         for r, (f, (_, _, g, n_, e)) in enumerate(preise, 4):
-            for c, x in enumerate(({"strom": "Strom", "gas": "Gas", "wasser": "Wasser", "pkw": "Firmenwagen", "pv": "Solaranlage", "wp": "Wärmepumpe", "oel": "Heizöl", "pellets": "Pellets", "fern": "Fernwärme"}.get(g, g), n_, P[f], e)):
+            for c, x in enumerate(({"strom": "Strom", "gas": "Gas", "wasser": "Wasser", "pkw": "Firmenwagen", "pv": "Solaranlage", "wp": "Wärmepumpe", "oel": "Heizöl", "fluessig": "Flüssiggas", "pellets": "Pellets", "fern": "Fernwärme"}.get(g, g), n_, P[f], e)):
                 s.write(r, c, x, m.f(num_format="#,##0.0000") if c == 2 else m.f(align="right") if c else m.f())
         r = 5 + len(preise)
         for t in (HINWEISE["allg"], *A["luecken"]):

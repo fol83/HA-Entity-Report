@@ -27,6 +27,7 @@ Das Fragezeichen oben rechts hilft dir auf jeder Seite weiter: Es zeigt dir die 
 | Funktion | Was sie macht |
 |---|---|
 | Mein Zuhause | was Wohnen im Monat kostet, mit Übersicht, Entitäten und Dashboard passend zu deinem Haus |
+| Änderungen bestätigen | löscht nichts ohne deine Zustimmung und holt alte Angaben zurück |
 | Verteilung im Haus | welcher Zähler hinter welchem sitzt, ohne doppelt zu zählen |
 | Kosten und Verbrauch | Strom, Gas, Wasser und Abwasser je Tag, Monat oder Jahr |
 | Vergleich mit dem Vorjahr | nur über Tage, für die es in beiden Jahren Werte gibt |
@@ -140,20 +141,66 @@ Unter **Einstellungen, Einrichtung** änderst du die Auswahl jederzeit. Abgewäh
 # Auswerten
 
 ## [zuhause] Mein Zuhause
-Unter **Auswertungen, Mein Zuhause** beantwortest du ein paar Fragen: Eigentum oder Miete, Art des Gebäudes, Heizung, Stromtarif, Solaranlage, Speicher, Wasser und laufende Kosten. Daraus entsteht deine persönliche Übersicht mit einem Haus, das aussieht wie deins.
+Unter **Auswertungen, Mein Zuhause** beantwortest du ein paar Fragen zu Gebäude, Heizung, Strom, Solaranlage, Speicher, Auto, Wasser und laufenden Kosten. Danach zeigt die App, welche Messwerte sie dafür braucht, und richtet auf Knopfdruck alles ein.
 
 ![Mein Zuhause mit allen Wohnkosten](bilder/de/zuhause.webp)
 
+**Womit misst du das?** Zu jedem Wert schlägt die App einen passenden Sensor vor. Misst nichts, legt sie einen Zähler zum Ablesen an, mit Bereich und Label. Du kannst jeden Wert ändern oder auf später verschieben.
+
+| Deine Angabe | Das richtet die App ein |
+|---|---|
+| Öl, Flüssiggas, Pellets | Vorrat mit Füllstand, Verbrauch, Mischpreis und Reichweite |
+| Kamin | Holzvorrat in Raummetern, Preis je kWh Wärme |
+| Wärmepumpe | Strom und Wärme, Arbeitszahl, auf Wunsch mit eigenem Tarif |
+| Zentralheizung | Heizkostenverteiler oder Wärmezähler, dazu Warmwasser |
+| Solaranlage | Ertrag je Wechselrichter und Einspeisung |
+| Speicher | geladen und entladen je Speicher |
+| E-Auto | Ladestrom, Kilometer, beim Firmenwagen auch die Erstattung |
+| Auto als Speicher | Strom, der aus dem Auto zurückkommt |
+| Hoch- und Niedertarif | beide Zählwerke mit eigenem Preis |
+
+Dazu kommen passende Berichte und auf Wunsch Kennzahlen als Entitäten, zum Beispiel Wohnkosten je Monat, Füllstand, Arbeitszahl oder Autarkiegrad. „Dashboard anlegen“ baut daraus ein eigenes Dashboard in Home Assistant. Für Zähler und Kennzahlen muss die MQTT-Integration laufen.
+
+**Das zeigt die Übersicht**
+
 - **Wohnkosten:** Energie, Wasser und feste Kosten zusammen, je Monat, je m² und je Person
 - **Heizwärme:** dein Verbrauch je m², eingeordnet nach den Klassen des Energieausweises
-- **Heizen mit Holz:** Preis je kWh Wärme, mit und ohne deine Zeit
-- **Solaranlage:** gemessener Ertrag im Vergleich zum üblichen. Der ist geschätzt aus Leistung, Ausrichtung, Neigung und dem Standort in Home Assistant. Mit den Anschaffungskosten unter „Preise“ siehst du auch, wann sie bezahlt ist.
-- **Termine:** zum Beispiel Schornsteinfeger, Wartung und Vertragsende. Den Termin trägst du bei den laufenden Kosten über das Kalenderzeichen ein.
-- **Passende Berichte:** Die App schlägt Vorlagen vor, die zu deinem Haus passen, und legt sie auf einmal an.
+- **Solaranlage:** gemessener Ertrag im Vergleich zum üblichen, geschätzt aus Leistung, Ausrichtung, Neigung und Standort
+- **Termine:** zum Beispiel Schornsteinfeger und Vertragsende
+- **Das fehlt noch:** Messwerte, die noch keinen Sensor oder keine Ablesung haben
 
-Laufende Kosten übernimmt die App auch auf die Seite „Kosten“. Hast du dort schon eine gleiche Kostenart eingetragen, bleibt deine Eintragung stehen.
+## [aufbau] Aufbau von Solaranlage, Speicher und Auto
+Wie die App Eigenverbrauch und Autarkie rechnet, hängt davon ab, was deine Geräte messen.
 
-**In Home Assistant:** Auf Wunsch legt die App Kennzahlen als Entitäten an, zum Beispiel Wohnkosten je Monat, Energieklasse und Autarkiegrad. Dafür muss die MQTT-Integration laufen. „Dashboard anlegen“ baut daraus ein eigenes Dashboard „Mein Zuhause“ mit den Karten von Home Assistant.
+| Aufbau | Was du auswählst |
+|---|---|
+| Module nach Osten und Westen | je Richtung eine Dachfläche |
+| Zwei Wechselrichter mit eigenem Wert | 2 einzeln gemessene Wechselrichter |
+| Alles geht ins Netz | Volleinspeisung, ein Zähler genügt |
+| Eine Anlage voll, eine mit Überschuss | „Beides“, mit zwei Zählern für die Einspeisung |
+| Der Wechselrichter regelt herunter | Nulleinspeisung, ohne Zähler für die Einspeisung |
+| Speicher nachgerüstet, eigenes Gerät | eigener Wechselrichter |
+| Speicher und Module an einem Gerät | Hybrid-Wechselrichter |
+| Speicher am Balkonkraftwerk | „Mit eigenem Speicher“ beim Balkonkraftwerk |
+
+**Was zeigt der Ertragswert?** Steigt er auch, während der Speicher lädt, zählt er alles, was die Module liefern. Zeigt er nachts beim Entladen etwas an, zählt er nur, was im Haus ankommt.
+
+**Gibt das Auto Strom zurück,** braucht die App dafür einen eigenen Zähler. Als Ladestrom zählt dann nur, was im Auto geblieben ist, auch bei der Erstattung.
+
+Strom aus einem Blockheizkraftwerk oder einer Windanlage rechnet die App bisher nicht getrennt ab.
+
+## [aenderungen] Änderungen bestätigen
+Ändern sich deine Angaben, zum Beispiel von Öl auf Wärmepumpe, passt manches nicht mehr. Die App löscht dann nichts von selbst. Was übrig ist, steht unter **Einstellungen, Änderungen bestätigen**. Solange dort etwas wartet, erscheint der Punkt auch oben im Menü.
+
+![Änderungen bestätigen](bilder/de/aenderungen.webp)
+
+- **Haken gesetzt:** wird gelöscht, sobald du bestätigst.
+- **Haken weg:** bleibt, und die App fragt nicht mehr danach.
+- **Alte Angaben zurückholen:** nimmt die ganze Änderung zurück. Was dafür neu angelegt wurde, verschwindet wieder.
+
+Zähler mit Ablesungen sind nie vorausgewählt. Sensoren, die nicht von der App stammen, löscht sie nie, nur die Zuordnung.
+
+**Nur getestet?** „Angaben löschen“ auf der Seite „Mein Zuhause“ setzt alles zurück. Danach bestätigst du hier, was verschwinden soll.
 
 ## [auswerten] Strom, Gas und Wasser
 - **Zeitraum:** oben Monat, Jahr oder frei. Die Pfeile blättern.
@@ -301,6 +348,8 @@ Von Haus aus liest die App das Foto selbst, ohne Internet. Unter „Fotoerkennun
 
 ## [vorrat] Heizöl, Flüssiggas und Pellets
 Hier trägst du ein, was noch da ist. Der Verbrauch ist die Abnahme zwischen zwei Ablesungen.
+
+**Sensor im Tank?** Wähl ihn beim Zähler als Füllstandsensor. Die App trägt den Stand dann selbst ein und erkennt, wenn aufgefüllt wurde. Misst er Prozent, trag noch die Tankgröße ein. Den Preis der Lieferung ergänzt du von Hand.
 
 Nach dem Tanken schaltest du „Wurde aufgefüllt“ ein und trägst ein:
 

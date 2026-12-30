@@ -16,11 +16,13 @@ export const THEMEN = {
 /** Womit geheizt wird. In der Auswahl gespeichert werden diese Kennungen, „heizung“ ist nur die Karte. */
 export const HEIZ = {
   gas: ['Gas', 'Therme oder Kessel', 'gas', 'gas'], wp: ['Wärmepumpe', 'Luft, Erde oder Wasser', 'waerme', 'fw'], ofen: ['Elektroheizung', 'Heizlüfter, Infrarot, Nachtspeicher', 'bolt', 'strom'],
-  oel: ['Heizöl', 'mit Tank', 'wasser', 'aw'], pellets: ['Pellets', 'mit Vorrat', 'waerme', 'pv'], fern: ['Fernwärme', 'mit Wärmezähler', 'home', 'fw'],
+  oel: ['Heizöl', 'mit Tank', 'tank', 'aw'], fluessig: ['Flüssiggas', 'mit eigenem Tank', 'tank', 'gas'], pellets: ['Pellets', 'mit Vorrat', 'waerme', 'pv'], fern: ['Fernwärme', 'mit Wärmezähler', 'home', 'fw'],
 };
 let da = null; // null: keine Auswahl getroffen, dann ist alles sichtbar
 let aus = new Set(); // gelöschte Standardauswertungen, zurückholbar
 export const setzeAus = (l) => { aus = new Set(l || []); };
+let offen = 0;
+export const setzeOffen = (n) => { offen = n || 0; };
 export const setzeThemen = (l) => { da = l ? new Set(l) : null; };
 export const hat = (...k) => !da || k.some((x) => da.has(x));
 export const heizt = () => Object.keys(HEIZ).filter((k) => da?.has(k));
@@ -34,6 +36,7 @@ export function sichtbar(seite, E = {}) {
   if (seite === 'heizung') return !da ? false : heizt().some((k) => k !== 'gas'); // nur Gas: dafür gibt es schon eine Seite
   if (seite === 'uebersicht') return !da || v.filter((x) => da.has(x)).length > 1;
   if (seite === 'kosten') return hat('kosten', 'mieter', 'betrieb') || E.buchungen > 0;
+  if (seite === 'aenderungen') return E.zuhause || offen > 0;
   if (seite === 'topologie') return hat('strom', 'wasser', 'gas', 'pv');
   if (seite === 'quellen' || seite === 'preise') return hat(...v, 'pv', ...Object.keys(HEIZ));
   return true;

@@ -1,0 +1,22 @@
+// Was nach geänderten Angaben übrig ist: bestätigen, behalten oder alles zurücknehmen
+import { api, btn, eur, fill, frage, h, icon, tag, toast, tu } from './teile.js';
+
+const ART = { entitaet: ['Entitäten in Home Assistant', 'Karten und Automationen, die sie benutzen, zeigen danach nichts mehr.', 'karte', 'fw'], zaehler: ['Zähler zum Ablesen', 'Mit dem Zähler verschwinden sein Gerät in Home Assistant, alle Ablesungen und Fotos.', 'zaehler', 'waerme'], bericht: ['Berichte', 'Fertige Dateien bleiben im Berichtsarchiv.', 'bericht', 'aw'], quelle: ['Zuordnungen', 'Die App rechnet dann nicht mehr mit diesen Sensoren. Die Sensoren selbst bleiben.', 'geraet', 'pv'], kosten: ['Laufende Kosten', 'Sie stehen noch auf der Seite „Kosten“.', 'euro', 'gas'], dashboard: ['Dashboard', '', 'grid', 'strom'] };
+const TAKT = { monat: 'im Monat', quartal: 'im Quartal', jahr: 'im Jahr', einmal: 'einmalig' };
+
+export async function aenderungenSeite(main, { noch, neuGeladen, ordne, gehe }) {
+  const D = await api('GET', 'api/aenderungen'); if (!noch()) return;
+  zeige(D);
+  function zeige(D) {
+    if (!D.liste.length) { fill(main, h('section', { class: 'panel empty' }, h('h2', {}, 'Alles aufgeräumt'), h('p', { class: 'soft' }, 'Änderst du deine Angaben unter „Mein Zuhause“, steht hier, was nicht mehr dazu passt. Gelöscht wird erst, wenn du es bestätigst.'), btn('Zu Mein Zuhause', () => gehe('zuhause'), { cls: 'small', ic: 'home' }))); return; }
+    const k = (x) => `${x.typ}:${x.id}`, weg = new Set(D.liste.filter((x) => !x.werte).map(k)), knopf = h('span', {}), box = h('div', { class: 'stack' });
+    const malKnopf = () => { fill(knopf, weg.size === D.liste.length ? 'Löschen bestätigen' : weg.size ? `${weg.size} löschen, Rest behalten` : 'Alles behalten'); };
+    const nach = async (r, t) => { neuGeladen(r.entwuerfe, r.seiten); await ordne(); if (r.fehler?.length) toast(r.fehler.join(' '), true); else toast(t); zeige(r); scrollTo(0, 0); };
+    const los = tu(async () => { const daten = D.liste.filter((x) => x.werte && weg.has(k(x))), n = daten.reduce((a, x) => a + x.werte, 0); if (n && !await frage('Ablesungen mitlöschen?', `${n === 1 ? 'Eine Ablesung' : `${n} Ablesungen`} mit Fotos gehen endgültig verloren: ${daten.map((x) => x.name).join(', ')}.`, 'Endgültig löschen')) return; await nach(await api('POST', 'api/aenderungen', { weg: [...weg], bleibt: D.liste.map(k).filter((x) => !weg.has(x)) }), 'Erledigt'); });
+    const zurueck = tu(async () => { await nach(await api('POST', 'api/aenderungen/zurueck', {}), 'Deine alten Angaben sind wieder da'); });
+    fill(box, Object.entries(ART).map(([t, [n, u, ic, f]]) => { const l = D.liste.filter((x) => x.typ === t); return l.length > 0 && h('section', { class: 'panel stack' }, h('header', {}, h('span', { class: 'mark', style: `background:var(--${f})` }, icon(ic)), h('h2', { class: 'grow' }, n)), u && h('p', { class: 'small soft' }, u), h('div', { class: 'wahl eine' }, l.map((x) => h('label', {}, h('input', { type: 'checkbox', checked: weg.has(k(x)), onchange: (e) => { if (e.target.checked) weg.add(k(x)); else weg.delete(k(x)); malKnopf(); } }), h('span', {}, x.name, x.betrag ? `, ${eur(x.betrag)} ${TAKT[x.takt] || ''}` : '', h('small', {}, x.grund), x.entitaet && h('small', { class: 'mono' }, x.entitaet), x.plaene > 0 && h('small', {}, 'Auch der Zeitplan der Berichtsautomatik fällt weg.'), x.werte > 0 && h('small', { class: 'warn' }, x.werte === 1 ? 'Enthält eine Ablesung' : `Enthält ${x.werte} Ablesungen`)))))); }));
+    malKnopf();
+    const worte = (l, andere) => h('div', { class: 'zworte' }, l.map((x) => h('span', { class: andere.includes(x) ? '' : 'anders' }, x)));
+    fill(main, h('section', { class: 'panel stack' }, h('h2', {}, 'Das passt nicht mehr zu deinen Angaben'), h('p', { class: 'soft' }, 'Noch ist nichts gelöscht. Ein Haken heißt löschen, ohne Haken bleibt es und du wirst nicht mehr danach gefragt.'), D.zurueck && h('div', { class: 'zwechsel' }, h('div', {}, h('small', {}, `Vorher, bis ${tag(new Date(D.seit * 1000).toISOString().slice(0, 10))}`), worte(D.war, D.ist)), icon('next'), h('div', {}, h('small', {}, 'Jetzt'), worte(D.ist, D.war))), D.zurueck && h('div', { class: 'row' }, btn('Vertan? Alte Angaben zurückholen', zurueck, { cls: 'small', ic: 'undo' }))), box, h('div', { class: 'savebar' }, h('button', { type: 'button', class: 'btn main', onclick: los }, icon('haken'), knopf)));
+  }
+}
