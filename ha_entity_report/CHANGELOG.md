@@ -1,3 +1,7 @@
+## 1.15.1
+- Zählerauswertung: Zähler ohne Ablesung stehen nur noch als Hinweis oben, nicht mehr als leere Kachel
+- Meter analysis: meters without a reading appear only as a reminder, no longer as an empty tile
+
 ## 1.15.0
 - Aufgeräumtes Menü: klare Gruppen zum Zuklappen, passende Zeichen vor Auswertungen und Berichten, Einstellungen gebündelt
 - „Entitäten“ heißt jetzt „Entitäten zuordnen“, „Automatik“ heißt „Berichtsautomatik“, „Dashboard“ heißt „Entity Report Card“
