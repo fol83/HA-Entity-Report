@@ -1,4 +1,4 @@
-## 1.17.2
+## 1.17.3
 - „Mein Zuhause“ richtet jetzt alles ein: Aus deinen Angaben folgen die nötigen Messwerte, Zähler, Berichte und Entitäten, mit Vorschlägen für passende Sensoren
 - Füllstand für Öl, Flüssiggas, Pellets und Holz wird gleich mit angelegt, auch mit Sensor im Tank. Neu: Flüssiggas mit Tank als Heizung
 - Solaranlage im Detail: mehrere Dachflächen, Überschuss, Volleinspeisung, beides oder Nulleinspeisung, bis zu drei Wechselrichter, drei Bauarten für Speicher, Speicher am Balkonkraftwerk
