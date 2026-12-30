@@ -1,6 +1,6 @@
 # HA Entity Report: Handbuch
 
-Version 1.17.1. Dieses Handbuch steht auch in der App unter „Einstellungen, Hilfe“, dort mit Suche, geführten Touren und zum Drucken.
+Version 1.17.2. Dieses Handbuch steht auch in der App unter „Einstellungen, Hilfe“, dort mit Suche, geführten Touren und zum Drucken.
 
 - **Loslegen**
   - [Was HA Entity Report macht](#ueberblick)

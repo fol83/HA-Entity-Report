@@ -487,7 +487,8 @@ async def vorschlaege():
 def fuellsensoren():
     """Sensoren, die einen Füllstand messen könnten: im Tank, im Pelletlager"""
     fuell = [{"id": i, "name": (s.get("attributes") or {}).get("friendly_name") or i, "einheit": s["attributes"]["unit_of_measurement"]} for i, s in sp.S.items() if i.startswith("sensor.") and (s.get("attributes") or {}).get("unit_of_measurement") in ("%", "L", "l", "m³", "kg", "t") and (s["attributes"].get("device_class") not in ("battery", "humidity", "power_factor", "moisture", "gas")) and re.search(r"tank|f(ü|ue)ll|(ö|oe)l|pellet|level|vorrat|zisterne", f"{i} {s['attributes'].get('friendly_name', '')}", re.I)]
-    return sorted(fuell, key=lambda x: x["name"])[:40]
+    fuell = [x for x in fuell if not re.search(r"ventil|valve|carrier|duty|signal|verbrauch|consumption|zisterne|cistern|wasser|water|ibc|bew(ä|ae|a)sser|battery|batterie|volume_level", f"{x['id']} {x['name']}", re.I)]
+    return sorted(fuell, key=lambda x: (not re.search(r"heiz|(ö|oe)l|pellet|gas", f"{x['id']} {x['name']}", re.I), x["name"]))[:40]
 
 
 @R.get("/api/fuellsensoren")
