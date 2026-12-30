@@ -26,6 +26,7 @@ FORM = {"heiz": (.67, .98, 1.2, 1.48), "kuehl": (.49, .71, 1.12, 1.74)}
 # Last am jeweiligen Punkt als Anteil der Auslegungsleistung (EN 14825). Unter 35 % regeln die meisten Geräte nicht weiter herunter
 LAST = {"heiz": (.88, .54, .35, .35), "kuehl": (1, .74, .47, .35)}
 VOLLLAST = 0.15   # üblicher Abfall des COP mit steigender Leistung, wenn der Nennpunkt fehlt
+NENNLAST = 0.75   # Auslegungsleistung beim Heizen als Anteil der Nennleistung, typisch für Split-Geräte
 TAKT = 0.25       # Verlust beim Takten, Vorgabe der EN 14825
 # Stunden je Außentemperatur, Verordnung (EU) Nr. 206/2012, Anhang II, mittleres Klima
 STUNDEN = {"heiz": dict(zip(range(-10, 16), (1, 25, 23, 24, 27, 68, 91, 89, 165, 173, 240, 280, 320, 357, 356, 303, 330, 326, 348, 335, 315, 215, 169, 151, 105, 74))),
@@ -36,6 +37,7 @@ BNAME = {"heiz": "Heizen", "kuehl": "Kühlen", "wasser": "Warmwasser"}
 GRAD = 5          # so viel wärmer als der Speicher ist das Wasser, das aus der Wärmepumpe kommt
 WARM = 48         # ab dieser Vorlauftemperatur gilt der Betrieb als Warmwasser, wenn ein Gerät beides macht
 TEIL = 0.7        # läuft ein Gerät nicht die ganze Stunde, liegt der Mittelwert deutlich unter dem Höchstwert
+QUELLE = ("", "klasse", "annahme", "label", "schild")   # woher die Angaben kommen, wenn die Ausfüllhilfe sie eingetragen hat
 ZWECK = ("beides", "heizen", "kuehlen")
 NUTZUNG = 0.9     # angenommener Nutzungsgrad eines Kessels beim Vergleich der Wärmepreise
 MAX = 12
@@ -64,7 +66,7 @@ def pruefe(b):
     wasser = b.get("art") == "wasser"
     punkte = []
     for x in (b.get("punkte") if isinstance(b.get("punkte"), list) else [])[:30]:
-        if isinstance(x, dict) and any(x.get(k) not in (None, "") for k in ("cop", "luft", "wasser")):
+        if isinstance(x, dict) and any(x.get(k) not in (None, "") for k in ("cop", "kw")):
             y = {"luft": _z(x.get("luft"), -30, 45, "Lufttemperatur"), "wasser": _z(x.get("wasser"), 20, 80, "Wassertemperatur"), "cop": _z(x.get("cop"), 0.8, 12, "Leistungszahl"), "kw": _z(x.get("kw"), 0.1, 100, "Leistung in kW")}
             if None in (y["luft"], y["wasser"], y["cop"]):
                 if b.get("modell") in MODELLE or not wasser:
@@ -75,7 +77,7 @@ def pruefe(b):
     innen = b.get("innen") if isinstance(b.get("innen"), list) else [b.get("innen")]
     ab, ruhe = _z(b.get("abschlag"), 0, 60, "Abschlag"), _z(b.get("ruhe"), 0, 300, "Ruheleistung")
     return {"id": re.sub(r"\W", "", str(b.get("id") or ""))[:12] or secrets.token_hex(4), "name": str(b.get("name") or "").strip()[:40], "strom": ok(b.get("strom")), "innen": [ok(x) for x in innen if ok(x)][:8], "aussen": ok(b.get("aussen")),
-            "art": "wasser" if wasser else "split", "nutzung": b.get("nutzung") if b.get("nutzung") in ("warmwasser", "heizung", "beides") else "warmwasser", "fuehler": "vorlauf" if b.get("fuehler") == "vorlauf" else "speicher", "fest": 55.0 if fest is None else fest, "modell": b.get("modell") if b.get("modell") in MODELLE else "", "punkte": punkte,
+            "art": "wasser" if wasser else "split", "quelle": b.get("quelle") if b.get("quelle") in QUELLE else "", "nutzung": b.get("nutzung") if b.get("nutzung") in ("warmwasser", "heizung", "beides") else "warmwasser", "fuehler": "vorlauf" if b.get("fuehler") == "vorlauf" else "speicher", "fest": 55.0 if fest is None else fest, "modell": b.get("modell") if b.get("modell") in MODELLE else "", "punkte": punkte,
             "zweck": b.get("zweck") if b.get("zweck") in ZWECK else "beides", "ruhe": 25.0 if ruhe is None else ruhe, "abschlag": 10.0 if ab is None else ab, "heiz": seite(b.get("heiz"), 15), "kuehl": seite(b.get("kuehl"), 40)}
 
 
@@ -97,7 +99,7 @@ def pruefe_alle(l):
 
 
 def geraete(sp):
-    return [x if "art" in x else pruefe(x) for x in (sp.e.get("split") or {}).get("geraete") or []]
+    return [x if "quelle" in x else pruefe(x) for x in (sp.e.get("split") or {}).get("geraete") or []]
 
 
 def setze(sp, l):
@@ -147,10 +149,12 @@ class Kennlinie:
 
     def __init__(self, d, art):
         self.art, da = art, [i for i, c in enumerate(d["cop"]) if c]
-        self.woher = "punkte" if len(da) >= 2 else "saison" if d["saison"] else ""
+        self.woher = "punkte" if len(da) >= 2 else "saison" if d["saison"] else "nenn" if d["nenn"] and d["nennkw"] else ""
         if not self.woher:
             return
-        cop = d["cop"] if self.woher == "punkte" else [d["saison"] * f for f in FORM[art]]
+        if self.woher == "nenn":
+            d = {**d, **self.aus_nenn(d, art)}
+        cop = d["cop"] if self.woher != "saison" else [d["saison"] * f for f in FORM[art]]
         nr = da if self.woher == "punkte" else range(4)
         last = d["last"]
         kw = [d["kw"][i] or (last * LAST[art][i] if last else None) for i in range(4)]
@@ -165,6 +169,16 @@ class Kennlinie:
             w, c, wn = ip(self.t, self.watt, 7), ip(self.t, self.guete, 7) * carnot(art, 20, 7), d["nennkw"] / d["nenn"] * 1000
             if wn > w * 1.2:
                 self.k, self.nenn = min(0.5, max(0.0, math.log(c / d["nenn"]) / math.log(wn / w))), True
+
+    @staticmethod
+    def aus_nenn(d, art):
+        """Vier Punkte aus Nennleistung und Nenn-COP. Geprüft wird bei voller Leistung und 7 °C (Heizen) oder 35 °C (Kühlen)."""
+        if art == "kuehl":
+            return {"cop": [d["nenn"] * f / FORM[art][0] for f in FORM[art]], "kw": [d["nennkw"] * x for x in LAST[art]]}
+        kw = [d["nennkw"] * NENNLAST * x for x in LAST[art]]
+        # Bei 7 °C läuft das Gerät im Alltag gedrosselt und damit sparsamer als bei der Prüfung
+        c = d["nenn"] * (d["nennkw"] / kw[2]) ** (VOLLLAST / (1 - VOLLLAST))
+        return {"cop": [c * f / FORM[art][2] for f in FORM[art]], "kw": kw}
 
     def __bool__(self):
         return bool(self.woher)
@@ -422,6 +436,12 @@ def waermepreise(sp):
     return l
 
 
+GRUND = {"klasse": "Gerechnet mit dem schlechtesten Wert der Energieklasse. Mit SEER und SCOP vom Label wird es genauer.",
+         "annahme": "Gerechnet mit einer vorsichtigen Annahme, nicht mit Werten deines Geräts. Such nach dem Datenblatt, dann wird es genauer.",
+         "label": "Gerechnet mit der Effizienz vom Energielabel. Das ist ein Jahreswert, mit Prüfpunkten aus dem Datenblatt wird es genauer.",
+         "schild": "Gerechnet nur mit den Nennwerten. Mit SCOP und SEER oder weiteren Prüfpunkten wird es genauer."}
+
+
 def hinweise(sp, g, r):
     l = [*bedenken(g)]
     n = g["name"]
@@ -436,9 +456,14 @@ def hinweise(sp, g, r):
             l.append(f"{n}: {mit(r['ohne_kennlinie'][a], 'kWh')} Strom beim {T(t)} fehlen in der Rechnung, weil dafür die Herstellerangaben fehlen.")
         if r[a]["strom"] and not r["last"][a]:
             l.append(f"{n}, {T(t)}: Ohne die Leistung in kW lässt sich nicht berücksichtigen, wie stark das Gerät läuft.")
-    if any(r[a]["strom"] and r["woher"][a] == "saison" for a in PUNKTE):
+    lief = any(r[a]["strom"] for a in BETRIEB)
+    if lief and g["quelle"] in GRUND and (g["art"] == "wasser" or any(r["woher"][a] == "saison" for a in PUNKTE)):
+        l.append(f"{n}: {T(GRUND[g['quelle']])}")
+    elif any(r[a]["strom"] and r["woher"][a] == "nenn" for a in PUNKTE):
+        l.append(f"{n}: {T(GRUND['schild'])}")
+    elif any(r[a]["strom"] and r["woher"][a] == "saison" for a in PUNKTE):
         l.append(f"{n}: Gerechnet nur mit dem Jahreswert und einer üblichen Kennlinie. Mit den vier Werten aus dem Datenblatt wird es genauer.")
-    if g["art"] == "wasser" and r["woher"]["wasser"] == "felder":
+    if g["art"] == "wasser" and r["woher"]["wasser"] == "felder" and g["quelle"] not in GRUND:
         l.append(f"{n}: Gerechnet aus {len(g['punkte'])} eingetragenen Prüfpunkten. Je weiter deine Temperaturen davon weg sind, desto ungenauer wird es." if len(g["punkte"]) > 1 else f"{n}: Gerechnet aus einem einzigen Prüfpunkt. Mit weiteren Punkten aus dem Datenblatt wird es genauer.")
     if r["offen"] >= 1:
         l.append(f"{n}: Für {mit(r['offen'], 'kWh')} Strom fehlt die Außentemperatur. Sie sind nicht mitgerechnet.")

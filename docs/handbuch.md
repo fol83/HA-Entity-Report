@@ -1,6 +1,6 @@
 # HA Entity Report: Handbuch
 
-Version 1.21.0. Dieses Handbuch steht auch in der App unter „Einstellungen, Hilfe“, dort mit Suche, geführten Touren und zum Drucken.
+Version 1.22.0. Dieses Handbuch steht auch in der App unter „Einstellungen, Hilfe“, dort mit Suche, geführten Touren und zum Drucken.
 
 - **Loslegen**
   - [Was HA Entity Report macht](#ueberblick)
@@ -419,6 +419,18 @@ Für jede Split-Klimaanlage und jede Wärmepumpe für Wasser schätzt die App, w
 - die Außentemperatur, am besten im Schatten und nicht am Außengerät
 - die Raumtemperatur. Ohne Sensor nimmt die App 20 °C beim Heizen und 25 °C beim Kühlen an
 - die Herstellerangaben
+
+**Leitfaden: Welche Unterlagen hast du?**
+
+Beim Anlegen fragt die App danach und füllt die Felder aus. Bei einem vorhandenen Gerät öffnest du das über „Hilfe beim Ausfüllen“. Je weiter oben in der Liste, desto genauer:
+
+1. **Ausführliches Datenblatt oder Leistungstabelle:** mehrere Werte für verschiedene Temperaturen.
+2. **Energielabel oder kurzes Datenblatt:** bei Klimaanlagen SEER, SCOP und kW. Nimm beim Heizen die Spalte „Mittel“. Bei Wärmepumpen für Wasser die Effizienz in Prozent.
+3. **Typenschild oder Shopseite:** Leistung in kW und Stromaufnahme in Watt. Nimm die Nennwerte, nicht die Höchstwerte.
+4. **Nur die Energieklasse** (Klimaanlagen): Die App nimmt den schlechtesten Wert, der für die Klasse noch reicht.
+5. **Gar nichts davon:** Bei Klimaanlagen gilt der gesetzliche Mindestwert, bei Wärmepumpen eine vorsichtige Annahme.
+
+Woher die Werte stammen, steht später auch im Bericht. Findest du das Datenblatt noch, trag die Werte einfach nach.
 
 **Herstellerangaben finden**
 

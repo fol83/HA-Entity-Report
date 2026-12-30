@@ -1,3 +1,10 @@
+## 1.22.0
+- Leitfaden für Klimaanlagen und Wärmepumpen: Die App fragt, welche Unterlagen da sind, und füllt die Herstellerangaben aus
+- Geht mit Datenblatt, Leistungstabelle, Energielabel, Typenschild, nur der Energieklasse oder ganz ohne Unterlagen
+- Split-Klimaanlagen lassen sich jetzt auch nur mit Nennwerten rechnen
+- Der Bericht nennt, wenn mit Annahmen statt mit Gerätewerten gerechnet wurde
+- Guide that fills in the manufacturer data from whatever documents you have
+
 ## 1.21.0
 - COP jetzt auch für Brauchwasser-Wärmepumpen und Heizungs-Wärmepumpen, geschätzt aus Luft- und Wassertemperatur, Stromaufnahme und Datenblatt
 - Leistungstabelle der Hofman Energy AI-290-06-230V ist hinterlegt, andere Geräte über eigene Prüfpunkte wie A7/W55

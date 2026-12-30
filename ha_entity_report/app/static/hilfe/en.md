@@ -282,6 +282,18 @@ For each split air conditioner and each heat pump for water the app estimates ho
 - the room temperature. Without a sensor the app assumes 20 °C when heating and 25 °C when cooling
 - the manufacturer data
 
+**Guide: what documents do you have?**
+
+The app asks this when you add a unit and fills in the fields. For an existing unit, open it with “Help with filling in”. The higher in the list, the more accurate:
+
+1. **Detailed data sheet or performance table:** several values for different temperatures.
+2. **Energy label or short data sheet:** for air conditioners SEER, SCOP and kW. For heating, use the “Average” column. For water heat pumps, the efficiency in percent.
+3. **Type plate or shop page:** capacity in kW and power input in watts. Use the rated values, not the maximum values.
+4. **Only the energy class** (air conditioners): the app uses the lowest value that still qualifies for the class.
+5. **None of these:** for air conditioners the legal minimum applies, for heat pumps a cautious assumption.
+
+The report also states where the values come from. If you find the data sheet later, simply add the values.
+
 **Finding the manufacturer data**
 
 SCOP and SEER are printed on the energy label. The product data sheet under Regulation (EU) 206/2012 is more accurate. It lists four values each: COPd and Pdh at −7, 2, 7 and 12 °C, EERd and Pdc at 35, 30, 25 and 20 °C. The rated point under EN 14511 at 7 °C is optional.
