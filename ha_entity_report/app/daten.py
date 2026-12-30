@@ -19,14 +19,14 @@ MON = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "
 
 # Von manchen Geräten gibt es mehrere: Solarzähler, Speicher, Heizlüfter
 PV = ("pv", "pv2", "pv3")
-AKKU = ("akku1", "akku2", "akku3")
+AKKU = tuple(f"akku{i}" for i in range(1, 7))
 OFEN = tuple(f"ofen{i}" for i in range(1, 7))
 VORGABE = {
     "quellen": {q: "" for q in ("strom", "strom_nt", "einspeisung", "einspeisung2", *PV, *(f"{a}_{x}" for a in AKKU for x in ("ein", "aus")), "pkw", "auto_aus", "wasser", "gas", "garten", "km", "temperatur", "temperatur2", "wp_strom", "wp_waerme", *OFEN, "oel", "fluessig", "pellets", "fern")},
     # Besonderheiten aus „Mein Zuhause“: Auto ist kein Firmenwagen, Anlage speist nichts ein, Hoch- und Niedertarif, Auto gibt Strom zurück
     "optionen": {"privat": False, "null": False, "htnt": False, "rueck": False},
     # Angaben zu den Anlagen: Leistung, Kosten, Datum. akku1_dc: lädt direkt aus den Modulen, der Solarzähler sitzt dahinter
-    "anlage": {"kwp": None, "kosten": None, "foerderung": None, "laufend": None, "start": "", "akku_kwh": None, "akku_kosten": None, "akku_start": "", "akku1_dc": False, "akku2_dc": False, "akku3_dc": False},
+    "anlage": {"kwp": None, "kosten": None, "foerderung": None, "laufend": None, "start": "", "akku_kwh": None, "akku_kosten": None, "akku_start": "", **{f"{a}_dc": False for a in AKKU}},
     "frueher": [],
     "auto": {"monat": False, "jahr": False, "pdf": True, "xlsx": True, "bereiche": ["strom", "gas", "wasser", "pkw"], "melden": True},
     "zuletzt": {},

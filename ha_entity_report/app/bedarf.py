@@ -1,5 +1,5 @@
 """Was aus den Angaben zu „Mein Zuhause“ folgt: nötige Messwerte, Zähler, Themen, Berichte, Kennzahlen. Und was nach einer Änderung übrig bleibt."""
-from daten import AKKU, HEIZ, OFEN, PV
+from daten import HEIZ, OFEN, PV
 
 VORRAT = {"oel": ("Heizöl", "oel_tank"), "fluessig": ("Flüssiggas", "gas_tank"), "pellets": ("Pellets", "pellets")}
 # Themen, die sich allein aus den Angaben ergeben
@@ -13,13 +13,14 @@ def anlagen(p):
 
 
 def speicher(p):
-    """[(Name, hängt vor dem Wechselrichter)]"""
+    """[(Platz, Name, hängt vor dem Wechselrichter, Kapazität)] nach Plätzen geordnet"""
     a, l = p["akku"], []
     if a["an"]:
-        l = [("Speicher" if a["anzahl"] == 1 else f"Speicher {i}", a["aufbau"] == "module" or a["aufbau"] == "hybrid" and p["pv"]["misst"] == "haus") for i in range(1, a["anzahl"] + 1)]
+        g = a["geraete"]
+        l = [(x["platz"], x["name"] or ("Speicher" if len(g) == 1 else f"Speicher {i}"), x["aufbau"] == "module" or x["aufbau"] == "hybrid" and p["pv"]["misst"] == "haus", x["kwh"]) for i, x in enumerate(g, 1)]
     if p["balkon"]["an"] and p["balkon"]["speicher"]:
-        l.append(("Speicher am Balkonkraftwerk", p["balkon"]["misst"] == "haus"))
-    return l[:3]
+        l.append((p["balkon"]["platz"], "Speicher am Balkonkraftwerk", p["balkon"]["misst"] == "haus", p["balkon"]["kwh"]))
+    return sorted(l)
 
 
 def ohne_einspeisung(p):
@@ -57,7 +58,8 @@ def bedarf(p):
             slot("einspeisung2", "Einspeisung Volleinspeisung", "einspeisung", "eigener Zähler der zweiten Anlage", gleich="pv2" if dach > 1 else "")
         else:
             slot("einspeisung", "Einspeisung", "einspeisung", "Zählwerk 2.8.0", gleich="pv" if b == "voll" and len(a) == 1 else "")
-    for k, (n, _) in zip(AKKU, speicher(p)):
+    for i, n, *_ in speicher(p):
+        k = f"akku{i}"
         slot(f"{k}_ein", f"{n}, geladen", "zwischen", "für Wirkungsgrad und Eigenverbrauch", hand=False)
         slot(f"{k}_aus", f"{n}, entladen", "zwischen", "für Wirkungsgrad und Eigenverbrauch", hand=False)
     # ---------- Auto ----------

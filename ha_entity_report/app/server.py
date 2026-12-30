@@ -506,7 +506,7 @@ async def zuhause_lesen(req):
         t, q = sp.e.get("themen") or [], sp.quellen()
         erst = [{"id": "", "art": k, "name": v[0], "betrag": b["betrag"], "takt": b["takt"], "termin": ""} for k, v in zuhause.KOSTEN.items() for b in ks.l if b["kategorie"] == v[0] and not b["stelle"] and b["takt"] in zuhause.JAHR][:20]
         n = sum(1 for x in AKKU if q.get(f"{x}_aus"))
-        vor = {"flaeche": o["flaeche"], "personen": o["personen"], "heiz": [x for x in HEIZ if x in t or any(y in q for y in HEIZ[x])], "pv": {"an": "pv" in q or "pv" in t, "kwp": a["kwp"], "start": a["start"], "kosten": a["kosten"], "zaehler": max(1, sum(1 for x in PV if x in q))}, "akku": {"an": "akku" in t or n > 0, "kwh": a["akku_kwh"], "kosten": a["akku_kosten"], "anzahl": max(1, n), "aufbau": "module" if a["akku1_dc"] else "ac"}, "ofen": {"n": max(1, sum(1 for x in OFEN if x in q))},
+        vor = {"flaeche": o["flaeche"], "personen": o["personen"], "heiz": [x for x in HEIZ if x in t or any(y in q for y in HEIZ[x])], "pv": {"an": "pv" in q or "pv" in t, "kwp": a["kwp"], "start": a["start"], "kosten": a["kosten"], "zaehler": max(1, sum(1 for x in PV if x in q))}, "akku": {"an": "akku" in t or n > 0, "kosten": a["akku_kosten"], "geraete": [{"kwh": round(a["akku_kwh"] / max(1, n), 3) if a["akku_kwh"] else None, "aufbau": "module" if a[f"{x}_dc"] else "ac", "platz": int(x[4:])} for x in AKKU if q.get(f"{x}_aus") or (not n and x == "akku1")]}, "ofen": {"n": max(1, sum(1 for x in OFEN if x in q))},
                "rolle": "vermieter" if gd.d["parteien"] else "", "kosten": erst, "auto": {"an": "pkw" in q, "wer": "firma"}, "wasser": {"garten": "garten" in q}, "strom": {}}
         return web.json_response({"profil": None, "katalog": kat, "vorgabe": zuhause.pruefe(vor) | {"rolle": vor["rolle"]}, "offen": len(ez.uebrig())})
     von, bis = spanne(req.query)
@@ -719,7 +719,10 @@ async def zaehler_weg(req):
 
 @R.post("/api/zaehler/{id}/ablesung")
 async def ablesung(req):
-    await sp.zaehler.ablesen(req.match_info["id"], await req.json())
+    try:
+        await sp.zaehler.ablesen(req.match_info["id"], await req.json())
+    except zm.Rueckfrage as f:
+        return web.json_response({"ok": False, "fragen": f.fragen})
     en_l.vergiss()
     return web.json_response({"ok": True})
 

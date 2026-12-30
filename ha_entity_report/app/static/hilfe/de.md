@@ -154,7 +154,7 @@ Unter **Auswertungen, Mein Zuhause** beantwortest du ein paar Fragen zu Gebäude
 | Wärmepumpe | Strom und Wärme, Arbeitszahl, auf Wunsch mit eigenem Tarif |
 | Zentralheizung | Heizkostenverteiler oder Wärmezähler, dazu Warmwasser |
 | Solaranlage | Ertrag je Wechselrichter und Einspeisung |
-| Speicher | geladen und entladen je Speicher |
+| Ein oder mehrere Speicher | geladen und entladen je Speicher, bis zu sechs |
 | E-Auto | Ladestrom, Kilometer, beim Firmenwagen auch die Erstattung |
 | Auto als Speicher | Strom, der aus dem Auto zurückkommt |
 | Hoch- und Niedertarif | beide Zählwerke mit eigenem Preis |
@@ -182,6 +182,9 @@ Wie die App Eigenverbrauch und Autarkie rechnet, hängt davon ab, was deine Ger�
 | Speicher nachgerüstet, eigenes Gerät | eigener Wechselrichter |
 | Speicher und Module an einem Gerät | Hybrid-Wechselrichter |
 | Speicher am Balkonkraftwerk | „Mit eigenem Speicher“ beim Balkonkraftwerk |
+| Mehrere Speicher | „Weiterer Speicher“, jeder mit eigener Bauart und Kapazität |
+
+**Mehrere Speicher:** Die Bauarten dürfen gemischt sein, zum Beispiel einer am Hybrid-Wechselrichter und einer nachgerüstet. Jeder behält seine Sensoren, auch wenn ein anderer dazukommt oder wegfällt. Batteriemodule, die gemeinsam gemessen werden, sind ein Speicher.
 
 **Was zeigt der Ertragswert?** Steigt er auch, während der Speicher lädt, zählt er alles, was die Module liefern. Zeigt er nachts beim Entladen etwas an, zählt er nur, was im Haus ankommt.
 
@@ -198,7 +201,9 @@ Strom aus einem Blockheizkraftwerk oder einer Windanlage rechnet die App bisher 
 - **Haken weg:** bleibt, und die App fragt nicht mehr danach.
 - **Alte Angaben zurückholen:** nimmt die ganze Änderung zurück. Was dafür neu angelegt wurde, verschwindet wieder.
 
-Zähler mit Ablesungen sind nie vorausgewählt. Sensoren, die nicht von der App stammen, löscht sie nie, nur die Zuordnung.
+Zähler mit Ablesungen sind nie vorausgewählt.
+
+**Deine Entitäten sind sicher:** Was schon in Home Assistant war, löscht die App nie, weder Entitäten noch Geräte noch deren Verlauf. Passt ein solcher Sensor nicht mehr, löst sie nur die Zuordnung in der App. Löschen kann sie allein, was sie selbst angelegt hat.
 
 **Nur getestet?** „Angaben löschen“ auf der Seite „Mein Zuhause“ setzt alles zurück. Danach bestätigst du hier, was verschwinden soll.
 
@@ -230,7 +235,7 @@ Die App braucht drei Zähler: Erzeugung, Einspeisung und Netzbezug. Hast du eine
 
 - **Solaranlage auf einen Blick:** Ertrag, Eigenverbrauch und Nutzen im Jahr.
 - **Amortisation:** was verdient ist und wann die Anlage bezahlt ist. Fehlende Monate vor Beginn der Messung schätzt die App und sagt es dazu.
-- **Speicher-Bericht:** Wirkungsgrad, Vollzyklen, Verluste und Nutzen.
+- **Speicher-Bericht:** Wirkungsgrad, Vollzyklen, Verluste und Nutzen. Bei mehreren Speichern auch jeder für sich.
 - **Lohnt sich ein Speicher?** Rechnet mit deinen Stundenwerten durch, was Speicher von 1 bis 15 kWh gebracht hätten.
 - **Verbraucher in die Sonne legen:** zu welcher Stunde Strom übrig ist und was viel verbraucht.
 
@@ -312,6 +317,16 @@ Unter **Meine Zähler, Zähler ablesen** legst du an, was Home Assistant nicht s
 Der Zähler erscheint in Home Assistant als Gerät mit Bereich und Label. Seine Statistik kannst du auch im Energie-Dashboard auswählen. Dafür muss die MQTT-Integration laufen.
 
 **Zähler gewechselt?** Schalte beim Ablesen „Zähler wurde gewechselt“ ein. Oben steht dann der letzte Stand des alten Zählers, darunter der Anfangsstand des neuen.
+
+**Passt der Stand?** Vor dem Speichern vergleicht die App ihn mit deinen bisherigen Ablesungen. Wirkt er unwahrscheinlich, fragt sie nach und schlägt oft den richtigen vor. Stimmt er doch, speicherst du ihn mit „Stimmt so, speichern“. Geprüft wird auf:
+
+- viel mehr oder viel weniger Verbrauch als sonst
+- vergessenes Komma und vertauschte Ziffern
+- unveränderten Stand über eine Woche, obwohl sonst verbraucht wird
+- mehr im Tank, als hineinpasst
+- große Abweichung vom Vergleichssensor
+
+Auffällige ältere Ablesungen sind in der Liste rot markiert. Ist der Stand kleiner als der vorige, speichert die App nur nach „Zähler wurde gewechselt“.
 
 **Kontrollablesung:** Wähl beim Zähler einen Sensor zum Vergleich. Ab der zweiten Ablesung siehst du, wie stark er abweicht.
 

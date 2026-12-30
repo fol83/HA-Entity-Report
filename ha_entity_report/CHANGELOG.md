@@ -1,4 +1,12 @@
-## 1.17.3
+## 1.18.0
+- Mehrere Batteriespeicher: bis zu sechs, jeder mit eigenem Namen, eigener Bauart und Kapazität. Der Speicher-Bericht zeigt jeden für sich
+- Plausibilitätsprüfung bei Zählerständen: Die App fragt nach, wenn ein Stand unwahrscheinlich ist, und schlägt bei vergessenem Komma oder vertauschten Ziffern den richtigen vor
+- Entitäten, Geräte und Verläufe, die nicht von der App stammen, sind jetzt durch eine feste Sperre vor dem Löschen geschützt
+- Ein eigenes Dashboard unter der Adresse „mein-zuhause“ wird nicht mehr überschrieben
+- „Das fehlt noch“ führt direkt zur Auswahl der Messwerte
+- Several batteries, plausibility check for readings, hard protection for entities the app did not create
+
+## 1.17.2
 - „Mein Zuhause“ richtet jetzt alles ein: Aus deinen Angaben folgen die nötigen Messwerte, Zähler, Berichte und Entitäten, mit Vorschlägen für passende Sensoren
 - Füllstand für Öl, Flüssiggas, Pellets und Holz wird gleich mit angelegt, auch mit Sensor im Tank. Neu: Flüssiggas mit Tank als Heizung
 - Solaranlage im Detail: mehrere Dachflächen, Überschuss, Volleinspeisung, beides oder Nulleinspeisung, bis zu drei Wechselrichter, drei Bauarten für Speicher, Speicher am Balkonkraftwerk

@@ -27,6 +27,8 @@ class Einrichten:
     # ---------- Stand ----------
     def profil(self):
         p = self.sp.e.get("zuhause")
+        if p and "auto" in p and "geraete" not in p["akku"]:  # bis 1.17.3 galten Bauart und Kapazität für alle Speicher zusammen
+            p = self.sp.e["zuhause"] = zuhause.pruefe(p, p)
         if p and "auto" not in p:  # Angaben aus Version 1.16
             p = self.sp.e["zuhause"] = zuhause.pruefe(p, p)
             g = bedarf.gebaut(self.sp.e)
@@ -81,7 +83,8 @@ class Einrichten:
         l += ["Zentralheizung"] if p["zentral"] else [H[x] for x in p["heiz"]]
         l += ["Solaranlage"] if p["pv"]["an"] else []
         l += ["Balkonkraftwerk"] if p["balkon"]["an"] else []
-        l += ["Speicher"] if bedarf.speicher(p) else []
+        n = len(bedarf.speicher(p))
+        l += ["Speicher" if n == 1 else f"{n} Speicher"] if n else []
         l += [{"privat": "E-Auto", "firma": "Firmenwagen", "beides": "Firmenwagen und E-Auto"}[p["auto"]["wer"]]] if p["auto"]["an"] else []
         l += ["Auto als Speicher"] if p["auto"]["an"] and p["auto"]["rueck"] != "nein" else []
         l += [{"dynamisch": "Dynamischer Tarif", "htnt": "Hoch- und Niedertarif"}[p["strom"]["tarif"]]] if p["strom"]["tarif"] != "fest" else []
@@ -93,6 +96,7 @@ class Einrichten:
         """Angaben in Grunddaten, Anlage, Optionen, Themen und Kosten übertragen. Gelöscht wird nichts."""
         sp, e = self.sp, self.sp.e
         g, a = bedarf.gebaut(e), e["anlage"]
+        vorher = self.profil()
         zuhause.buche(p, self.ks)
         g["kosten"] = sorted({*g["kosten"], *(k["buchung"] for k in p["kosten"] if k["buchung"])})
         e["zuhause"] = p
@@ -105,8 +109,15 @@ class Einrichten:
                 a[k] = round(v, 3) if isinstance(v, float) else v
         if not bedarf.speicher(p):
             a["akku_kwh"] = a["akku_kosten"] = None
-        for k, (_, dc) in zip(AKKU, bedarf.speicher(p)):
-            a[f"{k}_dc"] = dc
+        dc = {f"akku{i}": x for i, _, x, _ in bedarf.speicher(p)}
+        for k in AKKU:
+            if dc:
+                a[f"{k}_dc"] = dc.get(k, a[f"{k}_dc"] if e["quellen"].get(f"{k}_aus") else False)
+        if vorher:  # Weggefallene Speicher: Die Zuordnung steht zum Bestätigen bereit, der Sensor selbst bleibt
+            for i in {x[0] for x in bedarf.speicher(vorher)} - {x[0] for x in bedarf.speicher(p)}:
+                for k in (f"akku{i}_ein", f"akku{i}_aus"):
+                    if e["quellen"].get(k):
+                        g["quellen"][k] = e["quellen"][k]
         e["optionen"] = bedarf.optionen(p)
         alt = e.get("themen")
         if alt is None:  # ohne Auswahl war alles sichtbar: behalten, was schon benutzt wird

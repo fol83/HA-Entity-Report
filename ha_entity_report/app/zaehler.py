@@ -65,6 +65,24 @@ class Falsch(Exception):
     pass
 
 
+class Rueckfrage(Exception):
+    """Der Stand ist möglich, sieht aber nach einem Tippfehler aus: erst nachfragen, dann speichern"""
+    def __init__(self, fragen):
+        super().__init__("Rückfrage")
+        self.fragen = fragen
+
+
+# So viel am Tag ist ohne Vergleichswerte noch glaubhaft
+HOECHST = {"strom": 200, "strom_ht": 200, "strom_nt": 200, "einspeisung": 300, "pv": 300, "zwischen": 200, "wallbox": 250, "wp_strom": 150, "waerme": 500, "waerme_mwh": 0.5, "wp_waerme": 500, "kaelte": 500, "gas": 60, "fluessiggas": 30, "oel_tank": 80, "gas_tank": 100, "pellets": 150, "holz": 0.5, "wasser": 5, "warmwasser": 3, "garten": 20, "zisterne": 20, "km": 1500, "stunden": 24}
+# Übers Jahr sehr verschieden: Hier sagt ein niedriger Wert nichts, ein hoher erst bei großem Abstand
+SAISON = {"einspeisung", "pv", "wp_strom", "waerme", "waerme_mwh", "wp_waerme", "kaelte", "hkv", "gas", "fluessiggas", "garten", "zisterne", "wallbox", "zwischen", "km", "stunden", "stueck", "druckluft", "eigen", *SINKT}
+
+
+def mitte(l):
+    l = sorted(l)
+    return (l[(len(l) - 1) // 2] + l[len(l) // 2]) / 2
+
+
 def slug(s):
     s = s.lower().translate(str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"}))
     return re.sub(r"[^a-z0-9]+", "_", unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode()).strip("_") or "zaehler"
@@ -183,6 +201,89 @@ class Zaehler:
                 aus[feld] = l
         return aus
 
+    def tempo(self, z, p, i):
+        """(Tage, Verbrauch, Verbrauch je Tag, übliche Werte je Tag) für den Abschnitt vor Ablesung i. Kurze Abschnitte zählen als ein Tag."""
+        tage = lambda n: (p[n][0] - p[n - 1][0]).total_seconds() / 86400
+        v = p[i][1] - p[i - 1][1]
+        ueblich = [(p[n][1] - p[n - 1][1]) / tage(n) for n in range(1, len(p)) if n not in (i, i + 1) and tage(n) >= 0.5]
+        return tage(i), v, v / max(1, tage(i)), ueblich
+
+    def grenze(self, z, ueblich):
+        """Ab diesem Verbrauch am Tag lohnt eine Rückfrage"""
+        hoch = HOECHST.get(z["art"])
+        if z["art"] == "stunden":
+            return 24.05
+        if not any(x > 0 for x in ueblich):
+            return hoch
+        faktor = 5 if z["art"] in SAISON and len(ueblich) < 6 else 3 if z["art"] in SAISON or len(ueblich) < 3 else 2
+        return max(max(ueblich) * faktor, (hoch or 0) / 40)
+
+    def vorschlag(self, z, p, i, a, ueblich):
+        """Der wahrscheinlich gemeinte Stand: Komma vergessen oder zwei Ziffern vertauscht"""
+        if a.get("start") is not None:
+            return None
+        vor, t = p[i - 1][3], max(1, (p[i][0] - p[i - 1][0]).total_seconds() / 86400)
+        nach = p[i + 1][2] if i + 1 < len(p) else None
+        ziel = mitte(ueblich) if ueblich else None
+        s, gut = f"{a['stand']:.4f}".rstrip("0").rstrip("."), []
+        kand = [(a["stand"] / 10 ** n, 0) for n in (1, 2, 3)]
+        for n in range(len(s) - 1):
+            if s[n] != s[n + 1] and "." not in s[n:n + 2]:
+                kand.append((float(s[:n] + s[n + 1] + s[n] + s[n + 2:]), 1))
+        for w, rang in kand:
+            v = vor - w if z["art"] in SINKT else w - vor
+            if v <= 0 or nach is not None and (w < nach if z["art"] in SINKT else w > nach):
+                continue
+            je, g = v / t, self.grenze(z, ueblich)
+            if g and je <= g / 2 and (ziel is None or v <= max(ziel * t * 3, 0)) and (rang == 0 or ziel):
+                gut.append((abs(je - (ziel or 0)), rang, round(w, 4)))
+        return min(gut)[2] if gut else None
+
+    def bedenken(self, z, a, danach=True):
+        """Was an dieser Ablesung nicht zu den übrigen passt: [{text, vorschlag}]"""
+        p, i = self.punkte(z), z["ablesungen"].index(a)
+        e, aus, frage = einheit_von(z), [], lambda t, v=None: aus.append({"text": T(t), "vorschlag": v})
+        if z["art"] in SINKT and z.get("groesse"):
+            voll = max(a["stand"], a["start"] or 0)
+            if voll > z["groesse"] * 1.02:
+                frage(f"In den Tank passen nur {de(z['groesse'])} {T(e)}, hier stehen {de(voll)} {T(e)}.")
+        elif a["start"] is not None and z["art"] not in SINKT and a["start"] > max(100, a["stand"] * 0.5):
+            frage(f"Neue Zähler beginnen meist nahe null. Hier steht {de(a['start'])} als Anfangsstand.")
+        for n in (i, i + 1) if danach else (i,):
+            if not 0 < n < len(p):
+                continue
+            tage, v, je, ueblich = self.tempo(z, p, n)
+            g, m = self.grenze(z, ueblich), mitte(ueblich) if ueblich else 0
+            if g and je > g:
+                w = self.vorschlag(z, p, i, a, ueblich) if n == i else None
+                if z["art"] == "stunden":
+                    frage(f"Das wären {de(round(je, 1))} Stunden am Tag. Mehr als 24 gehen nicht.", w)
+                elif m > 0:
+                    frage(f"Das wären {de(round(je, 2))} {T(e)} am Tag, etwa {de(round(je / m))}-mal so viel wie sonst.", w)
+                else:
+                    frage(f"Das wären {de(round(je, 2))} {T(e)} am Tag. Das ist ungewöhnlich viel.", w)
+                break
+            if n == i and z["art"] not in SAISON and m > 0 and len(ueblich) > 2 and tage >= 7:
+                if v == 0:
+                    frage(f"Der Stand ist seit {round(tage)} Tagen unverändert, sonst sind es {de(round(m, 2))} {T(e)} am Tag.")
+                elif je < m * 0.1:
+                    frage(f"Das wären nur {de(round(je, 2))} {T(e)} am Tag, sonst sind es {de(round(m, 2))}. Vielleicht fehlt eine Ziffer.")
+        return aus
+
+    async def sensorfrage(self, z, a):
+        """Passt der Stand zu dem Sensor, der denselben Zähler misst?"""
+        i = z["ablesungen"].index(a)
+        if not z.get("vergleich") or not i:
+            return []
+        try:
+            x = (await self.abgleich(z["id"], {**z, "ablesungen": z["ablesungen"][i - 1:i + 1]}))[0]
+        except (ha.HaFehler, IndexError):
+            return []  # Ohne Sensorwerte bleibt es bei den übrigen Prüfungen
+        if x["sensor"] is None or x["luecken"] > 2 or abs(x["prozent"]) < 20 or abs(x["sensor"] - x["hand"]) < HOECHST.get(z["art"], 10) / 100:
+            return []
+        e = T(einheit_von(z))
+        return [{"text": T(f"Der Sensor hat seit der letzten Ablesung {de(round(x['sensor'], 2))} {e} gezählt, nach diesem Stand wären es {de(round(x['hand'], 2))} {e}."), "vorschlag": None}]
+
     def zeige(self, z):
         p = self.punkte(z)
         s = {}
@@ -197,12 +298,12 @@ class Zaehler:
             dauer = (p[-1][0] - p[-2][0]).total_seconds() / 86400
             je_tag = round((p[-1][1] - p[-2][1]) / dauer, 4)
         return {**z, "artname": ARTEN[z["art"]][0], "einheit": einheit_von(z), "farbe": ARTEN[z["art"]][7], "zeichen": ARTEN[z["art"]][8], "sinkt": z["art"] in SINKT, "entitaet": z.get("entitaet"), "statistik": f"auswertungen:{z['id']}", "stand": p[-1][3] if p else None, "zeit": z["ablesungen"][-1]["zeit"] if p else None,
-                "je_tag": je_tag, "gesamt": round(p[-1][1], 3) if p else None, "monate": monate, "ordner": f"{NACHWEIS.name}/{self.ordner(z)}",
+                "je_tag": je_tag, "gesamt": round(p[-1][1], 3) if p else None, "monate": monate, "ordner": f"{NACHWEIS.name}/{self.ordner(z)}", "auffaellig": {a["id"]: b[0]["text"] for a in z["ablesungen"][-60:] if a.get("von") != "sensor" and not a.get("geprueft") and (b := self.bedenken(z, a, False))},
                 **({"fuellungen": self.fuellungen(z), "mischpreis": self.mischpreis(z), "platz": VORRAT.get(z["art"], (None,))[0], "zaehlt": f"auswertungen:{z['id']}" in self.sp.e["quellen"].values()} if z["art"] in SINKT else {})}
 
-    async def abgleich(self, i):
+    async def abgleich(self, i, z=None):
         """Verbrauch laut Ablesung gegen Verbrauch laut Sensor, je Zeitraum zwischen zwei Ablesungen"""
-        z = self.hole(i)
+        z = z or self.hole(i)
         p = self.punkte(z)
         if not z.get("vergleich") or len(p) < 2:
             return []
@@ -369,6 +470,12 @@ class Zaehler:
                 foto_pfad(b["foto"])
                 a["foto"] = b["foto"]
             neu = {**z, "ablesungen": sorted([*rest, a], key=uhr)}
+            if b.get("geprueft"):
+                a["geprueft"] = True
+            elif not b.get("sensor"):
+                fragen = self.bedenken(neu, a) + await self.sensorfrage(neu, a)
+                if fragen:
+                    raise Rueckfrage(fragen)
             self.ordne_fotos(neu)
             if str(a["foto"]).startswith("entwurf-"):
                 raise Falsch("Das Foto konnte nicht abgelegt werden. Prüfe, ob in Home Assistant noch Speicherplatz frei ist.")

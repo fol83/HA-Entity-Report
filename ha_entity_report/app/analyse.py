@@ -6,11 +6,13 @@ oder {"fehlt": Text}, wenn ein Gerät oder eine Angabe dafür noch nicht da ist.
 import time
 from datetime import date, datetime, timedelta
 
+import bedarf
 import ha
 from daten import AKKU, HEIZ, OFEN, PV, THEMEN, summe, tage, vorjahr
 from form import datum, de, eur, mit
 from entitaeten import ausfaelle, batterien, inventur, laufzeiten, ordnung
 from geraete import sensorcheck, stromfresser
+from sprache import T
 
 # Anteil der Monate am Jahr in Prozent, um aus einem Teil des Jahres hochzurechnen
 SONNE = (3, 5, 9, 12, 13, 13, 13, 12, 9, 6, 3, 2)
@@ -199,7 +201,24 @@ async def speicher(en, von, bis):
         jahr = sum(f(sp.satz[d]) for d in letzte) / (1 if len(letzte) >= 360 else max(0.02, anteil(letzte, SONNE)))
         if jahr > 0 and len(letzte) >= 14:
             hin.append(f"Der Speicher bringt etwa {eur(jahr)} im Jahr. Seine Kosten von {eur(a['akku_kosten'])} wären damit verdient. Dauer: {monate_text(a['akku_kosten'] / jahr)}" + (f", gerechnet ab {start:%m/%Y}." if start else "."))
-    return {"karten": k, "hinweise": hin}
+    tab = je_speicher(sp, von, bis, n)
+    return {"karten": k, "hinweise": hin, **({"tabelle": tab} if tab else {})}
+
+
+def je_speicher(sp, von, bis, n):
+    """Bei mehreren Speichern: jeder für sich, damit auffällt, wenn einer schlechter arbeitet"""
+    p, namen = sp.e.get("zuhause"), {}
+    if p:
+        namen = {f"akku{i}": (name, kwh) for i, name, _, kwh in bedarf.speicher(p)}
+    z = []
+    for i, a in enumerate(AKKU, 1):
+        l = [sp.roh.get(f"{a}_{x}") for x in ("ein", "aus")]
+        if not any(l):
+            continue
+        ein, aus = (sum(v for d, v in (x or {}).items() if von <= d <= bis) if x else None for x in l)
+        name, kwh = namen.get(a, (T(f"Speicher {i}"), None))
+        z.append([T(name), mit(ein, "kWh"), mit(aus, "kWh"), mit(aus / ein * 100, "%") if ein and aus is not None else "–", de(aus / kwh, 0) if kwh and aus is not None else "–", mit(aus / n, "kWh", 1) if aus is not None else "–"])
+    return {"kopf": ["Speicher", "Geladen", "Entladen", "Wirkungsgrad", "Vollzyklen", "Entladen je Tag"], "zeilen": z} if len(z) > 1 else None
 
 
 async def speichercheck(en, von, bis):
@@ -543,7 +562,7 @@ def vorschlaege(prefs, namen, da):
         elif t == "solar" and n["solar"] < 3:
             setz(PV[n["solar"]], x.get("stat_energy_from"))
             n["solar"] += 1
-        elif t == "battery" and n["battery"] < 3:
+        elif t == "battery" and n["battery"] < len(AKKU):
             setz(f"{AKKU[n['battery']]}_ein", x.get("stat_energy_to"))
             setz(f"{AKKU[n['battery']]}_aus", x.get("stat_energy_from"))
             n["battery"] += 1

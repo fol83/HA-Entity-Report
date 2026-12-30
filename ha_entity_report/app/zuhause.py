@@ -10,6 +10,8 @@ import analyse
 import bedarf
 import ha
 from daten import AKKU, ENDE, PV, datum
+
+MAX_SPEICHER = len(AKKU)
 from sprache import T, zahl_lesen
 from zaehler import Falsch, Zaehler, slug
 
@@ -41,6 +43,40 @@ def _n(v, lo=0.0, hi=1e7):
     return x
 
 
+def speicher_plaetze(ak, ba, alt, wahl, ganz):
+    """Jeder Speicher behält seinen Platz und damit seine Sensoren, auch wenn ein anderer dazukommt oder wegfällt"""
+    l = ak.get("geraete") if isinstance(ak.get("geraete"), list) else None
+    if l is None:  # Angaben aus Version 1.17.3 und älter: eine Bauart, eine Kapazität für alle
+        n, kwh = ganz(ak.get("anzahl"), 1, 3, 1), _n(ak.get("kwh"), 0, 1000)
+        l = [{"aufbau": ak.get("aufbau"), "kwh": round(kwh / n, 3) if kwh else None, "platz": i + 1} for i in range(n)]
+    l = [x for x in l if isinstance(x, dict)][:MAX_SPEICHER - bool(ba.get("an") and ba.get("speicher"))] or [{}]
+    a, frei = alt.get("akku") or {}, list(range(1, MAX_SPEICHER + 1))
+    war = {x["platz"] for x in a.get("geraete") or []} if a.get("an") else set()
+    fest = [x.get("platz") if x.get("platz") in frei else None for x in l]
+    b = ba.get("platz") or (alt.get("balkon") or {}).get("platz")
+    if b is None and ba.get("speicher"):
+        b = len(l) + 1 if ak.get("an") else 1
+    if b in frei and not (ak.get("an") and b in fest):
+        frei.remove(b)
+    else:
+        b = None
+    belegt, aus = set(), []
+    for x, w in zip(l, fest):  # erst die bekannten Plätze, damit ein neuer Speicher keinen davon nimmt
+        if w in frei and w not in belegt:
+            belegt.add(w)
+    frei_neu = [i for i in frei if i not in belegt]
+    for x, w in zip(l, fest):
+        if w in belegt:
+            belegt.discard(w)
+        else:
+            w = next((i for i in frei_neu if i not in war), frei_neu[0])
+            frei_neu.remove(w)
+        aus.append({"name": str(x.get("name") or "").strip()[:30], "kwh": _n(x.get("kwh"), 0, 1000), "aufbau": wahl(x.get("aufbau"), ("ac", "hybrid", "module"), "ac"), "platz": w})
+    if ba.get("speicher") and b is None:
+        b = next((i for i in frei_neu if i not in war), frei_neu[0])
+    return aus, b
+
+
 def pruefe(b, alt=None):
     alt = alt or {}
     t = lambda k, o=b: o.get(k) if isinstance(o.get(k), dict) else {}
@@ -51,6 +87,7 @@ def pruefe(b, alt=None):
     fl = pv.get("flaechen") if isinstance(pv.get("flaechen"), list) and pv["flaechen"] else [pv] if pv.get("kwp") not in (None, "") else [{}]
     if "auto" not in b and (s.get("wallbox") or s.get("firma")):  # Angaben aus Version 1.16
         au = {"an": True, "wer": "firma" if s.get("firma") else "privat"}
+    ger, bplatz = speicher_plaetze(ak, ba, alt, wahl, ganz)
     kosten = []
     for x in (b.get("kosten") or [])[:40]:
         if not isinstance(x, dict):
@@ -68,8 +105,8 @@ def pruefe(b, alt=None):
             "kamin": {"rm": _n(k.get("rm"), 0, 1000), "preis": _n(k.get("preis"), 0, 10000), "stunden": _n(k.get("stunden"), 0, 9000), "lohn": _n(k.get("lohn"), 0, 1000)},
             "strom": {"tarif": wahl(s.get("tarif"), ("fest", "dynamisch", "htnt"), "fest"), "wallbox": auto["an"], "firma": auto["an"] and auto["wer"] != "privat"}, "auto": auto,
             "pv": {"an": bool(pv.get("an")), "flaechen": [dach(x) for x in fl[:6] if isinstance(x, dict)], "betrieb": wahl(pv.get("betrieb"), ("ueberschuss", "voll", "gemischt", "null"), "ueberschuss"), "zaehler": max(2 if pv.get("betrieb") == "gemischt" else 1, ganz(pv.get("zaehler"), 1, 3, 1)), "misst": wahl(pv.get("misst"), ("module", "haus"), "module"), "start": datum(pv.get("start")).isoformat() if datum(pv.get("start")) else "", "kosten": _n(pv.get("kosten"), 0, 1e7)},
-            "balkon": {"an": bool(ba.get("an")), **dach(ba, 70), "betrieb": wahl(ba.get("betrieb"), ("ueberschuss", "null"), "ueberschuss"), "speicher": bool(ba.get("speicher")), "kwh": _n(ba.get("kwh"), 0, 100), "misst": wahl(ba.get("misst"), ("module", "haus"), "haus")},
-            "akku": {"an": bool(ak.get("an")), "kwh": _n(ak.get("kwh"), 0, 1000), "aufbau": wahl(ak.get("aufbau"), ("ac", "hybrid", "module"), "ac"), "anzahl": ganz(ak.get("anzahl"), 1, 3, 1), "netz": bool(ak.get("netz")), "kosten": _n(ak.get("kosten"), 0, 1e7)},
+            "balkon": {"an": bool(ba.get("an")), **dach(ba, 70), "betrieb": wahl(ba.get("betrieb"), ("ueberschuss", "null"), "ueberschuss"), "speicher": bool(ba.get("speicher")), "kwh": _n(ba.get("kwh"), 0, 100), "misst": wahl(ba.get("misst"), ("module", "haus"), "haus"), "platz": bplatz},
+            "akku": {"an": bool(ak.get("an")), "geraete": ger, "kwh": round(sum(x["kwh"] or 0 for x in ger), 3) or None, "netz": bool(ak.get("netz")), "kosten": _n(ak.get("kosten"), 0, 1e7)},
             "wasser": {"brunnen": bool(w.get("brunnen")), "zisterne": bool(w.get("zisterne")), "garten": bool(w.get("garten"))}, "kosten": kosten, "entitaeten": bool(b.get("entitaeten", alt.get("entitaeten")))}
 
 
@@ -285,6 +322,11 @@ async def entferne(e, ids):
     da = bedarf.gebaut(e)["entitaeten"]
     if ids:
         await ha.frage(*[Zaehler.sende(_thema(k), "") for k in ids])
+        weg = {f"auswertungen_haus_{k}" for k in ids}
+        for _ in range(20):  # Home Assistant braucht einen Moment, sonst gälten sie gleich wieder als vorhanden
+            if not any(x.get("unique_id") in weg for x in (await ha.frage({"type": "config/entity_registry/list"}))[0]):
+                break
+            await asyncio.sleep(0.25)
     da[:] = [k for k in da if k not in ids]
 
 
@@ -334,7 +376,10 @@ async def dashboard(sp, p):
     if q.get("wasser"):
         s.append(abschnitt("Wasser", "mdi:water", kachel("wasser_person", "light-blue"), graph("Wasserverbrauch je Monat", [q["wasser"], q.get("garten")])))
     l = (await ha.frage({"type": "lovelace/dashboards/list"}))[0]
-    if not any(x.get("url_path") == PFAD for x in l):
+    da = any(x.get("url_path") == PFAD for x in l)
+    if da and not sp.e.get("zuhause_dashboard"):
+        raise Falsch("Unter der Adresse „mein-zuhause“ gibt es schon ein Dashboard, das nicht von dieser App stammt. Es bleibt unverändert.")
+    if not da:
         await ha.frage({"type": "lovelace/dashboards/create", "url_path": PFAD, "title": T("Mein Zuhause"), "icon": "mdi:home-heart", "show_in_sidebar": True, "require_admin": False, "mode": "storage"})
     await ha.frage({"type": "lovelace/config/save", "url_path": PFAD, "config": {"title": T("Mein Zuhause"), "views": [{"title": T("Übersicht"), "type": "sections", "max_columns": 3, "sections": s}]}})
     return PFAD

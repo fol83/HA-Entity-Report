@@ -7,7 +7,7 @@ import { hat, heizt } from './themen.js';
 export const PLAETZE = [
   ['Strom', ['strom', 'pv'], [['strom', 'Netzbezug', 'energie', 'Hauptzähler'], ['strom_nt', 'Netzbezug Niedertarif', 'energie', 'Zählwerk 1.8.2']]],
   ['Solaranlage', ['pv'], [['pv', 'Erzeugung', 'energie', 'Zähler am Wechselrichter'], ['pv2', 'Erzeugung, zweite Anlage', 'energie'], ['pv3', 'Erzeugung, dritte Anlage', 'energie'], ['einspeisung', 'Einspeisung', 'energie', 'Zählwerk 2.8.0'], ['einspeisung2', 'Einspeisung, zweiter Zähler', 'energie', 'zum Beispiel einer Anlage mit Volleinspeisung']]],
-  ['Speicher', ['akku'], [1, 2, 3].flatMap((i) => [[`akku${i}_ein`, `${i > 1 ? `Speicher ${i}, ` : ''}Laden`, 'energie'], [`akku${i}_aus`, `${i > 1 ? `Speicher ${i}, ` : ''}Entladen`, 'energie']])],
+  ['Speicher', ['akku'], [1, 2, 3, 4, 5, 6].flatMap((i) => [[`akku${i}_ein`, `${i > 1 ? `Speicher ${i}, ` : ''}Laden`, 'energie'], [`akku${i}_aus`, `${i > 1 ? `Speicher ${i}, ` : ''}Entladen`, 'energie']])],
   ['Gas', ['gas'], [['gas', 'Gaszähler', 'volumen']]],
   ['Wärmepumpe', ['wp'], [['wp_strom', 'Strom', 'energie', 'Aufgenommene Energie'], ['wp_waerme', 'Wärme', 'energie', 'Erzeugte Wärme, für die Arbeitszahl']]],
   ['Elektroheizung', ['ofen'], [1, 2, 3, 4, 5, 6].map((i) => [`ofen${i}`, `Ofen ${i}`, 'energie'])],
@@ -35,9 +35,9 @@ export function geraeteWahl(gruppen, q, E, neu) {
 /** Vorschläge übernehmen, wo noch nichts zugeordnet ist */
 export const mitVorschlag = (E, gruppen) => { const q = { ...E.quellen }; for (const [, , l] of gruppen) for (const [k] of l) if (!q[k] && E.vorschlag[k]) q[k] = E.vorschlag[k]; return q; };
 /** Speicher, die vor dem Wechselrichter hängen, zählen anders */
-export const dcFragen = (q, a) => [1, 2, 3].filter((i) => q[`akku${i}_aus`] || q[`akku${i}_ein`]).map((i) => schalter(`Speicher ${i} hängt direkt an den Modulen`, 'Dann misst der Solarzähler erst hinter dem Speicher. Typisch für Speicher am Balkonkraftwerk.', Boolean(a[`akku${i}_dc`]), (w) => { a[`akku${i}_dc`] = w; }));
+export const dcFragen = (q, a) => [1, 2, 3, 4, 5, 6].filter((i) => q[`akku${i}_aus`] || q[`akku${i}_ein`]).map((i) => schalter(`Speicher ${i} hängt direkt an den Modulen`, 'Dann misst der Solarzähler erst hinter dem Speicher. Typisch für Speicher am Balkonkraftwerk.', Boolean(a[`akku${i}_dc`]), (w) => { a[`akku${i}_dc`] = w; }));
 /** Bei neu vorgeschlagenen Speichern raten wir die Bauart aus dem Namen */
-export const ratDc = (q, a, E) => { for (const i of [1, 2, 3]) { const id = q[`akku${i}_aus`]; if (id && !E.quellen[`akku${i}_aus`] && /b2500|_dc_|solarbank|solarflow/i.test(id)) a[`akku${i}_dc`] = true; } };
+export const ratDc = (q, a, E) => { for (const i of [1, 2, 3, 4, 5, 6]) { const id = q[`akku${i}_aus`]; if (id && !E.quellen[`akku${i}_aus`] && /b2500|_dc_|solarbank|solarflow/i.test(id)) a[`akku${i}_dc`] = true; } };
 
 const FELDER = [['kwp', 'Leistung in kWp', 'steht auf der Rechnung'], ['start', 'In Betrieb seit', '', 'date'], ['kosten', 'Kosten der Solaranlage in €', 'mit Einbau, ohne Speicher'], ['foerderung', 'Förderung in €', 'freiwillig'], ['laufend', 'Laufende Kosten in €/Jahr', 'Versicherung, Zählermiete, Wartung'], ['akku_kwh', 'Speicher in kWh', 'nutzbare Kapazität'], ['akku_kosten', 'Kosten der Speicher in €', 'mit Einbau'], ['akku_start', 'Speicher seit', 'nur wenn später dazugekommen', 'date']];
 /** Angaben zur Solaranlage. a wird direkt geändert */

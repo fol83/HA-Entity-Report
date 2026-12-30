@@ -9,7 +9,7 @@ from form import datum, de, eur, mit
 
 TEILWERT = r"stunde|hourly|heute|gestern|taeglich|tages|woche|monat|\bjahr|daily|today|yesterday|weekly|month|\byear"
 NAMEN = {"strom": "Netzbezug", "einspeisung": "Einspeisung", "pv": "Solaranlage", "pv2": "Solaranlage 2", "pv3": "Solaranlage 3", "pkw": "Ladestrom", "wasser": "Wasser", "gas": "Gas", "garten": "Gartenwasser", "km": "Kilometerstand", "temperatur": "Außentemperatur", "temperatur2": "Außentemperatur, Ersatz", "wp_strom": "Wärmepumpe, Strom", "wp_waerme": "Wärmepumpe, Wärme",
-         "oel": "Heizöl", "fluessig": "Flüssiggas", "strom_nt": "Netzbezug Niedertarif", "einspeisung2": "Einspeisung 2", "auto_aus": "Auto gibt zurück", "pellets": "Pellets", "fern": "Fernwärme", **{f"akku{i}_{x}": f"Speicher {i}, {n}" for i in (1, 2, 3) for x, n in (("ein", "Laden"), ("aus", "Entladen"))}, **{f"ofen{i}": f"Ofen {i}" for i in range(1, 7)}}
+         "oel": "Heizöl", "fluessig": "Flüssiggas", "strom_nt": "Netzbezug Niedertarif", "einspeisung2": "Einspeisung 2", "auto_aus": "Auto gibt zurück", "pellets": "Pellets", "fern": "Fernwärme", **{f"akku{i}_{x}": f"Speicher {i}, {n}" for i in range(1, 7) for x, n in (("ein", "Laden"), ("aus", "Entladen"))}, **{f"ofen{i}": f"Ofen {i}" for i in range(1, 7)}}
 
 
 def glatt(t):

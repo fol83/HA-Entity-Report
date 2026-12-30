@@ -1,6 +1,6 @@
 # HA Entity Report: Manual
 
-Version 1.17.3. This manual is also in the app under “Settings, Help”, with search, guided tours and printing.
+Version 1.18.0. This manual is also in the app under “Settings, Help”, with search, guided tours and printing.
 
 - **Getting started**
   - [What HA Entity Report does](#ueberblick)
@@ -277,7 +277,7 @@ Under **Analyses, My home** you answer a few questions about building, heating, 
 | Heat pump | electricity and heat, performance factor, with its own tariff if you like |
 | Central heating | heat cost allocators or heat meter, plus hot water |
 | Solar system | yield per inverter and feed-in |
-| Battery | charged and discharged per battery |
+| One or more batteries | charged and discharged per battery, up to six |
 | Electric car | charging, kilometres, reimbursement for company cars |
 | Car as storage | electricity coming back from the car |
 | High and low tariff | both registers with their own price |
@@ -307,6 +307,9 @@ How the app calculates self-consumption and self-sufficiency depends on what you
 | Retrofitted battery, separate device | own inverter |
 | Battery and panels on one device | hybrid inverter |
 | Battery at the balcony solar | “With its own battery” for balcony solar |
+| Several batteries | “Add battery”, each with its own type and capacity |
+
+**Several batteries:** types can be mixed, for example one on the hybrid inverter and one retrofitted. Each keeps its sensors, even if another is added or removed. Battery modules that are metered together count as one battery.
 
 **What does the yield value show?** If it also rises while the battery is charging, it counts everything the panels produce. If it shows something at night while discharging, it only counts what reaches the house.
 
@@ -325,7 +328,9 @@ If your details change, for example from oil to heat pump, some things no longer
 - **Not ticked:** stays, and the app does not ask again.
 - **Bring back previous details:** undoes the whole change. What was created for it disappears again.
 
-Meters with readings are never preselected. Sensors that do not come from the app are never deleted, only their assignment.
+Meters with readings are never preselected.
+
+**Your entities are safe:** the app never deletes what was already in Home Assistant, neither entities nor devices nor their history. If such a sensor no longer fits, the app only removes the assignment. It can only delete what it created itself.
 
 **Just testing?** “Delete details” on the “My home” page resets everything. You then confirm here what should disappear.
 
@@ -361,7 +366,7 @@ The app needs three meters: generation, feed-in and grid consumption. If you hav
 
 - **Solar system at a glance:** yield, self-consumption and benefit over the year.
 - **Payback:** what has been earned and when the system is paid off. The app estimates months before measurement began and says so.
-- **Battery report:** efficiency, full cycles, losses and benefit.
+- **Battery report:** efficiency, full cycles, losses and benefit. With several batteries, each one separately too.
 - **Is a battery worth it?** Uses your hourly values to work out what batteries from 1 to 15 kWh would have achieved.
 - **Move consumption into the sun:** at what time power is left over and what uses a lot.
 
@@ -453,6 +458,16 @@ Under **My meters, Read meters** you add what Home Assistant does not measure it
 The meter appears in Home Assistant as a device with an area and a label. Its statistics can also be selected in the energy dashboard. The MQTT integration has to be running.
 
 **Meter replaced?** Switch on the option for a replaced meter when you take the reading. Enter the last reading of the old meter at the top and the first reading of the new one below.
+
+**Is the reading right?** Before saving, the app compares it with your previous readings. If it looks unlikely, the app asks and often suggests the right one. If it is correct after all, save it with “It is correct, save”. The app checks for:
+
+- much more or much less consumption than usual
+- a forgotten decimal point and swapped digits
+- an unchanged reading for more than a week although you usually use some
+- more in the tank than fits
+- a large deviation from the comparison sensor
+
+Unusual older readings are marked red in the list. If a reading is lower than the previous one, the app only saves it after you switch on the option for a replaced meter.
 
 **Check reading:** choose a sensor to compare with. From the second reading on you see how far it is off.
 
