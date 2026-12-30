@@ -1,6 +1,6 @@
 # HA Entity Report: Manual
 
-Version 1.18.0. This manual is also in the app under “Settings, Help”, with search, guided tours and printing.
+Version 1.19.0. This manual is also in the app under “Settings, Help”, with search, guided tours and printing.
 
 - **Getting started**
   - [What HA Entity Report does](#ueberblick)
@@ -21,6 +21,8 @@ Version 1.18.0. This manual is also in the app under “Settings, Help”, with 
   - [Confirm changes](#aenderungen)
   - [Electricity, gas and water](#auswerten)
   - [Solar system and battery](#solar)
+  - [Upgrades: what pays off?](#modern)
+  - [Calculate solar yield](#sonne)
   - [Heating](#heizung)
   - [Company car](#firmenwagen)
   - [Indoor climate](#raumklima)
@@ -103,6 +105,8 @@ The question mark at the top right helps on every page: it shows you around in a
 | Comparison with last year | only over days that have readings in both years |
 | Projection | expected costs to the end of the period, with additional payment or credit |
 | Solar system | self-consumption, self-sufficiency, payback, battery, spare solar power by hour |
+| Upgrades | whether heat pump, solar or battery pay off, with residual value, loan and maintenance |
+| Solar yield | expected yield per roof area, from weather data or your weather station |
 | Heating | gas, oil, pellets, district heating, heat pump and electric heaters compared |
 | Weather-adjusted | consumption in the same weather, per heating degree day |
 | Power guzzlers | costs and continuous load per device, what has increased |
@@ -373,6 +377,50 @@ The app needs three meters: generation, feed-in and grid consumption. If you hav
 **Battery connected directly to the panels:** with some batteries for balcony systems the solar meter only measures behind the battery. In that case switch on “connected directly to the panels”, otherwise the app counts the power twice.
 
 Taxes, interest and future electricity prices are not included. The results are estimates, not a promise.
+
+<a name="modern"></a>
+### Upgrades: what pays off?
+
+Under **Analyses, Upgrades** you see whether different heating, a solar system or a battery pays off for you. Consumption and prices come from your readings. Only the year your heating was built is still needed.
+
+<a href="../ha_entity_report/app/static/hilfe/bilder/en/modern.webp"><img src="../ha_entity_report/app/static/hilfe/bilder/en/modern.webp" alt="Upgrade calculator" width="640"></a>
+
+**How it is calculated:** like energy consultants do, following the German guideline VDI 2067, over 20 years. It includes purchase, grant, loan with interest and repayment, energy, maintenance, repairs, replacement of inverter and battery, and the residual value at the end.
+
+**Everything is compared with “Carry on as before”.** New heating is due there too once the old one reaches its end. That is why age matters: replacing young heating costs you its residual value, replacing old heating does not.
+
+| Verdict | Meaning |
+|---|---|
+| Pays off | a benefit even with cautious assumptions |
+| Probably pays off | a benefit in the expected case, a smaller loss when calculated cautiously |
+| Uncertain | if things go badly you lose more than you would otherwise gain |
+| Only if things go well | a benefit only with favourable assumptions |
+| Does not pay off | more expensive in every case |
+
+- **Household and heating electricity** are shown separately. Solar power is scarce in winter, when the heat pump runs.
+- **For packages** you see what heat pump and solar bring on their own. This reveals when one carries the other.
+- **Battery size:** the table shows what each size adds.
+- **Quotes:** average prices are preset. Enter prices, performance factor and interest from your quotes for a more accurate result.
+- **Save as report:** creates the comparison and the financial plan as PDF and Excel.
+
+All assumptions with sources are at the bottom of the page under “How the app calculates”. Grants and laws apply to Germany and change often. The result is an estimate and does not replace energy advice.
+
+<a name="sonne"></a>
+### Calculate solar yield
+
+Under **Analyses, Solar yield** you enter output, direction and tilt for each roof area. The app shows the yield per month, the range between weak and good years and a chart of all directions.
+
+<a href="../ha_entity_report/app/static/hilfe/bilder/en/sonne.webp"><img src="../ha_entity_report/app/static/hilfe/bilder/en/sonne.webp" alt="Solar yield calculator" width="640"></a>
+
+| Where the sunshine comes from | What happens |
+|---|---|
+| Usual values | available right away, without internet, estimated for your region |
+| Weather data for a place | hourly values of the last five years for your location or an address |
+| Your own weather station | if your sensor measures solar radiation (W/m²) or outdoor brightness (lux), the app uses it |
+
+**Does the station measure too little?** If it is shaded at times, the app says so and only uses the pattern. If your roof is shaded in the same way, switch on “Use readings unchanged”.
+
+“Is it worth it?” passes the areas on to the upgrade calculator.
 
 <a name="heizung"></a>
 ### Heating
@@ -775,7 +823,7 @@ The app follows the language of Home Assistant. Under **Settings, Setup** you ca
 | Readings | in the long-term statistics of Home Assistant |
 | Consumption of individual meters in completed months | as a copy in the data folder, so long periods load quickly |
 
-The app sends nothing to the internet. The only exception: you choose an AI service for photo recognition yourself.
+The app sends nothing to the internet on its own. There are exceptions only when you trigger them: an AI service for photo recognition, searching for an address and loading weather data in the solar yield calculator.
 
 <a name="zugriff"></a>
 ### Who may do what?
@@ -824,7 +872,7 @@ If that does not help, look at the app’s log.
 <a name="datenschutz"></a>
 ### Privacy
 
-You run the app yourself. Measurements, reports and photos stay on your device. Only if you choose an AI service from Home Assistant for meter photos is the photo sent to that service.
+You run the app yourself. Measurements, reports and photos stay on your device. Only if you choose an AI service from Home Assistant for meter photos is the photo sent to that service. If you search for an address in the solar yield calculator, it goes to OpenStreetMap. If you load weather data there, Open-Meteo learns the location rounded to about one kilometre.
 
 Reports and meter photos are stored in the media folder and may contain personal details. If you bill tenants, you are responsible for their data.
 
@@ -839,6 +887,7 @@ HA Entity Report is free software under the GNU AGPL-3.0. You may use, change an
 | ReportLab | PDF reports | BSD-3-Clause |
 | XlsxWriter | Excel reports | BSD-2-Clause |
 | pypdfium2 with PDFium | page preview | BSD-3-Clause and Apache-2.0 |
+| Weather data by Open-Meteo.com, addresses by OpenStreetMap | solar yield | CC BY 4.0 and ODbL |
 | RapidOCR, ONNX Runtime | reading meters from photos | Apache-2.0 and MIT |
 | Liberation Fonts | font in PDF reports | SIL OFL 1.1 |
 

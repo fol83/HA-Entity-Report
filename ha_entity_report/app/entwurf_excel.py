@@ -9,6 +9,7 @@ from excel import Mappe, tag_oder_monat
 from abrechnung import fuelle
 from form import de, kennzahlen
 
+MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"]
 SPALTE = {"summe": 2, "mittel": 3, "min": 4, "max": 5, "stand": 6, "alt": 7}
 GRAU, HELL = "#5E5E66", "#F2F2F7"
 SCHRIFT = {"name": "Arial", "size": 9}
@@ -302,10 +303,10 @@ def analyse(m, sp, s, b, r, c, br, x, D):
     g = d["diagramm"]
     if g:
         n = len(g["reihen"])
-        zeile(m, s, z, c, [(3, "Stunde", {}), *[(3, f"{t} in {g['einheit']}", {"align": "right"}) for t, _, _ in g["reihen"]]], **KOPF)
+        zeile(m, s, z, c, [(3, "Stunde" if g["keys"][0][0] == "h" else "Monat", {}), *[(3, f"{t} in {g['einheit']}", {"align": "right"}) for t, _, _ in g["reihen"]]], **KOPF)
         for i, k in enumerate(g["keys"]):
             z += 1
-            zeile(m, s, z, c, [(3, f"{int(k[1:])} Uhr", {}), *[(3, w[i], {"num_format": "0.00"}) for _, _, w in g["reihen"]]])
+            zeile(m, s, z, c, [(3, f"{int(k[1:])} Uhr" if k[0] == "h" else MONATE[int(k[5:]) - 1], {}), *[(3, w[i], {"num_format": "0.00"}) for _, _, w in g["reihen"]]])
         z += 1
     g = d["tabelle"]
     if g:

@@ -15,7 +15,7 @@ Das ganze Handbuch steht in der App unter **Einstellungen, Hilfe**, mit Suche, B
 - **Auswerten:** Strom, Gas, Wasser, Heizung, Solaranlage, Firmenwagen und Raumklima, mit Vorjahr und Hochrechnung
 - **Mein Zuhause:** Fragen zu Haus, Heizung, Solaranlage und Auto, daraus Zähler, Berichte, Entitäten und Dashboard
 - **Verteilung im Haus:** welcher Zähler hinter welchem sitzt, ohne doppelt zu zählen
-- **Berichte:** selbst entwerfen oder aus 34 Vorlagen, mit passendem PDF und Excel
+- **Berichte:** selbst entwerfen oder aus 35 Vorlagen, mit passendem PDF und Excel
 - **Berichtsautomatik:** je Bericht einstellen, wann er kommt und für welchen Zeitraum
 - **Zähler ohne Sensor:** Stand eintippen oder fotografieren
 
@@ -44,7 +44,7 @@ The full manual is in the app under **Settings, Help**, with search, pictures an
 - **Analyse:** electricity, gas, water, heating, solar system, company car and indoor climate, with last year and forecast
 - **My home:** questions about house, heating, solar system and car become meters, reports, entities and a dashboard
 - **Distribution at home:** which meter sits behind which, without counting twice
-- **Reports:** design your own or use one of 34 templates, with matching PDF and Excel
+- **Reports:** design your own or use one of 35 templates, with matching PDF and Excel
 - **Report automation:** set for each report when it is created and for which period
 - **Meters without a sensor:** type in the reading or take a photo
 

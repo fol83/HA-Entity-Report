@@ -34,6 +34,9 @@ import symbole
 import vorschau as vorschau_
 import texte
 import topologie
+import modern
+import server_sonne
+import sonne
 import sprache
 import vorlagen
 import vorschlag
@@ -85,7 +88,7 @@ async def rahmen(req, handler):
         r = await handler(req)
     except web.HTTPException:
         raise
-    except (Eingabe, zm.Falsch, sicherung.Falsch, ha.HaFehler) as e:
+    except (Eingabe, zm.Falsch, modern.Falsch, sonne.Falsch, sicherung.Falsch, ha.HaFehler) as e:
         return web.json_response({"error": str(e)}, status=502 if isinstance(e, ha.HaFehler) else 400)
     except Exception:
         log.exception("Fehler bei %s", req.path)
@@ -544,6 +547,69 @@ async def zuhause_anlegen(req):
     r = await ez.anlegen(await req.json(), lambda: JETZT.set(bericht_sprache()))
     JETZT.set(app_sprache())
     return web.json_response({**r, "offen": len(ez.uebrig()), "entwuerfe": en_kurz(), "seiten": seiten()})
+
+
+@R.get("/api/modern")
+async def modern_lesen(req):
+    await sp.lade()
+    so = await server_sonne.hole(en_l)
+    E, woher, hin, r = await modern.rechne(en_l, so)
+    o = [{"name": n, "text": t, "link": u} for n, t, u in modern.QUELLEN]
+    return web.json_response({"eingaben": {k: E.get(k) for k in modern.VORGABE} | {"art": E["heizart"]}, "eigen": sp.e.get("modern") or {}, "vorgabe": modern.VORGABE, "woher": woher, "hinweise": hin + modern.hinweise(E, r), "ergebnis": r, "quellen": o, "stand": modern.STAND, "szenarien": modern.SZENARIEN, "wahl": sp.e.get("modern_wahl") or "", "preise": {k: E[k] for k in ("s_ap", "brenn_preis", "e_ap")}, "zuhause": bool(sp.e.get("zuhause"))})
+
+
+@R.put("/api/modern")
+async def modern_setzen(req):
+    b = await req.json()
+    if "wahl" in b:
+        sp.e["modern_wahl"] = str(b["wahl"])[:20]
+    sp.e["modern"] = {} if b.get("zurueck") else modern.pruefe(b.get("eingaben") or {}, sp.e.get("modern"))
+    sichere_einstellungen(sp.e)
+    en_l.vergiss()
+    return web.json_response({"ok": True})
+
+
+@R.get("/api/sonne")
+async def sonne_lesen(req):
+    return web.json_response(await server_sonne.alles(en_l))
+
+
+@R.put("/api/sonne")
+async def sonne_setzen(req):
+    sp.e["sonne"] = server_sonne.pruefe(await req.json(), sp.e.get("sonne"))
+    sichere_einstellungen(sp.e)
+    en_l.vergiss()
+    return web.json_response({"ok": True})
+
+
+@R.post("/api/sonne/uebernehmen")
+async def sonne_uebernehmen(req):
+    server_sonne.uebernimm(sp)
+    en_l.vergiss()
+    return web.json_response({"ok": True})
+
+
+@R.get("/api/sonne/adresse")
+async def sonne_adresse(req):
+    return web.json_response(await sonne.adresse(req.query.get("q")))
+
+
+@R.post("/api/sonne/wetter")
+async def sonne_wetter(req):
+    b = await req.json()
+    if b.get("breite") is None:  # Standort aus Home Assistant
+        k = (await ha.frage({"type": "get_config"}))[0]
+        b = {"breite": k.get("latitude"), "laenge": k.get("longitude"), "name": ""}
+    await sonne.lade_wetter(b["breite"], b["laenge"], b.get("name"))
+    en_l.vergiss()
+    return web.json_response({"ok": True})
+
+
+@R.delete("/api/sonne/wetter")
+async def sonne_wetter_weg(req):
+    sonne.DATEI.unlink(missing_ok=True)
+    en_l.vergiss()
+    return web.json_response({"ok": True})
 
 
 @R.get("/api/aenderungen")

@@ -1,6 +1,6 @@
 # HA Entity Report: Handbuch
 
-Version 1.18.0. Dieses Handbuch steht auch in der App unter „Einstellungen, Hilfe“, dort mit Suche, geführten Touren und zum Drucken.
+Version 1.19.0. Dieses Handbuch steht auch in der App unter „Einstellungen, Hilfe“, dort mit Suche, geführten Touren und zum Drucken.
 
 - **Loslegen**
   - [Was HA Entity Report macht](#ueberblick)
@@ -21,6 +21,8 @@ Version 1.18.0. Dieses Handbuch steht auch in der App unter „Einstellungen, Hi
   - [Änderungen bestätigen](#aenderungen)
   - [Strom, Gas und Wasser](#auswerten)
   - [Solaranlage und Speicher](#solar)
+  - [Modernisieren: Was lohnt sich?](#modern)
+  - [Solarertrag berechnen](#sonne)
   - [Heizung](#heizung)
   - [Firmenwagen](#firmenwagen)
   - [Raumklima](#raumklima)
@@ -104,6 +106,8 @@ Das Fragezeichen oben rechts hilft dir auf jeder Seite weiter: Es zeigt dir die 
 | Hochrechnung | erwartete Kosten bis zum Ende des Zeitraums, mit Nachzahlung oder Guthaben |
 | Solaranlage | Eigenverbrauch, Autarkiegrad, Amortisation, Speicher, freier Solarstrom je Stunde |
 | Heizung | Gas, Öl, Pellets, Fernwärme, Wärmepumpe und Elektroöfen im Vergleich |
+| Modernisieren | ob sich Wärmepumpe, Solaranlage oder Speicher lohnen, mit Restwert, Kredit und Wartung |
+| Solarertrag | erwarteter Ertrag je Dachfläche, aus Wetterdaten oder deiner Wetterstation |
 | Witterungsbereinigt | Verbrauch bei gleichem Wetter, je Heizgradtag |
 | Stromfresser | Kosten und Dauerlast je Gerät, was mehr geworden ist |
 | Sensor-Check | Lücken, Sprünge, Stillstand, schwache Batterien |
@@ -373,6 +377,50 @@ Die App braucht drei Zähler: Erzeugung, Einspeisung und Netzbezug. Hast du eine
 **Speicher direkt an den Modulen:** Bei manchen Speichern für Balkonkraftwerke misst der Solarzähler erst hinter dem Speicher. Schalte dann „hängt direkt an den Modulen“ ein, sonst zählt die App den Strom doppelt.
 
 Steuern, Zinsen und künftige Strompreise sind nicht enthalten. Die Ergebnisse sind Schätzungen, keine Zusage.
+
+<a name="modern"></a>
+### Modernisieren: Was lohnt sich?
+
+Unter **Auswertungen, Modernisieren** siehst du, ob sich eine andere Heizung, eine Solaranlage oder ein Speicher bei dir rechnet. Verbrauch und Preise kommen aus deinen Messwerten. Nötig ist nur noch das Baujahr der Heizung.
+
+<a href="../ha_entity_report/app/static/hilfe/bilder/de/modern.webp"><img src="../ha_entity_report/app/static/hilfe/bilder/de/modern.webp" alt="Modernisierungsrechner" width="640"></a>
+
+**So wird gerechnet:** wie bei Energieberatern nach der Richtlinie VDI 2067, über 20 Jahre. Enthalten sind Anschaffung, Zuschuss, Kredit mit Zins und Tilgung, Energie, Wartung, Reparaturen, der Ersatz von Wechselrichter und Speicher sowie der Restwert am Ende.
+
+**Verglichen wird mit „Weiter wie bisher“.** Auch dort ist eine neue Heizung fällig, sobald die alte am Ende ist. Deshalb zählt das Alter: Eine junge Heizung zu ersetzen kostet dich ihren Restwert, eine alte nicht.
+
+| Urteil | Bedeutung |
+|---|---|
+| Lohnt sich | auch bei vorsichtigen Annahmen ein Vorteil |
+| Lohnt sich wahrscheinlich | im erwarteten Fall ein Vorteil, vorsichtig gerechnet ein kleinerer Verlust |
+| Unsicher | bei schlechtem Verlauf verlierst du mehr, als du sonst gewinnst |
+| Nur, wenn es gut läuft | ein Vorteil nur bei günstigen Annahmen |
+| Lohnt sich nicht | in jedem Fall teurer |
+
+- **Haushaltsstrom und Heizstrom** stehen getrennt da. Solarstrom ist im Winter knapp, wenn die Wärmepumpe läuft.
+- **Bei Paketen** siehst du, was Wärmepumpe und Solaranlage jeweils allein bringen. So fällt auf, wenn eins das andere mitträgt.
+- **Speichergröße:** Die Tabelle zeigt für jede Größe, was sie zusätzlich bringt.
+- **Angebote:** Voreingestellt sind Durchschnittspreise. Trag Preise, Arbeitszahl und Zins aus deinen Angeboten ein, dann wird es genauer.
+- **Als Bericht speichern:** legt Vergleich und Finanzplan als PDF und Excel an.
+
+Alle Annahmen mit Quellen stehen unten auf der Seite unter „So rechnet die App“. Förderung und Gesetze gelten für Deutschland und ändern sich oft. Das Ergebnis ist eine Schätzung und ersetzt keine Energieberatung.
+
+<a name="sonne"></a>
+### Solarertrag berechnen
+
+Unter **Auswertungen, Solarertrag** trägst du je Dachfläche Leistung, Richtung und Neigung ein. Die App zeigt den Ertrag je Monat, die Spanne zwischen schwachen und guten Jahren und eine Tafel mit allen Richtungen.
+
+<a href="../ha_entity_report/app/static/hilfe/bilder/de/sonne.webp"><img src="../ha_entity_report/app/static/hilfe/bilder/de/sonne.webp" alt="Solarertragsrechner" width="640"></a>
+
+| Woher die Sonne kommt | Das passiert |
+|---|---|
+| Übliche Werte | sofort da, ohne Internet, für deine Region geschätzt |
+| Wetterdaten für einen Ort | Stundenwerte der letzten fünf Jahre für deinen Standort oder eine Adresse |
+| Eigene Wetterstation | misst dein Sensor Sonnenstrahlung (W/m²) oder Helligkeit draußen (Lux), rechnet die App damit |
+
+**Misst die Station zu wenig?** Steht sie zeitweise im Schatten, sagt die App das und übernimmt nur den Verlauf. Liegt dein Dach genauso im Schatten, schaltest du „Messwerte unverändert übernehmen“ ein.
+
+„Lohnt sich das?“ gibt die Flächen an den Modernisierungsrechner weiter.
 
 <a name="heizung"></a>
 ### Heizung
@@ -775,7 +823,7 @@ Die App folgt der Sprache von Home Assistant. Unter **Einstellungen, Einrichtung
 | Messwerte | in der Langzeitstatistik von Home Assistant |
 | Verbrauch der Einzelzähler in abgeschlossenen Monaten | als Kopie im Datenordner, damit lange Zeiträume schnell laden |
 
-Die App schickt nichts ins Internet. Einzige Ausnahme: Du wählst selbst einen KI-Dienst für die Fotoerkennung.
+Von selbst schickt die App nichts ins Internet. Ausnahmen gibt es nur, wenn du sie anstößt: ein KI-Dienst für die Fotoerkennung, die Suche nach einer Adresse und das Laden von Wetterdaten im Solarertragsrechner.
 
 <a name="zugriff"></a>
 ### Wer darf was?
@@ -824,7 +872,7 @@ Hilft das nicht, sieh in das Protokoll der App.
 <a name="datenschutz"></a>
 ### Datenschutz
 
-Du betreibst die App selbst. Messwerte, Berichte und Fotos bleiben auf deinem Gerät. Nur wenn du für Zählerfotos einen KI-Dienst aus Home Assistant auswählst, geht das Foto an diesen Dienst.
+Du betreibst die App selbst. Messwerte, Berichte und Fotos bleiben auf deinem Gerät. Nur wenn du für Zählerfotos einen KI-Dienst aus Home Assistant auswählst, geht das Foto an diesen Dienst. Suchst du im Solarertragsrechner eine Adresse, geht sie an OpenStreetMap. Lädst du dort Wetterdaten, erfährt Open-Meteo den auf etwa einen Kilometer gerundeten Standort.
 
 Berichte und Zählerfotos liegen im Medienordner und können persönliche Angaben enthalten. Rechnest du für Mieter ab, bist du für deren Daten verantwortlich.
 
@@ -839,6 +887,7 @@ HA Entity Report ist freie Software unter der GNU AGPL-3.0. Du darfst sie benutz
 | ReportLab | PDF-Berichte | BSD-3-Clause |
 | XlsxWriter | Excel-Berichte | BSD-2-Clause |
 | pypdfium2 mit PDFium | Vorschau der Seiten | BSD-3-Clause und Apache-2.0 |
+| Wetterdaten von Open-Meteo.com, Adressen von OpenStreetMap | Solarertrag | CC BY 4.0 und ODbL |
 | RapidOCR, ONNX Runtime | Zählerstand vom Foto lesen | Apache-2.0 und MIT |
 | Liberation Fonts | Schrift in PDF-Berichten | SIL OFL 1.1 |
 

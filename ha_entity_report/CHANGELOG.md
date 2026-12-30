@@ -1,3 +1,11 @@
+## 1.19.0
+- Modernisierungsrechner: Lohnen sich Wärmepumpe, Solaranlage, Speicher oder eine andere Einstellung der Heizung? Gerechnet nach VDI 2067 über 20 Jahre, mit Alter und Restwert der Heizung, Förderung, Kredit, Wartung, Reparaturen und Ersatz
+- Drei Rechnungen von vorsichtig bis günstig. „Lohnt sich“ steht nur da, wenn es auch vorsichtig aufgeht
+- Haushaltsstrom und Heizstrom getrennt, Stunde für Stunde aus deinen Messwerten, mit passender Größe für Anlage und Speicher
+- Solarertragsrechner für mehrere Dachflächen: übliche Werte, Wetterdaten für Standort oder Adresse, eigene Wetterstation
+- Neue Vorlage „Modernisierung: Was sich lohnt“ mit Finanzplan als PDF und Excel
+- Upgrade calculator for heat pump, solar and battery with residual value, loan and maintenance, solar yield calculator with weather data or your own weather station
+
 ## 1.18.0
 - Mehrere Batteriespeicher: bis zu sechs, jeder mit eigenem Namen, eigener Bauart und Kapazität. Der Speicher-Bericht zeigt jeden für sich
 - Plausibilitätsprüfung bei Zählerständen: Die App fragt nach, wenn ein Stand unwahrscheinlich ist, und schlägt bei vergessenem Komma oder vertauschten Ziffern den richtigen vor

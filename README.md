@@ -27,6 +27,8 @@ Alle Bilder zeigen erfundene Daten.
 | Verteilung im Haus | Flussbild für Strom, Wasser und Gas, ohne doppelt zu zählen |
 | Auswerten | Strom, Gas, Wasser und Ladestrom des Firmenwagens, mit Vorjahr, Hochrechnung und Abschlag |
 | Solaranlage | Eigenverbrauch, Autarkiegrad, Amortisation, Speicher und wann Strom übrig ist |
+| Modernisieren | lohnen sich Wärmepumpe, Solaranlage oder Speicher? Mit Restwert, Kredit und Wartung nach VDI 2067, vorsichtig bis günstig gerechnet |
+| Solarertrag | aus Wetterdaten für den Standort, eine Adresse oder die eigene Wetterstation |
 | Heizung | Gas, Öl, Pellets, Fernwärme, Wärmepumpe und Elektroöfen im Vergleich |
 | Raumklima | wie oft gelüftet wird, Luftfeuchte und geschätztes Schimmelrisiko je Raum |
 | Zähler ohne Sensor | 27 Vorlagen, Stand eintippen oder per Foto lesen, ohne Internet |
@@ -37,7 +39,7 @@ Alle Bilder zeigen erfundene Daten.
 | Berichtsautomatik | je Bericht einstellen, wann er kommt und für welchen Zeitraum |
 | Berichtsarchiv | fertige PDF- und Excel-Dateien direkt in der App durchblättern |
 | Dashboard | Berichte als Karte in Home Assistant, mit der [HA Entity Report Card](https://github.com/fol83/HA-Entity-Report-Card) |
-| Berichte | per Ziehen selbst entwerfen, auch mit ganzen Geräten und eigenen Formeln, 34 Vorlagen, Anschreiben nach DIN 5008 |
+| Berichte | per Ziehen selbst entwerfen, auch mit ganzen Geräten und eigenen Formeln, 35 Vorlagen, Anschreiben nach DIN 5008 |
 | PDF und Excel | zu jedem Bericht ein passendes Layout als Vorschlag, frei änderbar, Hoch- oder Querformat je Seite |
 
 ## Installieren
@@ -114,7 +116,7 @@ Genannte Marken wie Home Assistant oder Excel gehören ihren Inhabern, es besteh
 - Report archive: browse finished PDF and Excel files right in the app
 - Dashboard: show reports as a card with the [HA Entity Report Card](https://github.com/fol83/HA-Entity-Report-Card)
 - Split costs between flats by area, people or units
-- Design your own reports by dragging in values or whole devices, with formulas, 34 templates and cover letter
+- Design your own reports by dragging in values or whole devices, with formulas, 35 templates and cover letter
 - PDF and Excel: a suggested layout for every report, fully editable, portrait or landscape per page
 
 **Install:** open the app store in Home Assistant (formerly the add-on store), choose “Repositories” in the menu at the top right and enter the address of this project. Install “HA Entity Report” and start it. The first time takes a few minutes because the app is built on your device.
