@@ -1,3 +1,10 @@
+## 1.20.0
+- Neue Seite „Klimaanlagen“: geschätzter COP und EER für Split-Geräte, Stunde für Stunde aus Außentemperatur, Raumtemperatur, Stromaufnahme und Datenblatt (EN 14825, EN 14511)
+- Bis zu zwölf Geräte, auch mit mehreren Innengeräten. Wärme, Kälte, Kosten und Preis je kWh Wärme, mit Spanne statt Scheingenauigkeit
+- „Mein Zuhause“ fragt nach Split-Klimaanlagen, dazu zwei Kennzahlen als Entitäten
+- Neue Vorlage „Klimaanlagen: COP und Kosten“ als PDF und Excel
+- New page for split air conditioners with estimated COP and EER from temperatures, power and data sheet
+
 ## 1.19.0
 - Modernisierungsrechner: Lohnen sich Wärmepumpe, Solaranlage, Speicher oder eine andere Einstellung der Heizung? Gerechnet nach VDI 2067 über 20 Jahre, mit Alter und Restwert der Heizung, Förderung, Kredit, Wartung, Reparaturen und Ersatz
 - Drei Rechnungen von vorsichtig bis günstig. „Lohnt sich“ steht nur da, wenn es auch vorsichtig aufgeht

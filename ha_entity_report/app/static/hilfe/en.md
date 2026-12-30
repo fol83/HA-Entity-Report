@@ -270,6 +270,35 @@ Under **Analyses, Upgrades** you see whether different heating, a solar system o
 
 All assumptions with sources are at the bottom of the page under “How the app calculates”. Grants and laws apply to Germany and change often. The result is an estimate and does not replace energy advice.
 
+## [split] Air conditioners: estimating the COP
+For each split air conditioner the app estimates how much heating or cooling comes out of one kilowatt hour of electricity. For heating this is called COP, for cooling EER.
+
+![Air conditioners](bilder/en/split.webp)
+
+**What you need**
+
+- a sensor for the power consumption, in watts or kWh, that measures only the air conditioner
+- the outdoor temperature, preferably in the shade and not next to the outdoor unit
+- the room temperature. Without a sensor the app assumes 20 °C when heating and 25 °C when cooling
+- the manufacturer data
+
+**Finding the manufacturer data**
+
+SCOP and SEER are printed on the energy label. The product data sheet under Regulation (EU) 206/2012 is more accurate. It lists four values each: COPd and Pdh at −7, 2, 7 and 12 °C, EERd and Pdc at 35, 30, 25 and 20 °C. The rated point under EN 14511 at 7 °C is optional.
+
+**How it is calculated**
+
+1. Each point in the data sheet shows how close the unit gets to the physical limit.
+2. For every hour, this share is converted to your temperatures.
+3. If the unit runs harder than at the data sheet point, or cycles on and off, the value drops.
+4. Finally 10% is deducted for real life. You can change this under “Fine tuning”.
+
+**How accurate is it?**
+
+It is an estimate, because nobody measures the heat. It cannot detect dirty filters or low refrigerant. That is why there is always a range: the upper end is the data sheet, the lower end deducts another 15 percentage points.
+
+If several indoor units share one outdoor unit, add one air conditioner and choose several room sensors. Two outdoor units on one meter cannot be separated.
+
 ## [sonne] Calculate solar yield
 Under **Analyses, Solar yield** you enter output, direction and tilt for each roof area. The app shows the yield per month, the range between weak and good years and a chart of all directions.
 

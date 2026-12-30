@@ -270,6 +270,35 @@ Unter **Auswertungen, Modernisieren** siehst du, ob sich eine andere Heizung, ei
 
 Alle Annahmen mit Quellen stehen unten auf der Seite unter „So rechnet die App“. Förderung und Gesetze gelten für Deutschland und ändern sich oft. Das Ergebnis ist eine Schätzung und ersetzt keine Energieberatung.
 
+## [split] Klimaanlagen: COP schätzen
+Für jede Split-Klimaanlage schätzt die App, wie viel Wärme oder Kälte aus einer Kilowattstunde Strom wird. Beim Heizen heißt das COP, beim Kühlen EER.
+
+![Klimaanlagen](bilder/de/split.webp)
+
+**Das brauchst du**
+
+- einen Sensor für die Stromaufnahme, in Watt oder kWh, der nur die Klimaanlage misst
+- die Außentemperatur, am besten im Schatten und nicht am Außengerät
+- die Raumtemperatur. Ohne Sensor nimmt die App 20 °C beim Heizen und 25 °C beim Kühlen an
+- die Herstellerangaben
+
+**Herstellerangaben finden**
+
+SCOP und SEER stehen auf dem Energielabel. Genauer wird es mit dem Produktdatenblatt nach Verordnung (EU) 206/2012. Dort stehen je vier Werte: COPd und Pdh bei −7, 2, 7 und 12 °C, EERd und Pdc bei 35, 30, 25 und 20 °C. Der Nennpunkt nach EN 14511 bei 7 °C ist freiwillig.
+
+**So wird gerechnet**
+
+1. Aus jedem Punkt im Datenblatt folgt, wie nah das Gerät dem physikalisch Möglichen kommt.
+2. Dieser Anteil wird für jede Stunde auf deine Temperaturen umgerechnet.
+3. Läuft das Gerät stärker als am Punkt im Datenblatt oder taktet es, sinkt der Wert.
+4. Zum Schluss gehen 10 % für die Praxis ab. Den Abschlag änderst du unter „Feineinstellung“.
+
+**Wie genau ist das?**
+
+Es ist eine Schätzung, denn die Wärme misst niemand. Verschmutzte Filter oder zu wenig Kältemittel erkennt sie nicht. Deshalb steht immer eine Spanne dabei: Das obere Ende ist das Datenblatt, das untere zieht weitere 15 Prozentpunkte ab.
+
+Hängen mehrere Innengeräte an einem Außengerät, leg eine Klimaanlage an und wähl mehrere Raumsensoren. Zwei Außengeräte an einem Zähler lassen sich nicht trennen.
+
 ## [sonne] Solarertrag berechnen
 Unter **Auswertungen, Solarertrag** trägst du je Dachfläche Leistung, Richtung und Neigung ein. Die App zeigt den Ertrag je Monat, die Spanne zwischen schwachen und guten Jahren und eine Tafel mit allen Richtungen.
 

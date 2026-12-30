@@ -37,6 +37,7 @@ import topologie
 import modern
 import server_sonne
 import sonne
+import split
 import sprache
 import vorlagen
 import vorschlag
@@ -88,7 +89,7 @@ async def rahmen(req, handler):
         r = await handler(req)
     except web.HTTPException:
         raise
-    except (Eingabe, zm.Falsch, modern.Falsch, sonne.Falsch, sicherung.Falsch, ha.HaFehler) as e:
+    except (Eingabe, zm.Falsch, modern.Falsch, sonne.Falsch, split.Falsch, sicherung.Falsch, ha.HaFehler) as e:
         return web.json_response({"error": str(e)}, status=502 if isinstance(e, ha.HaFehler) else 400)
     except Exception:
         log.exception("Fehler bei %s", req.path)
@@ -152,7 +153,7 @@ def einrichtung():
     heiz = [k for k in HEIZ if t and k in t]
     ab = any((zahl(sp.S.get(i, {}).get("state"), 0) or 0) > 0 for i in ABSCHLAG.values())
     alle = {"strom": bool(sp.z.get("strom")) and P.jetzt["s_ap"] > 0, "heizung": bool(heiz) and all(any(x in q for x in HEIZ[k]) for k in heiz), "wasser": "wasser" in q and P.jetzt["w_ap"] > 0, "pkw": "pkw" in q, "pv": any(x in q for x in PV) and "einspeisung" in q and ("akku" not in (t or []) or any(f"{a}_aus" in q for a in AKKU)),
-            "klima": bool(kl.raeume), "mieter": bool(gd.d["parteien"]), "kosten": bool(ks.l), "betrieb": any(x["art"] != "gebaeude" for x in ks.stellen), "zaehler": bool(sp.zaehler.l)}
+            "klima": bool(kl.raeume), "split": any(g["strom"] for g in split.geraete(sp)), "mieter": bool(gd.d["parteien"]), "kosten": bool(ks.l), "betrieb": any(x["art"] != "gebaeude" for x in ks.stellen), "zaehler": bool(sp.zaehler.l)}
     s = {k: v for k, v in alle.items() if ((k in t or k == "heizung" and heiz) if t is not None else k == "strom")}
     if t is None or {"strom", "gas", "wasser"} & set(t):
         s["abschlag"] = ab
@@ -510,7 +511,7 @@ async def zuhause_lesen(req):
         erst = [{"id": "", "art": k, "name": v[0], "betrag": b["betrag"], "takt": b["takt"], "termin": ""} for k, v in zuhause.KOSTEN.items() for b in ks.l if b["kategorie"] == v[0] and not b["stelle"] and b["takt"] in zuhause.JAHR][:20]
         n = sum(1 for x in AKKU if q.get(f"{x}_aus"))
         vor = {"flaeche": o["flaeche"], "personen": o["personen"], "heiz": [x for x in HEIZ if x in t or any(y in q for y in HEIZ[x])], "pv": {"an": "pv" in q or "pv" in t, "kwp": a["kwp"], "start": a["start"], "kosten": a["kosten"], "zaehler": max(1, sum(1 for x in PV if x in q))}, "akku": {"an": "akku" in t or n > 0, "kosten": a["akku_kosten"], "geraete": [{"kwh": round(a["akku_kwh"] / max(1, n), 3) if a["akku_kwh"] else None, "aufbau": "module" if a[f"{x}_dc"] else "ac", "platz": int(x[4:])} for x in AKKU if q.get(f"{x}_aus") or (not n and x == "akku1")]}, "ofen": {"n": max(1, sum(1 for x in OFEN if x in q))},
-               "rolle": "vermieter" if gd.d["parteien"] else "", "kosten": erst, "auto": {"an": "pkw" in q, "wer": "firma"}, "wasser": {"garten": "garten" in q}, "strom": {}}
+               "rolle": "vermieter" if gd.d["parteien"] else "", "kosten": erst, "auto": {"an": "pkw" in q, "wer": "firma"}, "wasser": {"garten": "garten" in q}, "klima": {"an": bool(split.geraete(sp)), "geraete": split.geraete(sp)}, "strom": {}}
         return web.json_response({"profil": None, "katalog": kat, "vorgabe": zuhause.pruefe(vor) | {"rolle": vor["rolle"]}, "offen": len(ez.uebrig())})
     von, bis = spanne(req.query)
     return web.json_response({"profil": p, "katalog": kat, "bild": await zuhause.uebersicht(en_l, p, von, bis), "wahl": {"berichte": zuhause_wahl(p)}, "messen": await ez.liste(p), "dashboard": sp.e.get("zuhause_dashboard") or "", "offen": len(ez.uebrig())})
@@ -567,6 +568,26 @@ async def modern_setzen(req):
     sichere_einstellungen(sp.e)
     en_l.vergiss()
     return web.json_response({"ok": True})
+
+
+@R.get("/api/split")
+async def split_lesen(req):
+    von, bis = spanne(req.query)
+    return web.json_response(await split.seite(en_l, von, bis))
+
+
+@R.get("/api/split/sensoren")
+async def split_sensoren(req):
+    await sp.lade()
+    return web.json_response({"sensoren": await split.sensoren(sp), "vorgabe": split.pruefe({}), "max": split.MAX})
+
+
+@R.put("/api/split")
+async def split_setzen(req):
+    split.setze(sp, (await req.json()).get("geraete"))
+    sichere_einstellungen(sp.e)
+    en_l.vergiss()
+    return web.json_response({"ok": True, "themen": sp.e.get("themen")})
 
 
 @R.get("/api/sonne")

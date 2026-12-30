@@ -82,7 +82,7 @@ ZAEHLER = {"strom": "Strom", "pkw": "Ladestrom", "wasser": "Wasser", "gas": "Gas
 # Was beim ersten Start abgefragt wird: Thema -> Messgeräte, die dazu gehören
 HEIZ = {"gas": ["gas"], "wp": ["wp_strom", "wp_waerme"], "ofen": list(OFEN), "oel": ["oel"], "fluessig": ["fluessig"], "pellets": ["pellets"], "fern": ["fern"]}
 THEMEN = {"strom": ["strom", "strom_nt"], "wasser": ["wasser", "garten"], **{k: [*v, "temperatur", "temperatur2"] for k, v in HEIZ.items()}, "pkw": ["pkw", "km", "auto_aus"], "pv": [*PV, "einspeisung", "einspeisung2", "strom", "strom_nt"], "akku": [f"{a}_{x}" for a in AKKU for x in ("ein", "aus")],
-          "klima": [], "mieter": [], "kosten": [], "betrieb": [], "zaehler": []}
+          "klima": [], "split": [], "mieter": [], "kosten": [], "betrieb": [], "zaehler": []}
 WEG = {"strom": ["strom_kwh", "strom_eur", "haus_kwh", "haus_eur", "ht_kwh", "nt_kwh"], "gas": ["gas_m3", "gas_kwh", "gas_eur", "kwh_hgt"], "wasser": ["wasser_m3", "wasser_eur", "fw_eur", "aw_eur", "garten_m3", "garten_eur"],
        "pkw": ["pkw_kwh", "pkw_eur", "erst_eur", "km", "auto_ein", "auto_aus"], "pv": ["pv_kwh", "einsp_kwh", "eigen_kwh", "eigen_eur", "einsp_eur", "solar_eur", "last_kwh", "autarkie", "eigenquote"], "akku": ["akku_ein", "akku_aus", "akku_eta"],
        "wp": ["wp_kwh", "wp_waerme", "wp_eur", "jaz"], "ofen": ["ofen_kwh", "ofen_eur"], "oel": ["oel_l", "oel_kwh", "oel_eur"], "fluessig": ["flu_l", "flu_kwh", "flu_eur"], "pellets": ["pel_kg", "pel_kwh", "pel_eur"], "fern": ["fern_kwh", "fern_eur"]}

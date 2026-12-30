@@ -3,7 +3,7 @@ from daten import HEIZ, OFEN, PV
 
 VORRAT = {"oel": ("Heizöl", "oel_tank"), "fluessig": ("Flüssiggas", "gas_tank"), "pellets": ("Pellets", "pellets")}
 # Themen, die sich allein aus den Angaben ergeben
-GELENKT = {*HEIZ, "pv", "akku", "pkw"}
+GELENKT = {*HEIZ, "pv", "akku", "pkw", "split"}
 
 
 def anlagen(p):
@@ -21,6 +21,12 @@ def speicher(p):
     if p["balkon"]["an"] and p["balkon"]["speicher"]:
         l.append((p["balkon"]["platz"], "Speicher am Balkonkraftwerk", p["balkon"]["misst"] == "haus", p["balkon"]["kwh"]))
     return sorted(l)
+
+
+def klima(p):
+    """Split-Klimaanlagen aus den Angaben. Vor Version 1.20 wurde danach nicht gefragt."""
+    k = p.get("klima") or {}
+    return k.get("geraete") or [] if k.get("an") else []
 
 
 def ohne_einspeisung(p):
@@ -120,6 +126,7 @@ def themen(p, vorher, mieter=False):
     t |= {"pv"} if anlagen(p) else set()
     t |= {"akku"} if speicher(p) else set()
     t |= {"pkw"} if p["auto"]["an"] else set()
+    t |= {"split"} if klima(p) else set()
     if p["rolle"] == "vermieter":
         t |= {"mieter", "kosten"}
     elif not mieter:
@@ -153,6 +160,8 @@ def berichte(p):
         neu("wpcheck", "Arbeitszahl und Preis der Wärme")
         if p["wp"]["eigen"]:
             neu("waermepumpe", "Abrechnung mit eigenem Tarif")
+    if klima(p):
+        neu("klimaanlage", "COP, Wärme, Kälte und Kosten je Gerät")
     if "ofen" in H:
         neu("ofencheck", "Was die Elektroöfen kosten")
     if au["an"]:
@@ -184,6 +193,8 @@ def kennzahlen(p):
         k |= {"waerme", "klasse", "heizkosten", "waermepreis"}
     if "wp" in H and p["wp"]["waerme"]:
         k.add("arbeitszahl")
+    if klima(p):
+        k |= {"klima_cop", "klima_kosten"}
     for x in VORRAT:
         if x in H:
             k |= {f"vorrat_{x}", f"reicht_{x}"}
@@ -199,7 +210,7 @@ def kennzahlen(p):
 
 
 # ---------- Verzeichnis dessen, was die App selbst angelegt hat ----------
-LEER = {"zaehler": {}, "berichte": {}, "quellen": {}, "kosten": [], "entitaeten": []}
+LEER = {"zaehler": {}, "berichte": {}, "quellen": {}, "kosten": [], "entitaeten": [], "klima": []}
 
 
 def gebaut(e):
@@ -235,6 +246,10 @@ def uebrig(e, p, zaehler, entwuerfe, buchungen):
     for k in g["entitaeten"]:
         if k not in soll:
             l.append({"typ": "entitaet", "id": k, "name": k, "entitaet": "", "werte": 0, "grund": "Passt nicht mehr zu deinen Angaben" if p and p["entitaeten"] else "Kennzahlen sind ausgeschaltet"})
+    mein = {x["id"] for x in klima(p)} if p else set()
+    for x in (e.get("split") or {}).get("geraete") or []:
+        if x["id"] in g["klima"] and x["id"] not in mein:
+            l.append({"typ": "klima", "id": x["id"], "name": x["name"], "entitaet": x["strom"], "werte": 0, "grund": "Herstellerangaben und Zuordnung in der App. Die Sensoren bleiben."})
     mein = {x["buchung"] for x in p["kosten"]} if p else set()
     for b in buchungen:
         if b["id"] in g["kosten"] and b["id"] not in mein:

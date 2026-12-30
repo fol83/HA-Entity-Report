@@ -6,6 +6,7 @@ import time
 
 import bedarf
 import ha
+import split
 import vorlagen
 import zuhause
 from daten import AKKU, THEMEN, sichere_einstellungen
@@ -17,7 +18,7 @@ MESSART = {"kWh": "energie", "MWh": "energie", "m³": "volumen", "km": "strecke"
 # Wo neue Zähler vermutlich hängen, erster Treffer zählt
 ORT = (("wallbox|auto|km|kraftstoff", r"garage|carport|einfahrt|stellplatz"), ("garten|brunnen|zisterne", r"garten|au(ß|ss)en|terrasse"), ("", r"hausanschluss|z(ä|ae)hler|technik|heizung|hwr|hauswirtschaft|keller"))
 ALT = ("steckbrief", "solar", "solar_amort", "solar_speicher", "solar_check", "gaswetter", "wpcheck", "ofencheck", "vorrat", "wassercheck", "stromfresser", "tarifcheck", "elektro", "mietspiegel")
-MERKT = ("themen", "anlage", "optionen", "quellen")
+MERKT = ("themen", "anlage", "optionen", "quellen", "split")
 
 
 class Einrichten:
@@ -86,6 +87,8 @@ class Einrichten:
         n = len(bedarf.speicher(p))
         l += ["Speicher" if n == 1 else f"{n} Speicher"] if n else []
         l += [{"privat": "E-Auto", "firma": "Firmenwagen", "beides": "Firmenwagen und E-Auto"}[p["auto"]["wer"]]] if p["auto"]["an"] else []
+        n = len(bedarf.klima(p))
+        l += ["Klimaanlage" if n == 1 else f"{n} Klimaanlagen"] if n else []
         l += ["Auto als Speicher"] if p["auto"]["an"] and p["auto"]["rueck"] != "nein" else []
         l += [{"dynamisch": "Dynamischer Tarif", "htnt": "Hoch- und Niedertarif"}[p["strom"]["tarif"]]] if p["strom"]["tarif"] != "fest" else []
         l += [n for k, n in (("garten", "Gartenwasser"), ("zisterne", "Zisterne"), ("brunnen", "Brunnen")) if p["wasser"][k]]
@@ -118,6 +121,10 @@ class Einrichten:
                 for k in (f"akku{i}_ein", f"akku{i}_aus"):
                     if e["quellen"].get(k):
                         g["quellen"][k] = e["quellen"][k]
+        if (k := bedarf.klima(p)):  # Weggefallene Geräte bleiben stehen, bis das bestätigt ist
+            neu = {x["id"] for x in k}
+            e["split"] = {"geraete": [*k, *(x for x in split.geraete(sp) if x["id"] not in neu)]}
+            g["klima"] = sorted({*g["klima"], *neu})
         e["optionen"] = bedarf.optionen(p)
         alt = e.get("themen")
         if alt is None:  # ohne Auswahl war alles sichtbar: behalten, was schon benutzt wird
@@ -131,7 +138,7 @@ class Einrichten:
         if not e.get("zuhause_vorher"):
             e["zuhause_vorher"] = {"profil": copy.deepcopy(self.profil()), **{k: copy.deepcopy(e.get(k)) for k in MERKT}, "seit": time.time(), "neu": [], "entitaeten": list(bedarf.gebaut(e)["entitaeten"]), "anfang": copy.deepcopy(e.get("zuhause_anfang"))}
             if self.profil() is None and "zuhause_anfang" not in e:
-                e["zuhause_anfang"] = {k: copy.deepcopy(e.get(k)) for k in MERKT if k != "quellen"}
+                e["zuhause_anfang"] = {k: copy.deepcopy(e.get(k)) for k in MERKT if k not in ("quellen", "split")}
 
     async def _fertig(self):
         """Sichern und neu rechnen. Bleibt nichts zu bestätigen, ist auch der alte Stand nicht mehr nötig."""
@@ -310,6 +317,9 @@ class Einrichten:
                 elif t == "kosten":
                     self.ks.loesche(i)
                     g["kosten"].remove(i)
+                elif t == "klima":
+                    e["split"] = {"geraete": [y for y in split.geraete(self.sp) if y["id"] != i]}
+                    g["klima"].remove(i)
                 elif i == "dashboard":
                     continue  # erst, wenn alles andere erledigt ist
                 elif i == "dashboard_weg":
@@ -332,6 +342,10 @@ class Einrichten:
                     g[{"zaehler": "zaehler", "quelle": "quellen", "bericht": "berichte"}[t]].pop(i, None)
                 elif t == "kosten":
                     g["kosten"].remove(i)
+                elif t == "klima":
+                    g["klima"].remove(i)
+                    if "split" not in (e["themen"] or []):
+                        e["themen"] = [*(e["themen"] or []), "split"]
                 elif t == "entitaet":
                     g["entitaeten"].remove(i)
                 elif i == "dashboard" and self.profil():
@@ -351,14 +365,23 @@ class Einrichten:
         v = e.get("zuhause_vorher")
         if not v:
             raise Falsch("Es gibt nichts, was sich zurückholen lässt.")
+        jetzt = {x["id"]: x for x in split.geraete(self.sp)}
         for k in MERKT:
-            e[k] = copy.deepcopy(v[k])
+            if k in v:
+                e[k] = copy.deepcopy(v[k])
+        # Klimaanlagen, die es vorher schon gab, behalten ihre inzwischen ergänzten Werte
+        alt = [jetzt.get(x["id"], x) for x in split.geraete(self.sp)]
         if v["profil"]:
             self._uebernimm(copy.deepcopy(v["profil"]))
             for k in MERKT:  # genau der alte Stand, auch wo er von den Regeln abweicht
-                e[k] = copy.deepcopy(v[k])
+                if k in v:
+                    e[k] = copy.deepcopy(v[k])
         else:
             e["zuhause"] = None
+        if "split" in v:
+            e["split"] = {"geraete": alt}
+            if e["zuhause"] and bedarf.klima(e["zuhause"]):
+                e["zuhause"]["klima"]["geraete"] = alt
         e.pop("zuhause_vorher")
         if v.get("anfang"):
             e["zuhause_anfang"] = v["anfang"]

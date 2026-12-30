@@ -9,6 +9,7 @@ from datetime import date, timedelta
 import analyse
 import bedarf
 import ha
+import split
 from daten import AKKU, ENDE, PV, datum
 
 MAX_SPEICHER = len(AKKU)
@@ -87,6 +88,7 @@ def pruefe(b, alt=None):
     fl = pv.get("flaechen") if isinstance(pv.get("flaechen"), list) and pv["flaechen"] else [pv] if pv.get("kwp") not in (None, "") else [{}]
     if "auto" not in b and (s.get("wallbox") or s.get("firma")):  # Angaben aus Version 1.16
         au = {"an": True, "wer": "firma" if s.get("firma") else "privat"}
+    kl = t("klima") if "klima" in b else alt.get("klima") or {}
     ger, bplatz = speicher_plaetze(ak, ba, alt, wahl, ganz)
     kosten = []
     for x in (b.get("kosten") or [])[:40]:
@@ -107,6 +109,7 @@ def pruefe(b, alt=None):
             "pv": {"an": bool(pv.get("an")), "flaechen": [dach(x) for x in fl[:6] if isinstance(x, dict)], "betrieb": wahl(pv.get("betrieb"), ("ueberschuss", "voll", "gemischt", "null"), "ueberschuss"), "zaehler": max(2 if pv.get("betrieb") == "gemischt" else 1, ganz(pv.get("zaehler"), 1, 3, 1)), "misst": wahl(pv.get("misst"), ("module", "haus"), "module"), "start": datum(pv.get("start")).isoformat() if datum(pv.get("start")) else "", "kosten": _n(pv.get("kosten"), 0, 1e7)},
             "balkon": {"an": bool(ba.get("an")), **dach(ba, 70), "betrieb": wahl(ba.get("betrieb"), ("ueberschuss", "null"), "ueberschuss"), "speicher": bool(ba.get("speicher")), "kwh": _n(ba.get("kwh"), 0, 100), "misst": wahl(ba.get("misst"), ("module", "haus"), "haus"), "platz": bplatz},
             "akku": {"an": bool(ak.get("an")), "geraete": ger, "kwh": round(sum(x["kwh"] or 0 for x in ger), 3) or None, "netz": bool(ak.get("netz")), "kosten": _n(ak.get("kosten"), 0, 1e7)},
+            "klima": {"an": bool(kl.get("an")), "geraete": split.pruefe_alle(kl.get("geraete") or [{}]) if kl.get("an") else []},
             "wasser": {"brunnen": bool(w.get("brunnen")), "zisterne": bool(w.get("zisterne")), "garten": bool(w.get("garten"))}, "kosten": kosten, "entitaeten": bool(b.get("entitaeten", alt.get("entitaeten")))}
 
 
@@ -263,6 +266,7 @@ ENT = {
     "waerme": ("Heizwärme je m² und Jahr", "kWh/m²", None, "mdi:radiator"), "klasse": ("Energieklasse nach Verbrauch", None, None, "mdi:alpha-c-box"), "heizkosten": ("Heizkosten dieses Jahr", *_EN, "mdi:radiator"), "waermepreis": ("Preis je kWh Wärme", "ct/kWh", None, "mdi:thermometer-lines"), "arbeitszahl": ("Arbeitszahl der Wärmepumpe dieses Jahr", None, None, "mdi:heat-pump"),
     **{f"vorrat_{k}": (f"{n}, Füllstand", "%", None, "mdi:barrel" if k != "pellets" else "mdi:grain") for k, (n, _) in bedarf.VORRAT.items()}, **{f"reicht_{k}": (f"{n} reicht bis", None, "date", "mdi:calendar-alert") for k, (n, _) in bedarf.VORRAT.items()},
     "solar_soll": ("Solarertrag im Vergleich zum Üblichen", "%", None, "mdi:solar-power"), "solar_monat": ("Üblicher Solarertrag diesen Monat", "kWh", None, "mdi:solar-power-variant"), "solar_nutzen": ("Nutzen der Solaranlage dieses Jahr", *_EN, "mdi:piggy-bank-outline"), "autarkie": ("Autarkiegrad dieses Jahr", "%", None, "mdi:home-lightning-bolt"), "eigenquote": ("Eigenverbrauchsquote dieses Jahr", "%", None, "mdi:home-import-outline"), "bezahlt": ("Solaranlage bezahlt", "%", None, "mdi:piggy-bank"),
+    "klima_cop": ("COP der Klimaanlagen beim Heizen dieses Jahr, geschätzt", None, None, "mdi:air-conditioner"), "klima_kosten": ("Stromkosten der Klimaanlagen dieses Jahr", *_EN, "mdi:air-conditioner"),
     "speicher_eta": ("Wirkungsgrad des Speichers dieses Jahr", "%", None, "mdi:battery-sync"), "speicher_zyklen": ("Vollzyklen des Speichers dieses Jahr", None, None, "mdi:battery-charging-100"),
     "ladestrom": ("Ladestrom diesen Monat", "kWh", None, "mdi:ev-station"), "ladekosten": ("Ladekosten diesen Monat", *_EN, "mdi:ev-station"), "erstattung": ("Erstattung Ladestrom diesen Monat", *_EN, "mdi:cash-refund"), "auto_zurueck": ("Strom aus dem Auto diesen Monat", "kWh", None, "mdi:car-electric"),
     "wasser_person": ("Wasser je Person und Tag", "L", None, "mdi:water"), "co2": ("CO₂ durch Strom und Gas dieses Jahr", "kg", None, "mdi:molecule-co2"), "termin": ("Nächster Termin ums Haus", None, None, "mdi:calendar"),
@@ -286,6 +290,10 @@ async def entwerte(en, p):
     x = {"wohnkosten": U["monat"], "energiekosten": round(sum(y["wert"] for y in U["posten"] if y["energie"]), 2), "hochrechnung": U["prognose"], "je_m2": U["m2"], "waerme": w.get("wert"), "klasse": w.get("klasse"), "heizkosten": r(S.get("heiz_eur"), 2), "waermepreis": r(S["heiz_eur"] / S["heiz_kwh"] * 100) if S.get("heiz_kwh") and S.get("heiz_eur") else None, "arbeitszahl": r(S.get("jaz"), 2),
          "solar_soll": s.get("quote"), "solar_monat": next((m["soll"] for m in s.get("monate", []) if m["key"] == h.isoformat()[:7]), None), "solar_nutzen": r(S.get("solar_eur"), 2), "autarkie": r(S.get("autarkie")), "eigenquote": r(S.get("eigenquote")), "bezahlt": bezahlt, "speicher_eta": r(S.get("akku_eta")), "speicher_zyklen": r(S["akku_aus"] / a["akku_kwh"]) if S.get("akku_aus") and a["akku_kwh"] else None,
          "ladestrom": r(M.get("pkw_kwh")), "ladekosten": r(M.get("pkw_eur"), 2), "erstattung": r(M.get("erst_eur"), 2), "auto_zurueck": r(M.get("auto_aus")), "wasser_person": r(S["wasser_m3"] * 1000 / max(1, h.timetuple().tm_yday) / (p["personen"] or 1), 0) if S.get("wasser_m3") and p["personen"] else None, "co2": U["co2"], "termin": f"{U['termine'][0]['name']}, {date.fromisoformat(U['termine'][0]['am']):%d.%m.%Y}" if U["termine"] else None}
+    if bedarf.klima(p):
+        z = split.zusammen(await split.alles(en, date(h.year, 1, 1), h))
+        x["klima_cop"], ges = r(split.cop(z["heiz"]), 2), z["heiz"]["eur"] + z["kuehl"]["eur"] + z["ruhe_eur"]
+        x["klima_kosten"] = round(ges, 2) if ges else None
     for k in bedarf.VORRAT:
         v = analyse.vorratsstand(sp, k)
         if v:
@@ -373,6 +381,8 @@ async def dashboard(sp, p):
         s.append(abschnitt("Auto", "mdi:car-electric", kachel("ladestrom", "pink"), kachel("ladekosten", "pink"), kachel("erstattung", "green"), kachel("auto_zurueck", "teal"), graph("Ladestrom je Monat", [q["pkw"], q.get("auto_aus")])))
     if (h := [q[k] for k in ("gas", "wp_strom", "oel", "fluessig", "pellets", "fern", "ofen1") if q.get(k)]):
         s.append(abschnitt("Heizung", "mdi:radiator", *[messer(f"vorrat_{k}", 0, 100, {"green": 30, "yellow": 15, "red": 0}) for k in bedarf.VORRAT], *[kachel(f"reicht_{k}", "orange") for k in bedarf.VORRAT], kachel("heizkosten", "orange"), kachel("waermepreis", "orange"), kachel("arbeitszahl", "green"), kachel("klasse", "orange"), kachel("waerme", "orange"), *[graph("Verbrauch je Monat", [x]) for x in h[:2]]))
+    if any(k in e for k in ("klima_cop", "klima_kosten")):
+        s.append(abschnitt("Klimaanlagen", "mdi:air-conditioner", kachel("klima_cop", "light-blue"), kachel("klima_kosten", "amber")))
     if q.get("wasser"):
         s.append(abschnitt("Wasser", "mdi:water", kachel("wasser_person", "light-blue"), graph("Wasserverbrauch je Monat", [q["wasser"], q.get("garten")])))
     l = (await ha.frage({"type": "lovelace/dashboards/list"}))[0]

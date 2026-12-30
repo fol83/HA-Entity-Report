@@ -4,6 +4,7 @@ import { api, btn, de, eur, fill, frage, h, icon, iconBtn, marke, mit, schalter,
 import { diagramm, ring } from './diagramm.js';
 import { hausbild } from './haus.js';
 import { wertSheet } from './abrechnung.js';
+import { geraetFelder, neuesGeraet, splitSensoren } from './split.js';
 
 const ROLLE = [['eigentuemer', 'Mir gehört es', 'Ich wohne selbst darin', 'home', 'aw'], ['vermieter', 'Ich vermiete', 'ganz oder zum Teil', 'person', 'fw'], ['mieter', 'Ich wohne zur Miete', '', 'schloss', 'pv']];
 const ART = [['efh', 'Einfamilienhaus', '', 'home', 'fw'], ['dhh', 'Doppelhaushälfte', '', 'home', 'pv'], ['rh', 'Reihenhaus', '', 'home', 'aw'], ['mfh', 'Mehrfamilienhaus', '', 'grid', 'strom'], ['whg', 'Wohnung', '', 'fenster', 'gas'], ['gewerbe', 'Betrieb oder Halle', '', 'werkzeug', 'waerme']];
@@ -34,7 +35,7 @@ function anlage(a, balkon) {
 
 /** Fragen, Schritt für Schritt. D: Antwort von api/zuhause; fertig(ergebnis) nach dem Anlegen */
 export function zuhauseFragen(main, D, { fertig, abbrechen, messen }) {
-  const V = JSON.parse(JSON.stringify(D.profil || D.vorgabe)), p = { ...V, kosten: V.kosten || [], entitaeten: D.profil ? V.entitaeten : true }; let n = 0, plan = null;
+  const V = JSON.parse(JSON.stringify(D.profil || D.vorgabe)), p = { ...V, kosten: V.kosten || [], klima: V.klima || { an: false, geraete: [] }, entitaeten: D.profil ? V.entitaeten : true }; let n = 0, plan = null;
   const heiz = new Set(p.heiz), kasten = h('div', { class: 'stack' }), bild = h('div', { class: 'zbild' }), malBild = () => { p.heiz = [...heiz]; fill(bild, hausbild(p)); };
   const an = (o, k, t, u, mehr) => { const box = h('div', { class: 'stack' }), mal = () => fill(box, schalter(t, u, Boolean(o[k]), (w) => { o[k] = w; mal(); malBild(); }), o[k] && mehr && h('section', { class: 'zteil2 stack' }, mehr())); mal(); return box; };
   const eins = (l, o, k, neu) => karten(l, (x) => o[k] === x, (x) => { o[k] = x; malBild(); neu?.(); });
@@ -63,6 +64,12 @@ export function zuhauseFragen(main, D, { fertig, abbrechen, messen }) {
     if (!G.length) G.push({ name: '', kwh: null, aufbau: 'ac' }); mal(); return box;
   };
   const autoMehr = () => [frage2('Wem gehört das Auto?', '', eins(WER, p.auto, 'wer')), h('div', { class: 'two' }, feld('Antrieb', auswahl(p.auto, 'antrieb', [['elektro', 'Elektroauto'], ['hybrid', 'Plug-in-Hybrid']])), feld('Akku im Auto in kWh', num(p.auto, 'kwh', '60'), 'freiwillig')), frage2('Gibt das Auto Strom zurück?', 'Bidirektionales Laden: Der Akku im Auto versorgt dann auch das Haus.', eins(RUECK, p.auto, 'rueck'))];
+  /** Split-Klimaanlagen: je Gerät Sensoren und Herstellerangaben */
+  const klimaMehr = () => {
+    const G = p.klima.geraete, box = h('div', { class: 'stack' }, h('p', { class: 'liest' }, 'Sensoren werden geladen'));
+    splitSensoren().then((S) => { const mal = () => fill(box, G.map((g, i) => h('div', { class: 'stack' }, G.length > 1 && h('div', { class: 'row' }, h('h3', { class: 'grow' }, `Klimaanlage ${i + 1}`), iconBtn('trash', `Klimaanlage ${i + 1} entfernen`, () => { G.splice(i, 1); mal(); })), geraetFelder(g, S.sensoren))), G.length < S.max && btn('Weitere Klimaanlage', () => { G.push(neuesGeraet(S.vorgabe)); mal(); }, { cls: 'small', ic: 'plus' }), h('p', { class: 'small soft' }, 'Mehrere Innengeräte an einem Außengerät sind eine Klimaanlage. Fehlt dir etwas, trag es später unter „Klimaanlagen“ nach.')); if (!G.length) G.push(neuesGeraet(S.vorgabe)); mal(); }).catch((e) => fill(box, h('p', { class: 'note' }, e.message)));
+    return box;
+  };
   const tank = (k, t, u, platz) => heiz.has(k) && h('section', { class: 'zteil2 stack' }, h('h3', {}, t), feld(u, num(p.tank, k, platz), 'freiwillig, damit die App den Füllstand in Prozent zeigt'));
   function heizMehr() {
     if (p.zentral) return [feld('Wie wird abgerechnet?', auswahl(p, 'verteilt', [['hkv', 'Heizkostenverteiler am Heizkörper'], ['waerme', 'Wärmezähler in der Wohnung']]))];
@@ -99,6 +106,7 @@ export function zuhauseFragen(main, D, { fertig, abbrechen, messen }) {
     ['Wie wohnst du?', 'Davon hängt ab, welche Kosten dich betreffen.', () => eins(ROLLE, p, 'rolle')],
     ['Was für ein Gebäude ist es?', '', () => [eins(ART, p, 'art'), h('div', { class: 'two' }, feld('Wohnfläche in m²', num(p, 'flaeche', '140')), feld('Personen', num(p, 'personen', '3'))), h('div', { class: 'two' }, feld('Baujahr', num(p, 'baujahr', '1995'), 'freiwillig'), (p.art === 'mfh' || p.rolle === 'vermieter') && feld('Wohnungen im Haus', num(p, 'wohnungen', '4'), 'freiwillig'))]],
     ['Womit heizt du?', 'Mehreres geht auch.', () => { const mehr = h('div', { class: 'stack' }), box = h('div', { class: 'stack' }), mal = () => { fill(mehr, heizMehr()); fill(box, (p.art === 'whg' || p.rolle === 'mieter' || p.zentral) && schalter('Zentralheizung im Haus', 'Der Vermieter oder die Verwaltung rechnet die Heizkosten ab', p.zentral, (w) => { p.zentral = w; mal(); }), !p.zentral ? karten(HEIZ, (k) => heiz.has(k), (k) => { if (heiz.has(k)) heiz.delete(k); else heiz.add(k); fill(mehr, heizMehr()); malBild(); }) : karten(HEIZ.filter(([k]) => k === 'kamin' || k === 'ofen'), (k) => heiz.has(k), (k) => { if (heiz.has(k)) heiz.delete(k); else heiz.add(k); malBild(); }), mehr); }; mal(); return box; }],
+    ['Hast du eine Split-Klimaanlage?', 'Damit rechnet die App aus, wie viel Wärme und Kälte du für deinen Strom bekommst.', () => an(p.klima, 'an', 'Split-Klimaanlage', 'zum Kühlen, Heizen oder beides', klimaMehr)],
     ['Welchen Stromtarif hast du?', '', () => eins(TARIF, p.strom, 'tarif')],
     ['Erzeugst du eigenen Strom?', 'Der Aufbau entscheidet, wie die App Eigenverbrauch und Autarkie rechnet.', () => [an(p.pv, 'an', 'Solaranlage auf dem Dach', null, pvMehr), an(p.balkon, 'an', 'Balkonkraftwerk', null, balkonMehr), an(p.akku, 'an', 'Batteriespeicher', null, akkuMehr)]],
     ['Lädst du zu Hause ein Auto?', '', () => an(p.auto, 'an', 'E-Auto oder Plug-in-Hybrid', 'an Wallbox oder Steckdose', autoMehr)],
