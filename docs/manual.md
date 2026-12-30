@@ -1,6 +1,6 @@
 # HA Entity Report: Manual
 
-Version 1.16.0. This manual is also in the app under “Settings, Help”, with search, guided tours and printing.
+Version 1.16.1. This manual is also in the app under “Settings, Help”, with search, guided tours and printing.
 
 - **Getting started**
   - [What HA Entity Report does](#ueberblick)

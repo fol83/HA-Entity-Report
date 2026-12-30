@@ -2928,5 +2928,8 @@
 "Jedes Quartal am {0}. um {1} Uhr": "Every quarter on day {0} at {1}",
 "Jedes Halbjahr am {0}. um {1} Uhr": "Every half-year on day {0} at {1}",
 "Jedes Jahr am {0}. um {1} Uhr": "Every year on day {0} at {1}",
-"Zum Schluss kannst du Berichte von selbst erstellen lassen, wann und für welchen Zeitraum du willst.": "Finally, you can have reports created automatically, whenever and for whichever period you like."
+"Zum Schluss kannst du Berichte von selbst erstellen lassen, wann und für welchen Zeitraum du willst.": "Finally, you can have reports created automatically, whenever and for whichever period you like.",
+"Einen Moment noch": "Just a moment",
+"Home Assistant rechnet deine Messwerte zusammen. Beim ersten Mal dauert das bei vielen Geräten bis zu einer Minute.": "Home Assistant is adding up your readings. With many devices this can take up to a minute the first time.",
+"Messwerte konnten nicht vorgeladen werden: %s": "Readings could not be preloaded: %s"
 }

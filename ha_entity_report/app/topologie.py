@@ -1,7 +1,12 @@
 """Messstellen im Haus: welcher Zähler hinter welchem sitzt. Damit nichts doppelt gezählt wird."""
+import json
+import os
 import re
 import secrets
-from datetime import datetime, timedelta
+import time
+from calendar import monthrange
+from datetime import date, datetime, timedelta
+from pathlib import Path
 
 import ha
 from daten import AKKU, OFEN
@@ -69,14 +74,103 @@ def rest(s, w):
     return {i: ges(i) - sum(ges(x) for x in k.get(i, [])) for i in s}, {i: ges(i) for i in s}
 
 
-async def werte(sp, ids, von, bis, einheit):
-    """{Kennung: {Zeitabschnitt: Menge}}"""
-    if not ids:
-        return {}
+# Home Assistant rechnet lange Zeiträume jedes Mal aus Stundenwerten zusammen. Abgeschlossene Monate merkt sich die App deshalb.
+MERK = Path(os.environ.get("DATA_DIR", "/data")) / "monatswerte.json"
+HALTBAR, KURZ, KLEIN = 30 * 86400, 300, {}
+_monate = None
+
+
+def _merk():
+    global _monate
+    if _monate is None:
+        try:
+            _monate = json.loads(MERK.read_text("utf-8"))
+        except (OSError, ValueError):
+            _monate = {}
+    return _monate
+
+
+async def _hole(sp, ids, abschnitte, stufe):
     iso = lambda d: datetime(d.year, d.month, d.day, tzinfo=sp.tz).isoformat()
-    stufe = "day" if (bis - von).days < 93 else "month"
-    r = (await ha.frage({"type": "recorder/statistics_during_period", "start_time": iso(von), "end_time": iso(min(bis, sp.heute()) + timedelta(1)), "statistic_ids": ids, "period": stufe, "types": ["change"], "units": {"energy": "kWh", "volume": "m³"}}))[0]
-    return {i: {x["start"]: max(0, x.get("change") or 0) for x in r.get(i, [])} for i in ids}
+    r = await ha.frage(*({"type": "recorder/statistics_during_period", "start_time": iso(a), "end_time": iso(b + timedelta(1)), "statistic_ids": i, "period": stufe, "types": ["change"], "units": {"energy": "kWh", "volume": "m³"}} for (a, b), i in zip(abschnitte, ids)))
+    return [{k: {x["start"]: max(0, x.get("change") or 0) for x in t.get(k, [])} for k in i} for t, i in zip(r, ids)]
+
+
+async def werte(sp, ids, von, bis):
+    """{Kennung: {Zeitabschnitt: Menge}}"""
+    heute = sp.heute()
+    bis = min(bis, heute)
+    if not ids or von > bis:
+        return {i: {} for i in ids}
+    jetzt, M, aus = time.time(), _merk(), {i: {} for i in ids}
+    for k in [k for k, v in KLEIN.items() if v[0] < jetzt]:
+        del KLEIN[k]
+    teile, d = [], von
+    if (bis - von).days < 93:
+        teile = [(von, bis)]
+    while not teile or teile[-1][1] < bis:
+        e = min(bis, date(d.year, d.month, monthrange(d.year, d.month)[1]))
+        teile.append((d, e))
+        d = e + timedelta(1)
+    lang, holen = (bis - von).days >= 93, []
+    for a, e in teile:
+        fest = lang and a.day == 1 and (e + timedelta(1)).day == 1 and (heute - e).days > 2
+        kn, fehlt = f"{a}_{e}", []
+        for i in ids:
+            v = M.get(kn, {}).get(i) if fest else KLEIN.get((kn, i))
+            if v and v[0] > jetzt:
+                aus[i].update(v[1])
+            else:
+                fehlt.append(i)
+        if fehlt:
+            holen.append(((a, e), fehlt, fest, kn))
+    neu = False
+    for n in range(0, len(holen), 3):  # höchstens drei Monate auf einmal, damit Home Assistant flüssig bleibt
+        h = holen[n:n + 3]
+        for (_, l, fest, kn), r in zip(h, await _hole(sp, [x[1] for x in h], [x[0] for x in h], "month" if lang else "day")):
+            for i in l:
+                aus[i].update(r[i])
+                if fest and not i.startswith("auswertungen:"):  # eigene Ablesungen können sich nachträglich ändern
+                    M.setdefault(kn, {})[i] = [jetzt + HALTBAR, r[i]]
+                    neu = True
+                else:
+                    KLEIN[(kn, i)] = (jetzt + (KURZ if not i.startswith("auswertungen:") else 5), r[i])
+    if neu:
+        for k in [k for k, v in M.items() if all(x[0] < jetzt for x in v.values())]:
+            del M[k]
+        ablage = MERK.with_suffix(".neu")
+        ablage.write_text(json.dumps(M), "utf-8")
+        ablage.replace(MERK)
+    return aus
+
+
+async def vorladen(sp):
+    """Nach dem Start im Hintergrund: die Monate dieses Jahres, damit die Seiten gleich da sind"""
+    await sp.lade()
+    h = sp.heute()
+    try:
+        prefs = (await ha.frage({"type": "energy/get_prefs"}))[0]
+    except ha.HaFehler:
+        prefs = {}
+    for m in MEDIEN:
+        await werte(sp, [i for i in struktur(sp, prefs, m) if i[:2] != "v:"], date(h.year, 1, 1), h)
+
+
+_reg = (0, None)
+
+
+async def register():
+    """Energie-Dashboard, Geräte, Entitäten, Bereiche, Statistiken. Beim Ziehen kommt die Seite oft hintereinander, deshalb kurz gemerkt"""
+    global _reg
+    if _reg[0] > time.time():
+        return _reg[1]
+    q = [*({"type": f"config/{x}_registry/list"} for x in ("device", "entity", "area")), {"type": "recorder/list_statistic_ids"}]
+    try:
+        r = await ha.frage({"type": "energy/get_prefs"}, *q)
+    except ha.HaFehler:  # Energie-Dashboard noch nicht eingerichtet
+        r = [{}, *await ha.frage(*q)]
+    _reg = (time.time() + 60, r)
+    return r
 
 
 def worte(t):
@@ -111,15 +205,11 @@ async def daten(sp, m, von, bis):
     if m not in MEDIEN:
         raise Falsch("Dieses Medium gibt es nicht.")
     await sp.lade()
-    try:
-        prefs, dev, ent, area, stat = await ha.frage({"type": "energy/get_prefs"}, *({"type": f"config/{x}_registry/list"} for x in ("device", "entity", "area")), {"type": "recorder/list_statistic_ids"})
-    except ha.HaFehler:  # Energie-Dashboard noch nicht eingerichtet
-        prefs = {}
-        dev, ent, area, stat = await ha.frage(*({"type": f"config/{x}_registry/list"} for x in ("device", "entity", "area")), {"type": "recorder/list_statistic_ids"})
+    prefs, dev, ent, area, stat = await register()
     s = struktur(sp, prefs, m)
     d, a, en = {x["id"]: x for x in dev}, {x["area_id"]: x["name"] for x in area}, {x["entity_id"]: x for x in ent}
     ber = {i: a.get(en.get(i, {}).get("area_id") or d.get(en.get(i, {}).get("device_id"), {}).get("area_id"), "") for i in s}
-    W = await werte(sp, [i for i in s if i[:2] != "v:"], von, bis, MEDIEN[m][1])
+    W = await werte(sp, [i for i in s if i[:2] != "v:"], von, bis)
     w = {i: sum(x.values()) for i, x in W.items()}
     re_, ges = rest(s, w)
     A = sp.auswertung(von, bis)["summe"]

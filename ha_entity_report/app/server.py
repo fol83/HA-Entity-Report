@@ -1231,8 +1231,15 @@ async def automatik(app):
             except Exception as e:  # noqa: BLE001 – der nächste Lauf versucht es erneut
                 log.warning("Korrigierter Stand nicht möglich: %s", e)
             await asyncio.sleep(300)
-    t, t2 = asyncio.create_task(lauf()), asyncio.create_task(korrektur())
+    async def vorrat():
+        await asyncio.sleep(20)
+        try:
+            await topologie.vorladen(sp)
+        except Exception as e:  # noqa: BLE001 – dann lädt die Seite selbst
+            log.warning("Messwerte konnten nicht vorgeladen werden: %s", e)
+    t, t2, t3 = asyncio.create_task(lauf()), asyncio.create_task(korrektur()), asyncio.create_task(vorrat())
     yield
+    t3.cancel()
     t.cancel()
     t2.cancel()
 

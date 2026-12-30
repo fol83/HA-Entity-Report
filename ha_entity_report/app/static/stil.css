@@ -273,3 +273,4 @@ dialog.schnell { width: min(100% - 24px, 620px); margin: 10dvh auto auto; paddin
 .cols > .stack { gap: 16px; align-content: start; min-width: 0; }
 
 .pkopf { flex-wrap: wrap; } .pkopf > .grow { min-width: 230px; }
+.wartet { position: fixed; z-index: 60; inset: auto 16px calc(90px + var(--safe-b)); margin: 0 auto; width: max-content; max-width: min(440px, calc(100vw - 32px)); display: grid; gap: 2px; padding: 14px 20px; border-radius: 20px; background: var(--main); color: var(--on-main); box-shadow: 0 8px 30px #0003; animation: tauch .3s; } .wartet span { font-size: .9375rem; opacity: .85; } @keyframes tauch { from { opacity: 0; transform: translateY(8px); } }
