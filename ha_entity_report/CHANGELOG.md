@@ -1,3 +1,6 @@
+## 1.24.1
+- Entitäten je Gerät gibt es erst, wenn Strom- und Außentemperatursensor gewählt sind
+
 ## 1.24.0
 - Klimaanlagen und Wärmepumpen je Gerät als Entitäten in Home Assistant: COP oder EER, gelieferte Wärme und Kälte, Stromkosten, stündlich aktualisiert, mit Bereich und Label
 - Heiz- und Kühlgradtage je Gerät, dazu Strom, Wärme oder Kälte und Kosten je Gradtag, auf der Seite, im Bericht und als Entität

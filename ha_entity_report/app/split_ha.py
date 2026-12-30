@@ -154,6 +154,8 @@ async def an(en, i):
     g = next((x for x in split.geraete(sp) if x["id"] == i), None)
     if not g:
         raise Falsch("Dieses Gerät gibt es nicht mehr.")
+    if not g["strom"] or not split.aussen(sp, g):
+        raise Falsch("Wähl beim Gerät zuerst einen Sensor für die Stromaufnahme und einen für die Außentemperatur. Ohne sie blieben die Entitäten leer.")
     stand(sp.e).setdefault(i, {"k": [], "ids": {}})
     try:
         await melde(en, i, True)

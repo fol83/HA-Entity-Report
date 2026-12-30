@@ -3907,5 +3907,6 @@
 "Heizenergie je Heizgradtag dieses Jahr": "Heating energy per degree day this year",
 "Heizkosten je Heizgradtag dieses Jahr": "Heating costs per degree day this year",
 "{0} geliefert": "{0} delivered",
-"{0} geliefert{1}": "{0} delivered{1}"
+"{0} geliefert{1}": "{0} delivered{1}",
+"Wähl beim Gerät zuerst einen Sensor für die Stromaufnahme und einen für die Außentemperatur. Ohne sie blieben die Entitäten leer.": "First choose a power sensor and an outdoor temperature sensor for the unit. Without them the entities would stay empty."
 }
