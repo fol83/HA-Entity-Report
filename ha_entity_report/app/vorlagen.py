@@ -61,7 +61,10 @@ HINWEIS = "Erstellt aus den Messwerten von Home Assistant. Diese Aufstellung die
 VORJAHR = {"vergleich": True}
 
 
-def seiten(*l, kopf="brief", betreff="", **k):
+def seiten(*l, kopf="brief", betreff="", brief="{anrede}\n\nhier ist die Aufstellung für den Zeitraum {von} bis {bis}.", **k):
+    if kopf == "brief":  # Briefkopf als Baustein, damit er auf der Seite zu sehen und zu ändern ist
+        (n, x), *rest = l
+        l, kopf = [(n, [b("briefkopf", "", 12, 2, text=betreff, form="a"), text(brief), *x]), *rest], "ohne"
     return {"kopf": kopf, "betreff": betreff, "blaetter": [{"name": n, "bausteine": x} for n, x in l], **k}
 
 
@@ -221,7 +224,7 @@ class Vorlagen:
         return {"themen": list(themen), "fehlt": [QNAME.get(g[0], g[0]) for g in braucht if not any(q.get(x) for x in g)]}
 
     def liste(self):
-        kurz = lambda v: {k: v[k] for k in ("id", "gruppe", "name", "was", "zeit")} | {"teile": ["bericht"] * bool(v["bausteine"]) + ["excel"] * bool(v["excel"]) + ["pdf"] * bool(v["pdf"]), "typen": list(dict.fromkeys(x["typ"] for x in v["bausteine"]))[:6], **self.passung(v["id"])}
+        kurz = lambda v: {k: v[k] for k in ("id", "gruppe", "name", "was", "zeit")} | {"teile": ["bericht", "excel", "pdf"] if v["bausteine"] else ["excel"] * bool(v["excel"]) + ["pdf"] * bool(v["pdf"]), "typen": list(dict.fromkeys(x["typ"] for x in v["bausteine"]))[:6], **self.passung(v["id"])}
         return [kurz(v) for v in [*self.l, *self.fertig]]
 
     @staticmethod

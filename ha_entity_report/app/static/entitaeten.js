@@ -3,13 +3,13 @@ import { LOCALE } from './sprache.js';
 import { api, btn, de, fill, h, icon, iconBtn, seg, sheet, toast, tu } from './teile.js';
 import { diagramm } from './diagramm.js';
 import { roh } from './suche.js';
-import { einfuegen, zielleiste, ziehe } from './ablegen.js';
+import { einfuegen, mitWert, zielleiste, ziehe } from './ablegen.js';
 
 const PROBLEM = { weg: ['Nicht erreichbar', (x) => x.weg], waise: ['Verwaist', (x) => x.waise], ort: ['Ohne Bereich', (x) => x.ortlos], label: ['Ohne Label', (x) => !x.labels.length && !x.neben && !x.waise], leer: ['Batterie schwach', (x) => x.leer], wert: ['Für Berichte nutzbar', (x) => x.wert] };
 const LEER = { q: '', bereich: '', label: '', integration: '', art: '', problem: '' };
 const BERICHTE = [['ent_inventur', 'Inventur', 'Geräte und Entitäten je Bereich'], ['ent_ordnung', 'Ordnung', 'Was noch keinen Bereich oder kein Label hat'], ['ent_ausfall', 'Nicht erreichbar', 'Was ausgefallen ist und seit wann'], ['ent_batterie', 'Batterien', 'Stand und wie lange sie noch reichen'], ['ent_laufzeit', 'Laufzeiten', 'Wie lange Licht und Geräte an waren']];
 /** Filter bleiben erhalten, wenn man zwischendurch eine andere Seite öffnet */
-let F = { ...LEER };
+let F = { ...LEER, problem: 'wert' };
 const ZUST = { on: 'an', off: 'aus', open: 'offen', closed: 'geschlossen', home: 'zu Hause', not_home: 'unterwegs', unavailable: 'nicht erreichbar', unknown: 'unbekannt', idle: 'bereit', playing: 'spielt', paused: 'angehalten', heat: 'heizt', locked: 'verriegelt', unlocked: 'entriegelt' };
 const stand = (x) => (ZUST[x.zustand] ? ZUST[x.zustand] : roh(`${/^-?\d+(\.\d+)?$/.test(x.zustand) ? Number(x.zustand).toLocaleString(LOCALE, { maximumFractionDigits: 2 }) : x.zustand.slice(0, 40)} ${x.einheit}`.trim()));
 const zeitpunkt = (t) => new Date(t * 1000).toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -18,7 +18,7 @@ export async function entitaetenSeite(main, { noch, fertig, gehe, neuGeladen, st
   const D = await api('GET', 'api/entitaeten'); if (!noch()) return;
   if (PROBLEM[startFilter]) F = { ...LEER, problem: startFilter };
   if (startFilter?.startsWith('q=')) F = { ...LEER, q: startFilter.slice(2) };
-  let zeigen = 60; const ziel = { berichte, neuGeladen, ordne, gehe, loesche, symbole };
+  let zeigen = 60; const ziel = { alle: () => D.liste, berichte, neuGeladen, ordne, gehe, loesche, symbole };
   const zahlen = h('div', { class: 'facts eproblem' }), liste = h('section', { class: 'panel liste' }), filter = h('div', { class: 'efilter' });
   const passt = (x, ohne) => (!F.q || F.q.toLowerCase().split(/\s+/).every((w) => `${x.name} ${x.id} ${x.geraet} ${x.bereich}`.toLowerCase().includes(w))) && ['bereich', 'integration', 'art'].every((k) => k === ohne || !F[k] || x[k] === F[k]) && (ohne === 'label' || !F.label || x.labels.includes(F.label)) && (ohne === 'problem' || !F.problem || PROBLEM[F.problem][1](x));
   const auswahl = (k, name, alle, eigen) => {
@@ -35,8 +35,8 @@ export async function entitaetenSeite(main, { noch, fertig, gehe, neuGeladen, st
   function reihen() {
     const l = D.liste.filter((x) => passt(x)), offen = Object.values(F).some(Boolean);
     fill(liste, F.problem === 'waise' && h('p', { class: 'note' }, 'Verwaiste Entitäten liefert ihre Integration nicht mehr. Du kannst sie in Home Assistant löschen, wenn das Gerät weg ist.'), h('header', {}, h('h2', {}, `${de(l.length, 0)} Entitäten`), h('div', { class: 'row' }, offen && btn('Filter löschen', () => { F = { ...LEER }; suche.value = ''; mal(); }, { cls: 'small' }), l.length > 0 && btn('Liste ausgeben', () => ausgeben(l), { cls: 'small', ic: 'download' }))),
-      l.slice(0, zeigen).map((x) => h('div', { class: `step ezeile ${x.wert ? 'ziehbar' : ''}`, onpointerdown: x.wert ? (e) => ziehe(e, x, ziel) : null }, h('span', { class: 'griff', 'aria-hidden': 'true' }, x.wert && icon('griff')),
-        h('button', { type: 'button', class: 'grow blank ename', onclick: tu(() => zeig(x)) }, h('span', { class: 'grow' }, h('b', {}, roh(x.name)), h('small', {}, x.bereich ? roh(x.bereich) : x.ortlos ? 'Ohne Bereich' : x.art, roh(x.geraet && x.geraet !== x.name ? `, ${x.geraet}` : ''))), h('span', { class: `wert ${x.weg || x.waise || x.leer ? 'schlecht' : ''}` }, stand(x))), x.wert ? iconBtn('plus', 'Einfügen', tu(() => einfuegen(x, ziel))) : h('span', { class: 'griff' }))),
+      l.slice(0, zeigen).map((x) => h('div', { class: 'step ezeile ziehbar', onpointerdown: (e) => ziehe(e, x, ziel) }, h('span', { class: 'griff', 'aria-hidden': 'true' }, icon('griff')),
+        h('button', { type: 'button', class: 'grow blank ename', onclick: tu(() => zeig(x)) }, h('span', { class: 'grow' }, h('b', {}, roh(x.name)), h('small', {}, x.bereich ? roh(x.bereich) : x.ortlos ? 'Ohne Bereich' : x.art, roh(x.geraet && x.geraet !== x.name ? `, ${x.geraet}` : ''))), h('span', { class: `wert ${x.weg || x.waise || x.leer ? 'schlecht' : ''}` }, stand(x))), iconBtn('plus', 'Einfügen', tu(() => mitWert(x, ziel, (y) => einfuegen(y, ziel)))))),
       !l.length && h('p', { class: 'soft' }, 'Dazu passt keine Entität. Nimm einen Filter weg.'), l.length > zeigen && btn(`Weitere ${de(Math.min(100, l.length - zeigen), 0)} zeigen`, () => { zeigen += 100; reihen(); }, { cls: 'small' }));
   }
   function ausgeben(l) {

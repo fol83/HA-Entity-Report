@@ -1,6 +1,6 @@
 # HA Entity Report: Manual
 
-Version 1.15.0. This manual is also in the app under “Settings, Help”, with search, guided tours and printing.
+Version 1.16.0. This manual is also in the app under “Settings, Help”, with search, guided tours and printing.
 
 - **Getting started**
   - [What HA Entity Report does](#ueberblick)
@@ -16,6 +16,7 @@ Version 1.15.0. This manual is also in the app under “Settings, Help”, with 
   - [Your first report](#tour-bericht)
   - [Set up](#tour-einrichten)
 - **Analyse**
+  - [My home](#zuhause)
   - [Electricity, gas and water](#auswerten)
   - [Solar system and battery](#solar)
   - [Heating](#heizung)
@@ -24,6 +25,7 @@ Version 1.15.0. This manual is also in the app under “Settings, Help”, with 
   - [Entities](#entitaeten)
 - **Record**
   - [Meters without a sensor](#zaehler)
+  - [Distribution at home](#topologie)
   - [Meter analysis](#zaehlerwerte)
   - [Read the meter from a photo](#fotos)
   - [Heating oil, LPG and pellets](#vorrat)
@@ -74,9 +76,9 @@ The menu from top to bottom:
 | Search | jumps to any page, report or entity, also with Ctrl + K |
 | New analysis | the assistant guides you to a finished report |
 | Assign entities | search and check all entities, drag them into reports or onto meters |
-| Analyses | overview, electricity, solar system, heating, gas, water, company car, indoor climate, costs |
+| Analyses | my home, overview, electricity, solar system, heating, gas, water, company car, indoor climate, costs |
 | My reports | your own reports, with a matching icon |
-| My meters | meter analysis and reading meters |
+| My meters | meter analysis, distribution at home and reading meters |
 | Reports | create, report archive, report automation, Entity Report Card |
 | Settings | setup, basic data, meters, prices |
 
@@ -91,6 +93,8 @@ The question mark at the top right helps on every page: it shows you around in a
 
 | Feature | What it does |
 |---|---|
+| My home | what living costs per month, with overview, entities and dashboard to match your home |
+| Distribution at home | which meter sits behind which, without counting twice |
 | Costs and consumption | electricity, gas, water and waste water by day, month or year |
 | Comparison with last year | only over days that have readings in both years |
 | Projection | expected costs to the end of the period, with additional payment or credit |
@@ -124,7 +128,7 @@ The question mark at the top right helps on every page: it shows you around in a
 | Excel | your own sheets with real charts and sum formulas |
 | Combine | build reports from chapters, 5 layouts for PDF and 3 for Excel |
 | Templates | 34 ready-made analyses and statements, save and share your own |
-| Report automation | reports at the start of the month, all by themselves |
+| Report automation | set for each report when it is created and for which period |
 
 <a name="einrichtung"></a>
 ### First setup
@@ -231,10 +235,28 @@ You can change your choice at any time under **Settings, Setup**. What you desel
 1. Assign the meters first. The consumption of the last 30 days helps you check.
 2. Then enter the prices from your last bill. New prices can be entered in advance with a start date.
 3. Enter sender, contacts and flats just once. Cover letters and allocation use them.
-4. Finally, you can have reports created automatically at the start of the month.
+4. Finally, you can have reports created automatically, whenever and for whichever period you like.
 5. See what is still missing here, change what you analyse and set the language.
 
 ## Analyse
+
+<a name="zuhause"></a>
+### My home
+
+Under **Analyses, My home** you answer a few questions: owned or rented, type of building, heating, electricity tariff, solar system, battery, water and running costs. The app turns this into your personal overview with a house that looks like yours.
+
+<a href="../ha_entity_report/app/static/hilfe/bilder/en/zuhause.webp"><img src="../ha_entity_report/app/static/hilfe/bilder/en/zuhause.webp" alt="My home with all housing costs" width="640"></a>
+
+- **Housing costs:** energy, water and fixed costs together, per month, per m² and per person
+- **Heating energy:** your consumption per m², sorted into the classes of the German energy certificate
+- **Heating with wood:** price per kWh of heat, with and without your time
+- **Solar system:** measured yield compared with the usual one, estimated from power, orientation, tilt and the location in Home Assistant. With the purchase costs entered under “Prices” you also see when it is paid off.
+- **Dates:** for example chimney sweep, maintenance and contract end. Enter a date via the calendar icon next to a running cost.
+- **Matching reports:** The app suggests templates that suit your home and creates them in one go.
+
+Running costs are also added to the “Costs” page. If you have already entered the same type of cost there, your entry stays as it is.
+
+**In Home Assistant:** If you like, the app creates key figures as entities, for example housing costs per month, energy class and self-sufficiency. This requires the MQTT integration. “Create dashboard” builds a separate “My home” dashboard from Home Assistant cards.
 
 <a name="auswerten"></a>
 ### Electricity, gas and water
@@ -327,7 +349,7 @@ For each room you choose window contacts, humidity and temperature. The app sugg
 - **History:** tap an entity. Numbers appear as a chart, switches and contacts with duration and number of changes.
 - **Own report:** one tap turns an entity with long-term statistics into a report with chart and table.
 - **Add and assign:** On a PC, your reports and meters are on the left. Drag an entity onto a report, onto a single chart in it or onto a meter slot. If you open a report there, the plus next to an entity adds it directly. On a phone, tap the plus, or press and hold the row briefly and drag it.
-- **Usable in reports:** You can add everything Home Assistant keeps in its long-term statistics. These rows have a handle.
+- **Usable in reports:** Reports accept everything Home Assistant keeps in its long-term statistics. The list starts with only these entities. If you drag another one, the app offers the matching values of the same device.
 - **Export the list:** the filtered list is available as PDF and Excel, for example as an inventory of your home.
 
 <a href="../ha_entity_report/app/static/hilfe/bilder/en/entitaeten.webp"><img src="../ha_entity_report/app/static/hilfe/bilder/en/entitaeten.webp" alt="All entities with search and filters" width="640"></a>
@@ -364,6 +386,21 @@ The meter appears in Home Assistant as a device with an area and a label. Its st
 **Check reading:** choose a sensor to compare with. From the second reading on you see how far it is off.
 
 **Corrected sensor:** switch it on for the meter if a sensor is off. The app then creates a second sensor in Home Assistant. It continues counting with the original, compensates for the measured deviation and is right again after every reading. The original stays unchanged. You can select the corrected sensor in the energy dashboard.
+
+<a name="topologie"></a>
+### Distribution at home
+
+Some sensors are located behind others: the plug at the fridge is on the kitchen circuit, and that is behind the main meter. If you add them all up, the fridge counts twice. Under **My meters, Distribution at home** you define which meter is located behind which.
+
+<a href="../ha_entity_report/app/static/hilfe/bilder/en/topologie.webp"><img src="../ha_entity_report/app/static/hilfe/bilder/en/topologie.webp" alt="Distribution at home" width="640"></a>
+
+- **Starting point** are the individual devices from the Home Assistant energy dashboard, including their upstream devices.
+- **Assign:** Drag a meter onto the one it is located behind. On a phone, press and hold briefly or tap the list icon.
+- **Suggestions:** If name or area match a circuit, the app suggests the assignment. It first checks whether the readings fit.
+- **Distribution board:** For a sub-distribution board without its own meter, create one here. It groups everything behind it.
+- **Not measured individually** is the remainder that no downstream meter records.
+
+The page is available for electricity, water and gas. The assignment also applies to “Who uses what?” and the power hog report. The app does not change the energy dashboard itself.
 
 <a name="zaehlerwerte"></a>
 ### Meter analysis
@@ -457,14 +494,20 @@ The card uses the colours and font of your theme and reloads the values every 15
 Blocks and the readings of your devices are on the left, the page is in the middle, the settings are on the right.
 
 1. Drag a block onto the page, for example bars.
-2. Drag readings onto the block. On a phone, press and hold briefly; tapping works too.
+2. Drag a device or a single reading onto the page. On a phone, press and hold briefly; tapping works too.
 3. Tap the block and adjust it on the right.
+
+**Dragging whole devices:** If a device has several values, the app asks which one you need. If you then drag another device into the same chart, it picks the matching value by itself.
 
 The device list shows the current value next to each entity. Use “Filter” to narrow it down by area, label and integration.
 
 Every change is saved automatically. Undo and redo are at the top.
 
-The designer has three steps: **Report**, **PDF** and **Excel**. Changes in the report also reach the PDF and Excel. What you adjusted there yourself stays as it is. You can match them to the report again at any time.
+The designer has three steps: **Report**, **PDF** and **Excel**. The app always suggests a matching layout for PDF and Excel. It follows your report until you change something yourself. “Back to the suggestion” restores it.
+
+**Portrait or landscape** can be set for each PDF page individually or with one tap for all.
+
+Changes in the report also reach the PDF and Excel. What you adjusted there yourself stays as it is. You can match them to the report again at any time.
 
 | Key | Effect |
 |---|---|
@@ -505,6 +548,7 @@ Meters count with their consumption in the period, readings such as temperature 
 
 In the “PDF” step you can put a cover letter in front of the report: letterhead, text and closing.
 
+- Until you enter your own addresses, **sample addresses** are shown. The app reminds you when exporting.
 - The **sender** comes from the basic data; choose the **recipient** from your contacts.
 - The letterhead follows the German standard **DIN 5008**. Form B leaves more room at the top, form A more room for text. Both fit window envelopes.
 - Fold marks and a punch mark are on the left. Print at actual size, without fitting to the page.
@@ -522,7 +566,7 @@ The app fills in words in curly brackets, for example `{zeitraum}` (period), `{e
 <a name="excel"></a>
 ### Design the Excel file
 
-Without your own layout the file looks like the report. You can also add sheets and drag blocks onto them. Trend lines, data bars, colour scales, filters and mini charts exist only in Excel.
+The app suggests sheets with overview, individual values and comparison. You can change everything, add sheets and drag blocks onto them. Trend lines, data bars, colour scales, filters and mini charts exist only in Excel.
 
 Charts and sums are real, so you can keep calculating in Excel.
 
@@ -615,7 +659,15 @@ If Home Assistant has matching helpers, the app uses them. Otherwise it stores t
 <a name="automatik"></a>
 ### Automatic reports
 
-Under **Reports, Report automation** the app creates last month’s report on the 1st from 6 a.m., and the annual report in January. Home Assistant can notify you when it is ready.
+Every report can have its own schedule. Tap the clock at the top, in analyses as well as in your own reports.
+
+<a href="../ha_entity_report/app/static/hilfe/bilder/en/automatik.webp"><img src="../ha_entity_report/app/static/hilfe/bilder/en/automatik.webp" alt="Report automation" width="640"></a>
+
+- **How often:** daily, weekly, monthly, quarterly, half-yearly or yearly, with day and time
+- **Which period:** for example the last full month, the current year or the last 12 months
+- **Format:** PDF, Excel or both, and for utility bills also a separate file for each flat
+
+Under **Reports, Report automation** you find all schedules with their next date. There you can change them, switch them off or create the report immediately. If the app misses a date because Home Assistant was off, it catches up. If you like, Home Assistant notifies you when a report is ready.
 
 <a name="sprache"></a>
 ### Language

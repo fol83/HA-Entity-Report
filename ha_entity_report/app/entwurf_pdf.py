@@ -13,6 +13,7 @@ from reportlab.platypus import CondPageBreak, Flowable, Image, KeepTogether, Nex
 
 from entwurf import FARBEN, RNAME, rechnung, schluessel, stellen
 from abrechnung import fuelle
+from grunddaten import MUSTER, MUSTER_AN, Grunddaten
 from sprache import T
 from form import datum, de, kennzahlen, marke, proz
 from pdf import BREIT, FLAECHE, H2, INK, LINIE, SOFT, S, Balken, achse, baue, kacheln, kopf, p, seite_pkw, tabelle
@@ -289,19 +290,21 @@ def bild(d, breit, hoch, wo="LEFT"):
     return [Image(f, w * k, h * k, hAlign=wo, mask="auto")]
 
 
-def din5008(d):
+def din5008(d, quer=False):
     """Briefkopf nach DIN 5008: Anschriftfeld passend zum Fensterumschlag, Informationsblock, Falz- und Lochmarken.
 
-    Form B lässt oben 45 mm für den Briefkopf, Form A 27 mm. Liefert den Anfang des Textes in mm und die Zeichenfunktion.
+    Form B lässt oben 45 mm für den Briefkopf, Form A 27 mm. Liefert den Anfang des Textes in mm, die Zeichenfunktion und die Ausrichtung.
+    Im Querformat bleiben die Abstände von links und oben, Falzmarken gibt es nur im Hochformat.
     """
     kopf = 27 if d.get("form") == "a" else 45
-    H = A4[1]
+    B, H = (A4[1], A4[0]) if quer else A4
+    ib = B / mm - 85
     y = lambda v: H - v * mm
     def mal(c):
         # Briefkopf: Name links, Logo rechts
         if d["logo"]:
             for x in bild(d["logo"], 60 * mm, (kopf - 17) * mm):
-                x.drawOn(c, A4[0] - 20 * mm - x.drawWidth, y(10) - x.drawHeight)
+                x.drawOn(c, B - 20 * mm - x.drawWidth, y(10) - x.drawHeight)
         c.setFillColor(INK)
         if d["absender"]:
             c.setFont("TB", 13)
@@ -320,32 +323,32 @@ def din5008(d):
         for n, w in d["info"]:
             c.setFillColor(SOFT)
             c.setFont("T", 9)
-            c.drawString(125 * mm, y(z), n)
+            c.drawString(ib * mm, y(z), n)
             c.setFillColor(INK)
-            c.drawString(150 * mm, y(z), kuerze(w, 48 * mm, "T", 9))
+            c.drawString((ib + 25) * mm, y(z), kuerze(w, 40 * mm, "T", 9))
             z += 4.7
         # Falzmarken und Lochmarke
         c.setStrokeColor(SOFT)
         c.setLineWidth(0.4)
-        for v, l in ((kopf + 60, 3.5), (148.5, 6), (kopf + 165, 3.5)):
+        for v, l in () if quer else ((kopf + 60, 3.5), (148.5, 6), (kopf + 165, 3.5)):
             c.line(4 * mm, y(v), (4 + l) * mm, y(v))
         # Geschäftsangaben unten
         if any(d["fuss"]):
             c.setStrokeColor(LINIE)
-            c.line(25 * mm, 25.5 * mm, 190 * mm, 25.5 * mm)
+            c.line(25 * mm, 25.5 * mm, B - 20 * mm, 25.5 * mm)
             c.setFillColor(SOFT)
             c.setFont("T", 7.5)
             for i, sp in enumerate(d["fuss"]):
                 for k, t in enumerate(sp[:3]):
                     c.drawString((25 + i * 55) * mm, (22 - k * 3.4) * mm, kuerze(t, 53 * mm, "T", 7.5))
-    return kopf + 53.46, mal
+    return kopf + 53.46, mal, quer
 
 
 def brief_daten(y, E, D):
     """Kopfart „Brief“ aus älteren Layouts: dieselbe Gestaltung wie der Baustein"""
     k, zeilen = D["k"], lambda t: [z.strip() for z in t.split("\n") if z.strip()]
-    ab = zeilen(y["absender"] or D["absender"])
-    return {"form": "a", "absender": ab, "an": zeilen(y["empfaenger"]), "logo": y["logo"], "info": [("Unser Zeichen", k["nummer"]), ("Datum", k["heute"])], "fuss": [], "betreff": fuelle(y["betreff"], k) or f"{E['name']} {D['titel']}"}
+    ab = zeilen(y["absender"] or D["absender"]) or Grunddaten.zeilen(MUSTER)
+    return {"form": "a", "absender": ab, "an": zeilen(y["empfaenger"]) or Grunddaten.zeilen(MUSTER_AN), "logo": y["logo"], "info": [("Unser Zeichen", k["nummer"]), ("Datum", k["heute"])], "fuss": [], "betreff": fuelle(y["betreff"], k) or f"{E['name']} {D['titel']}"}
 
 
 def betreff(d):
@@ -524,10 +527,17 @@ def inhalt(b, D, breit):
 
 def bericht(sp, E, D):
     titel, y, briefe = f"{E['name']} {D['titel']}", E.get("pdf"), {}
+    l, start = fluss(sp, E, D, briefe), vorlage0(E)
     if not y:
-        return baue(fluss(sp, E, D, BREIT, briefe), titel, "", briefe=briefe)
-    breit = (A4[1] if y["quer"] else A4[0]) - 30 * mm
-    return baue(fluss(sp, E, D, breit, briefe), titel, "", y["quer"], fuelle(y["fuss"], D["k"]) if y["fuss"] else None, y["seitenzahl"], FARBEN[y["akzent"] - 1] if y["akzent"] else None, briefe)
+        return baue(l, titel, "", briefe=briefe, start=start)
+    return baue(l, titel, "", fuelle(y["fuss"], D["k"]) if y["fuss"] else None, y["seitenzahl"], FARBEN[y["akzent"] - 1] if y["akzent"] else None, briefe, start)
+
+
+def vorlage0(E, name="seite"):
+    """Seitenvorlage, mit der ein Bericht beginnt"""
+    y = E.get("pdf")
+    bl = y["blaetter"][0] if y else {"bausteine": E["bausteine"], "quer": False}
+    return f"{name}0" if any(b["typ"] == "briefkopf" for b in bl["bausteine"]) or y and y["kopf"] == "brief" else "quer" if bl["quer"] else "hoch"
 
 
 def logo(y, breit, wo):
@@ -543,25 +553,28 @@ def logo(y, breit, wo):
     return [Image(d, w * f, h * f, hAlign=wo), Spacer(1, 6)]
 
 
-def fluss(sp, E, D, breit=BREIT, briefe=None):
-    """Alle Seiten. Seiten mit Briefkopf bekommen eine eigene Vorlage, briefe nimmt sie auf."""
+def fluss(sp, E, D, briefe=None, name="seite", folgt=False):
+    """Alle Seiten. Jede hat ihre eigene Ausrichtung, Seiten mit Briefkopf bekommen eine eigene Vorlage, briefe nimmt sie auf. folgt: davor stehen schon andere Seiten"""
     D, y, briefe = {**D, "sp": sp}, E.get("pdf"), {} if briefe is None else briefe
     stand = f"Stand {datetime.now(sp.tz):%d.%m.%Y, %H:%M} Uhr" + (f", enthält Werte bis {datum(D['ende'])}" if D["laufend"] else "")
-    aus, davor = [], False
-    for i, l in enumerate([bl["bausteine"] for bl in y["blaetter"]] if y else [E["bausteine"]]):
+    aus = []
+    for i, bl in enumerate(y["blaetter"] if y else [{"bausteine": E["bausteine"], "quer": False}]):
+        l, r = bl["bausteine"], "quer" if bl["quer"] else "hoch"
+        breit = (A4[1] if bl["quer"] else A4[0]) - 30 * mm
         b = next((x for x in l if x["typ"] == "briefkopf"), None)
         d = D["teile"][b["id"]] if b else brief_daten(y, E, D) if y and not i and y["kopf"] == "brief" else None
         if d:
-            briefe[f"seite{i}"] = din5008(d)
-            aus += [*([NextPageTemplate(f"seite{i}"), PageBreak()] if i else []), NextPageTemplate("folge"), *betreff(d), *ordne([x for x in l if x is not b], {**D, "brief": bool(b)}, 165 * mm)]
-        else:
-            aus += [NextPageTemplate("normal")] * davor + [PageBreak()] * bool(i)
-            if not i and not y:
-                aus += kopf(f"{E['name']} {D['titel']}", stand)
-            elif not i:
-                aus += logo(y, 60 * mm, "LEFT") + (kopf(fuelle(y["betreff"], D["k"]) or f"{E['name']} {D['titel']}", stand) if y["kopf"] != "ohne" else [])
-            aus += ordne(l, D, breit)
-        davor = bool(d)
+            briefe[f"{name}{i}"] = din5008(d, bl["quer"])
+        if i or folgt:
+            aus += [NextPageTemplate(f"{name}{i}" if d else r), PageBreak()]
+        if d:
+            aus += [NextPageTemplate(f"folge-{r}"), *betreff(d), *ordne([x for x in l if x is not b], {**D, "brief": bool(b)}, breit - 15 * mm)]
+            continue
+        if not i and not y:
+            aus += kopf(f"{E['name']} {D['titel']}", stand)
+        elif not i:
+            aus += logo(y, 60 * mm, "LEFT") + (kopf(fuelle(y["betreff"], D["k"]) or f"{E['name']} {D['titel']}", stand) if y["kopf"] != "ohne" else [])
+        aus += ordne(l, D, breit)
     return aus
 
 

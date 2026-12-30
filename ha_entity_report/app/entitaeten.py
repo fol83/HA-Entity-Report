@@ -313,4 +313,4 @@ def liste_pdf(l, titel, stand):
     q = lambda t: Paragraph(re.sub(r"([_.])", "\\1\u200b", escape(t)) or "–", st)
     teil = (5, 6, 3, 3, 4, 4, 2.6, 3)
     z = [[q(y) for y in (x["name"], x["id"], T(x["art"]), x["bereich"], x["geraet"], ", ".join(x["labels"]), x["integration"], f"{x['zustand'][:40]} {x['einheit']}".strip())] for x in l]
-    return pdf.baue([*pdf.kopf(titel, stand), pdf.tabelle(["Name", "Entität", "Art", "Bereich", "Gerät", "Labels", "Integration", "Zustand"], z, breit=br, links=8, breiten=[br * y / sum(teil) for y in teil])], titel, "", quer=True)
+    return pdf.baue([*pdf.kopf(titel, stand), pdf.tabelle(["Name", "Entität", "Art", "Bereich", "Gerät", "Labels", "Integration", "Zustand"], z, breit=br, links=8, breiten=[br * y / sum(teil) for y in teil])], titel, "", start="quer")

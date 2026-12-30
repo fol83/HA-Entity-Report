@@ -34,6 +34,7 @@ export function sichtbar(seite, E = {}) {
   if (seite === 'heizung') return !da ? false : heizt().some((k) => k !== 'gas'); // nur Gas: dafür gibt es schon eine Seite
   if (seite === 'uebersicht') return !da || v.filter((x) => da.has(x)).length > 1;
   if (seite === 'kosten') return hat('kosten', 'mieter', 'betrieb') || E.buchungen > 0;
+  if (seite === 'topologie') return hat('strom', 'wasser', 'gas', 'pv');
   if (seite === 'quellen' || seite === 'preise') return hat(...v, 'pv', ...Object.keys(HEIZ));
   return true;
 }

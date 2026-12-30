@@ -27,13 +27,18 @@ async def statistik(sp, ids, von, bis, stufe, arten):
 
 
 async def dashboard(sp):
-    """Einzelgeräte aus dem Energie-Dashboard: [(Kennung, Name, übergeordnete Kennung)]"""
+    """Einzelgeräte: [(Kennung, Name, übergeordnete Kennung)]"""
+    import topologie
     try:
-        l = ((await ha.frage({"type": "energy/get_prefs"}))[0] or {}).get("device_consumption", [])
+        prefs = (await ha.frage({"type": "energy/get_prefs"}))[0] or {}
     except ha.HaFehler:
-        l = []
-    fn = lambda i: (sp.S.get(i, {}).get("attributes") or {}).get("friendly_name", i)
-    return [(x["stat_consumption"], x.get("name") or fn(x["stat_consumption"]), x.get("included_in_stat")) for x in l][:80]
+        prefs = {}
+    st = topologie.struktur(sp, prefs)
+    def echt(e):  # Verteilungen ohne eigenen Zähler überspringen
+        while e[:2] == "v:":
+            e = st[e][1]
+        return e
+    return [(i, n, echt(e) or None) for i, (n, e) in st.items() if i[:2] != "v:"][:80]
 
 
 async def stromfresser(en, von, bis):

@@ -1,3 +1,15 @@
+## 1.16.0
+- Mein Zuhause: Fragen zu Eigentum oder Miete, Gebäude, Heizung, Strom, Solaranlage, Wasser und laufenden Kosten. Daraus entstehen eine persönliche Übersicht mit gezeichnetem Haus, passende Berichte, Kennzahlen als Entitäten und auf Wunsch ein eigenes Dashboard
+- Verteilung im Haus: Flussbild für Strom, Wasser und Gas. Du legst per Ziehen fest, welcher Zähler hinter welchem sitzt, nichts zählt mehr doppelt
+- Berichtsautomatik je Bericht: wie oft, wann und für welchen Zeitraum. Alle Pläne stehen auf einer Seite und lassen sich dort ändern
+- PDF und Excel sind im Designer nie mehr leer: Die App schlägt zu jedem Bericht ein passendes Layout vor
+- Hoch- und Querformat je PDF-Seite, auch bei Briefen. Das Blatt im Designer ist maßstäblich
+- Briefkopf im Designer genau nach DIN 5008, mit Musteradressen, bis eigene eingetragen sind
+- Ganze Geräte in den Designer ziehen: Die App fragt nach dem Wert und nimmt beim nächsten Gerät von selbst den gleichen
+- „Entitäten zuordnen“: Jede Zeile lässt sich ziehen, auch Schalter und Kontakte
+- Behoben: Excel-Export von Standardauswertungen brach ab, wenn eine Solaranlage ausgewählt war
+- My home with personal overview, distribution at home without double counting, schedule per report, suggested PDF and Excel layouts, landscape per page, dragging whole devices
+
 ## 1.15.1
 - Zählerauswertung: Zähler ohne Ablesung stehen nur noch als Hinweis oben, nicht mehr als leere Kachel
 - Meter analysis: meters without a reading appear only as a reminder, no longer as an empty tile

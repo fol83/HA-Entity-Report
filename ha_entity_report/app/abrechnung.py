@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 
 from daten import ABSCHLAG, PREISE, VERHAELTNIS, summe, tage, zahl, zeitraum
 from form import de, eur
-from grunddaten import SCHLUESSEL
+from grunddaten import MUSTER, MUSTER_AN, SCHLUESSEL
 
 TYPEN = ("rechnung", "zaehler", "angaben", "formel", "unterschrift", "fotos", "briefkopf", "gruss", "klima", "analyse")
 ID = r"[a-z0-9_]+[.:][a-z0-9_]+"
@@ -141,12 +141,15 @@ async def rechne(en, b, name, von, bis, partei=""):
     if typ == "briefkopf":
         a, p = gd.d["absender"], gd.partei(partei)
         an = gd.kontakt(b["an"]) or gd.kontakt((p or {}).get("kontakt"))
+        muster = ["absender"] * (not a["name"]) + ["an"] * (not an)
+        a, an = a if a["name"] else {**a, **MUSTER}, an or MUSTER_AN
         nr, ihre = "" if b["ohne_nummer"] else k["nummer"], (an or {}).get("nummer", "")
         info = [(n, w) for n, w in (("Ihr Zeichen", ihre), ("Unser Zeichen", nr), ("Name", a["name"]), ("Telefon", a["telefon"]), ("E-Mail", a["email"]), ("Datum", k["heute"])) if w]
-        fuss = [gd.absender(), [x for x in (a["telefon"], a["email"]) if x], [x for x in (a["bank"], a["iban"] and f"IBAN {a['iban']}", a["steuernummer"] and f"Steuernummer {a['steuernummer']}") if x]]
-        return {"form": b["form"], "info": info, "fuss": fuss, "absender": gd.absender(), "kontakt": [x for x in (a["telefon"], a["email"]) if x], "an": gd.zeilen(an) if an else [], "ort": ", ".join(x for x in (a["ort"], k["heute"]) if x), "nummer": nr, "ihre": ihre, "betreff": fuelle(b["text"], k) or f"{name} {k['zeitraum']}", "logo": a["logo"]}
+        fuss = [gd.zeilen(a), [x for x in (a["telefon"], a["email"]) if x], [x for x in (a["bank"], a["iban"] and f"IBAN {a['iban']}", a["steuernummer"] and f"Steuernummer {a['steuernummer']}") if x]]
+        return {"form": b["form"], "info": info, "fuss": fuss, "absender": gd.zeilen(a), "kontakt": [x for x in (a["telefon"], a["email"]) if x], "an": gd.zeilen(an), "ort": ", ".join(x for x in (a["ort"], k["heute"]) if x), "nummer": nr, "ihre": ihre, "betreff": fuelle(b["text"], k) or f"{name} {k['zeitraum']}", "logo": a["logo"], "muster": muster}
     if typ == "gruss":
         a = gd.d["absender"]
+        a = a if a["name"] else {**a, **MUSTER}
         return {"gruss": fuelle(b["text"], k) or "Mit freundlichen Grüßen", "name": a["name"], "bild": a["schrift"] if b["schrift"] else "", "ort": "" if b["ohne_datum"] else ", ".join(x for x in (a["ort"], k["heute"]) if x)}
     if typ == "analyse":
         import analyse

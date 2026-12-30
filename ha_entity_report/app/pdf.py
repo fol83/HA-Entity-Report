@@ -12,7 +12,7 @@ from reportlab.lib.units import mm
 from reportlab.pdfgen.canvas import Canvas
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.platypus import BaseDocTemplate, Flowable, Frame, KeepTogether, PageBreak, PageTemplate, Paragraph, Spacer, Table, TableStyle
+from reportlab.platypus import NextPageTemplate, BaseDocTemplate, Flowable, Frame, KeepTogether, PageBreak, PageTemplate, Paragraph, Spacer, Table, TableStyle
 
 from sprache import T
 from form import BEREICHE, bereich, FARBE, HINWEISE, datum, de, eur, kennzahlen, marke, mit, proz, tariftext
@@ -224,22 +224,24 @@ def bericht(sp, A, bereiche, tarife=True, eigen=None):
     import entwurf_pdf  # baut auf dieser Datei auf
     eigen = eigen or {}
     stand = f"Stand {datetime.now(sp.tz):%d.%m.%Y, %H:%M} Uhr" + (f", enthält Werte bis {datum(A['ende'])}" if A["laufend"] else "")
-    fluss = []
+    fluss, briefe, start = [], {}, "hoch"
     neben = [b for b in bereiche if b != "pkw"]
+    if neben and (e0 := eigen.get("uebersicht" if len(neben) > 1 else neben[0] if bereiche[0] == neben[0] else "")):
+        start = entwurf_pdf.vorlage0(e0[0], "uebersicht" if len(neben) > 1 else neben[0])
     if len(neben) > 1:
-        fluss += entwurf_pdf.fluss(sp, *eigen["uebersicht"]) if "uebersicht" in eigen else kopf(f"Nebenkosten {A['titel']}", stand) + seite_alle(A, sp)
+        fluss += [*entwurf_pdf.fluss(sp, *eigen["uebersicht"], briefe, "uebersicht"), NextPageTemplate("hoch")] if "uebersicht" in eigen else kopf(f"Nebenkosten {A['titel']}", stand) + seite_alle(A, sp)
     for b in bereiche:
-        if fluss:
+        if fluss and b not in eigen:
             fluss.append(PageBreak())
         if b == "pkw":
             fluss += kopf(f"Ladestrom Firmenwagen {A['titel']}", sp.text("untertitel") or stand) + seite_pkw(A, sp)
         elif b in eigen:
-            fluss += entwurf_pdf.fluss(sp, *eigen[b])
+            fluss += [*entwurf_pdf.fluss(sp, *eigen[b], briefe, b, bool(fluss)), NextPageTemplate("hoch")]
         else:
             fluss += kopf(f"{BEREICHE[b]['name']} {A['titel']}", stand) + seite(b, A, sp)
     if tarife and neben:
         fluss += [KeepTogether([p("Preise und Hinweise", H2), *seite_tarife(A, sp)])]
-    return baue(fluss, f"Auswertung {A['titel']}", stand)
+    return baue(fluss, f"Auswertung {A['titel']}", stand, briefe=briefe, start=start)
 
 
 def zaehlerstaende(sp, d):
@@ -251,9 +253,8 @@ def zaehlerstaende(sp, d):
     return baue(f, f"Zählerstände {d:%d.%m.%Y}", "")
 
 
-def baue(fluss, titel, fuss, quer=False, links=None, seitenzahl=True, akzent=None, briefe=None):
-    """briefe: {Vorlagenname: Zeichenfunktion(c)} für Seiten im Briefformat, der erste Eintrag None steht für die normale Seite"""
-    B, H = (A4[1], A4[0]) if quer else A4
+def baue(fluss, titel, fuss, links=None, seitenzahl=True, akzent=None, briefe=None, start="hoch"):
+    """start: Vorlage der ersten Seite. briefe: {Vorlagenname: (Anfang des Textes in mm, Zeichenfunktion, quer)} für Seiten im Briefformat"""
     def rahmen(b, h, rand, mal=None):
         def zeichne(c, doc):
             c.saveState()
@@ -273,11 +274,15 @@ def baue(fluss, titel, fuss, quer=False, links=None, seitenzahl=True, akzent=Non
                 c.restoreState()
         return zeichne
     b = io.BytesIO()
+    mass = lambda q: (A4[1], A4[0]) if q else A4
+    B, H = A4
     doc = BaseDocTemplate(b, pagesize=(B, H), title=T(titel), author="HA Entity Report", leftMargin=15 * mm, rightMargin=15 * mm, topMargin=14 * mm, bottomMargin=15 * mm)
-    normal = PageTemplate(id="normal", frames=[Frame(15 * mm, 15 * mm, B - 30 * mm, H - 29 * mm, 0, 0, 0, 0)], onPage=rahmen(B, H, 15), pagesize=(B, H))
-    seiten = [PageTemplate(id=n, frames=[Frame(25 * mm, 28 * mm, 165 * mm, A4[1] - (oben + 28) * mm, 0, 0, 0, 0)], onPage=rahmen(*A4, 25, mal), pagesize=A4) for n, (oben, mal) in (briefe or {}).items()]
-    folge = [PageTemplate(id="folge", frames=[Frame(25 * mm, 20 * mm, 165 * mm, A4[1] - 45 * mm, 0, 0, 0, 0)], onPage=rahmen(*A4, 25), pagesize=A4)] if briefe else []
-    # Die Vorlage der ersten Seite steht vorn
-    doc.addPageTemplates([*seiten, normal, *folge] if briefe and "seite0" in briefe else [normal, *seiten, *folge])
+    def vorlage(name, q, links_, unten, rechts, oben, rand, mal=None):
+        b_, h_ = mass(q)
+        return PageTemplate(id=name, frames=[Frame(links_ * mm, unten * mm, b_ - (links_ + rechts) * mm, h_ - (oben + unten) * mm, 0, 0, 0, 0)], onPage=rahmen(b_, h_, rand, mal), pagesize=(b_, h_))
+    normal = [vorlage(n, q, 15, 15, 15, 14, 15) for n, q in (("hoch", False), ("quer", True))]
+    seiten = [vorlage(n, q, 25, 28, 20, oben, 25, mal) for n, (oben, mal, q) in (briefe or {}).items()]
+    folge = [vorlage(f"folge-{n}", q, 25, 20, 20, 25, 25) for n, q in (("hoch", False), ("quer", True))] if briefe else []
+    doc.addPageTemplates(sorted([*normal, *seiten, *folge], key=lambda v: v.id != start))  # die Vorlage der ersten Seite steht vorn
     doc.build(fluss, canvasmaker=Leinwand)
     return b.getvalue()

@@ -1,7 +1,7 @@
 // Entitäten aus der Suche in Berichte einfügen oder als Messgerät zuordnen: ziehen oder antippen
 import { api, fill, frage, h, icon, iconBtn, sheet, toast, tu } from './teile.js';
 import { artPasst, plaetze, zeigePlatz } from './anlagen.js';
-import { TYPEN, schild, wertBaustein } from './entwurf.js';
+import { TYPEN, geraetSheet, schild, wertBaustein } from './entwurf.js';
 import { roh } from './suche.js';
 
 /** Gerätebaum und Messgeräte, eine Minute gemerkt */
@@ -57,6 +57,14 @@ async function alsMessgeraet(id, [k, name], c) {
 }
 const zeile = (ic, name, klein, los, mehr = {}, farbe) => h('button', { type: 'button', class: 'awahl', onclick: los, ...mehr }, h('span', { class: 'mark', style: farbe ? `background:var(--${farbe})` : null }, icon(ic)), h('span', { class: 'grow' }, h('b', {}, name), klein && h('small', {}, klein)));
 
+/** Ohne Langzeitstatistik passt eine Entität in keinen Bericht. Meist hat aber dasselbe Gerät einen Wert, der gemeint ist: dann fragen */
+export async function mitWert(x, c, los) {
+  if (x.wert) return los(x);
+  const da = x.geraet ? c.alle().filter((y) => y.wert && y.geraet === x.geraet && y.bereich === x.bereich) : [], V = await vorrat(), l = da.map((y) => V.w.get(y.id)).filter(Boolean);
+  if (l.length) return geraetSheet(x.geraet, l, (w) => (async () => { for (const y of w) await los({ ...x, id: y.id, name: schild(y), wert: true }); })().catch((e) => toast(e.message, true)), 'Diese Entität hat keine Langzeitstatistik. Vom selben Gerät passen diese Werte:');
+  const d = sheet('Passt noch in keinen Bericht', h('p', {}, 'Home Assistant speichert für diese Entität keine Langzeitstatistik, zum Beispiel weil sie nur an und aus kennt. Berichte brauchen Zahlen über einen längeren Zeitraum.'), h('p', { class: 'small soft' }, 'Bei einem eigenen Sensor hilft die Angabe „state_class“ in Home Assistant. Danach dauert es etwa eine Stunde, bis er hier nutzbar ist.'));
+  return d && undefined;
+}
 /** Alle Ziele für eine Entität: [Überschrift, [{ ic, name, klein, los }]]. Messgeräte kommen nach, sobald sie geladen sind */
 function ziele(id, c, V) {
   const l = [['Berichte', [{ ic: 'plus', name: 'Neuer Bericht', klein: 'mit diesem Wert', los: () => neuerBericht(id, c) }, ...c.berichte().map((b) => ({ ic: b.symbol || 'bericht', farbe: c.symbole?.[b.symbol], name: roh(b.name), los: () => inBericht(id, b.id, c) }))]]];
@@ -96,7 +104,7 @@ export function ziehe(e, x, c) {
   const male = (V) => { fill(dock, h('p', { class: 'small soft' }, 'Hier ablegen, Esc bricht ab'), ziele(x.id, c, V).map(([t, l]) => [h('h3', {}, t), h('div', { class: 'aliste' }, l.map((z) => { const el = zeile(z.ic, z.name, z.klein); el._ziel = z; return el; }))]), !V && h('p', { class: 'liest' }, 'Geräte werden geladen')); if (an) beweg(p1); };
   const start = () => {
     an = true; geist = h('div', { class: 'egeist' }, icon('chart'), roh(x.name)); fest = Boolean(c.leiste?.sichtbar()); document.body.classList.add('zieht'); navigator.vibrate?.(10);
-    if (fest) { dock = c.leiste.el; c.leiste.zeige(x.id); } else { dock = h('div', { class: `edock ${finger || innerWidth < 1000 ? 'unten' : ''}` }); document.body.append(dock); male(null); vorrat().then((V) => { if (an) male(V); }).catch(() => {}); }
+    if (fest) { dock = c.leiste.el; if (x.wert) c.leiste.zeige(x.id); } else { dock = h('div', { class: `edock ${finger || innerWidth < 1000 ? 'unten' : ''}` }); document.body.append(dock); male(null); vorrat().then((V) => { if (an) male(V); }).catch(() => {}); }
     document.body.append(geist); beweg(p1);
   };
   const beweg = (p) => {
@@ -110,7 +118,7 @@ export function ziehe(e, x, c) {
   const los = () => {
     const war = an, z = ziel?._ziel; stopp(); if (!war) return;
     const kl = (t) => { t.stopImmediatePropagation(); t.preventDefault(); }; document.addEventListener('click', kl, true); setTimeout(() => document.removeEventListener('click', kl, true), 60);
-    if (z) Promise.resolve().then(() => z.los(x.id)).catch((f) => toast(f.message, true));
+    if (z) Promise.resolve().then(() => mitWert(x, c, (y) => z.los(y.id))).catch((f) => toast(f.message, true));
   };
   document.addEventListener('pointermove', beweg); document.addEventListener('pointerup', los); document.addEventListener('pointercancel', stopp); document.addEventListener('keydown', esc); quelle.addEventListener('touchmove', kein, { passive: false }); quelle.addEventListener('contextmenu', menue);
   if (finger && !griff) uhr = setTimeout(start, 300);

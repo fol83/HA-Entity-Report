@@ -28,6 +28,11 @@ def _kennung(v):
     return re.sub(r"\W", "", str(v or ""))[:20] or secrets.token_hex(4)
 
 
+# Steht im Briefkopf, bis eigene Angaben eingetragen sind
+MUSTER = {"name": "Erika Mustermann", "zusatz": "", "strasse": "Musterstraße 12", "plz": "12345", "ort": "Musterstadt", "telefon": "01234 567890", "email": "erika@example.com", "bank": "Musterbank", "iban": "DE00 0000 0000 0000 0000 00", "steuernummer": ""}
+MUSTER_AN = {"name": "Muster GmbH", "zusatz": "Frau Martina Beispiel", "strasse": "Beispielweg 34", "plz": "54321", "ort": "Beispielstadt", "nummer": "K-1234"}
+
+
 class Grunddaten:
     def __init__(self):
         try:

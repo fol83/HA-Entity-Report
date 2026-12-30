@@ -153,7 +153,7 @@ class Entwuerfe:
             logo = t("logo", 400000)
             pd = {"stufe": y.get("stufe") if y.get("stufe") in ("tag", "monat") else "", "quer": bool(y.get("quer")), "kopf": y.get("kopf") if y.get("kopf") in ("bericht", "brief", "ohne") else "bericht", "betreff": t("betreff", 160), "absender": t("absender", 400), "empfaenger": t("empfaenger", 400), "fuss": t("fuss", 300),
                   "akzent": min(8, max(0, int(y.get("akzent") or 0))), "seitenzahl": bool(y.get("seitenzahl", True)), "logo": logo if re.fullmatch(r"data:image/(png|jpeg);base64,[A-Za-z0-9+/=]+", logo) else "",
-                  "blaetter": [{"id": re.sub(r"\W", "", str(z.get("id") or ""))[:20] or secrets.token_hex(4), "name": str(z.get("name") or "")[:31].strip() or f"Seite {n}", "bausteine": cls.bausteine(z.get("bausteine"), feste)} for n, z in enumerate(y["blaetter"][:20], 1)]}
+                  "blaetter": [{"id": re.sub(r"\W", "", str(z.get("id") or ""))[:20] or secrets.token_hex(4), "name": str(z.get("name") or "")[:31].strip() or f"Seite {n}", "quer": bool(z.get("quer", y.get("quer"))), "bausteine": cls.bausteine(z.get("bausteine"), feste)} for n, z in enumerate(y["blaetter"][:20], 1)]}
         return {"name": name, "rubrik": str(b.get("rubrik") or "")[:40].strip() or "Eigene Berichte", "symbol": b.get("symbol") if b.get("symbol") in ZEICHEN else "", "sprache": b.get("sprache") if b.get("sprache") in SPRACHEN else "", "partei": re.sub(r"\W", "", str(b.get("partei") or ""))[:20], "bausteine": cls.bausteine(b.get("bausteine"), feste), "excel": ex, "pdf": pd}
 
     def speichere(self, b):

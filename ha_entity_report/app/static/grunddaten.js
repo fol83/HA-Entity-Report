@@ -10,6 +10,12 @@ const sichere = async (teil) => { G = { ...G, ...(await api('PUT', 'api/grunddat
 const id = () => Math.random().toString(36).slice(2, 10);
 
 /** Kontakt anlegen oder ändern. fertig(kontakt) */
+/** Eigene Adresse für den Briefkopf, ohne die Seite zu verlassen */
+export function absenderSheet(D, fertig) {
+  const a = { ...D.absender }, t = (k, n, platz, mehr = {}) => h('label', { class: 'f' }, n, h('input', { value: a[k], placeholder: platz, maxlength: 80, oninput: (e) => { a[k] = e.target.value; }, ...mehr }));
+  const d = sheet('Meine Adresse', h('p', { class: 'soft' }, 'Sie steht im Briefkopf und im Sichtfenster des Umschlags.'), t('name', 'Name oder Firma', 'Erika Mustermann', { autocomplete: 'name' }), t('strasse', 'Straße und Hausnummer', 'Musterstraße 12', { autocomplete: 'street-address' }), h('div', { class: 'two plz' }, t('plz', 'PLZ', '12345', { inputmode: 'numeric', autocomplete: 'postal-code' }), t('ort', 'Ort', 'Musterstadt', { autocomplete: 'address-level2' })), h('div', { class: 'two' }, t('telefon', 'Telefon', 'freiwillig', { autocomplete: 'tel' }), t('email', 'E-Mail', 'freiwillig', { autocomplete: 'email' })),
+    btn('Speichern', tu(async () => { if (!a.name.trim()) throw new Error('Bitte trag einen Namen ein.'); G = await api('PUT', 'api/grunddaten', { absender: a }); d.close(); toast('Gespeichert, gilt ab jetzt in allen Berichten'); await fertig(); }), { cls: 'main wide' }));
+}
 export async function kontaktSheet(alt, fertig) {
   await holeGrunddaten(); const k = { id: id(), rolle: 'arbeitgeber', anrede: '', ...alt };
   const t = (f, n, platz, mehr = {}) => h('input', { value: k[f] || '', maxlength: n, placeholder: platz, oninput: (e) => { k[f] = e.target.value; }, ...mehr });

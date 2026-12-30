@@ -70,7 +70,7 @@ const VORLAGEN = [['Leerer Bericht', 'Du stellst alles selbst zusammen.', []],
 export async function loescheEntwuerfe(l, neuGeladen, danach) {
   if (!l.length || (l.length > 1 && !await frage(`${l.length} Berichte löschen?`, 'Bereits erstellte PDF- und Excel-Dateien bleiben im Berichtsarchiv.', 'Löschen'))) return false;
   const alt = await Promise.all(l.map((b) => api('GET', `api/entwurf/${encodeURIComponent(b.id)}`))), platz = [];
-  for (const b of l) { const r = await api('DELETE', `api/entwurf/${encodeURIComponent(b.id)}`); platz.push({ platz: r.platz, auto: r.auto }); neuGeladen(r.entwuerfe, r.seiten); }
+  for (const b of l) { const r = await api('DELETE', `api/entwurf/${encodeURIComponent(b.id)}`); platz.push({ platz: r.platz, plaene: r.plaene }); neuGeladen(r.entwuerfe, r.seiten); }
   toast(l.length > 1 ? `${l.length} Berichte gelöscht` : `„${l[0].name}“ gelöscht`, false, ['Rückgängig', async () => { for (let i = alt.length - 1; i >= 0; i -= 1) { const r = await api('POST', 'api/entwurf', { ...alt[i], zurueck: true, ...platz[i] }); neuGeladen(r.entwuerfe, r.seiten); } toast(l.length > 1 ? 'Die Berichte sind wieder da' : 'Der Bericht ist wieder da'); danach?.(alt); }]);
   return true;
 }
@@ -95,6 +95,20 @@ export function rubrikwahl(wert, rubriken, setz) {
   return h('div', { class: 'stack' }, h('label', { class: 'f' }, 'Hauptrubrik im Menü', h('select', { onchange: (e) => { eig.hidden = e.target.value !== '+'; if (e.target.value === '+') eig.querySelector('input').focus(); else setz(e.target.value); } }, fest.map(([k, n]) => h('option', { value: k, selected: k === wert }, n)), h('option', { value: '+', selected: !da }, 'Neue Rubrik …'))), eig);
 }
 
+/** Welcher Wert eines Geräts passt am besten zu einem, der schon verwendet wird? */
+export function aehnlichste(m, l) {
+  const w = (t) => new Set((t || '').toLowerCase().split(/[^a-zäöüß0-9]+/).filter((x) => x.length > 2)), a = w(m?.name), ende = m?.id.split('_').at(-1), punkte = (x) => (x.einheit === m?.einheit ? 4 : 0) + (x.art === m?.art ? 2 : 0) + (x.id.split('_').at(-1) === ende ? 2 : 0) + [...w(x.name)].filter((y) => a.has(y)).length * 2 - (x.weg ? 1 : 0);
+  return l.reduce((g, x) => (punkte(x) > punkte(g) ? x : g), l[0]);
+}
+const RANGFOLGE = ['kWh', 'm³', 'L', '€', '°C', '%', 'W'];
+/** Nachfragen, welche Messgröße eines Geräts verwendet werden soll. nimm bekommt eine Liste */
+export function geraetSheet(name, l, nimm, hinweis) {
+  const wert = (x) => (x.art === 'summe' ? 0 : 20) + (RANGFOLGE.includes(x.einheit) ? RANGFOLGE.indexOf(x.einheit) : 10), s = [...l].sort((a, b) => wert(a) - wert(b)), an = new Set([s[0]]);
+  const sagt = (x) => (x.art === 'summe' ? { kWh: 'Energie, für Verbrauch und Kosten', 'm³': 'Menge, für Verbrauch und Kosten' }[x.einheit] || 'Zählerwert, wird aufsummiert' : 'Messwert, als Verlauf');
+  const d = sheet('Was soll verwendet werden?', h('p', { class: 'soft' }, document.createTextNode(name.trim())), hinweis && h('p', { class: 'note' }, hinweis), h('div', { class: 'wahl eine' }, s.map((x) => h('label', {}, h('input', { type: 'checkbox', checked: an.has(x), onchange: (e) => (e.target.checked ? an.add(x) : an.delete(x)) }), h('span', { class: 'grow' }, document.createTextNode(x.name), h('small', {}, x === s[0] ? `Empfohlen: ${sagt(x)}` : sagt(x))), jetzt(x)))),
+    h('p', { class: 'small soft' }, 'Ziehst du danach ein weiteres Gerät in dasselbe Diagramm, nimmt die App von selbst den gleichen Wert.'), btn('Übernehmen', () => { if (!an.size) return toast('Wähl mindestens einen Wert aus.', true); d.close(); return nimm(s.filter((x) => an.has(x))); }, { cls: 'main wide' }));
+}
+
 /* ---------- Designer ---------- */
 export async function designer(app, { symbole = {}, laden, id, zeitname, spanne, rubriken, zurueck, neuGeladen, fest, start = 'bericht' }) {
   const std = id.startsWith('std-'), FESTE = { 'std-uebersicht': ['kennzahlen', 'verbraucher'], 'std-strom': ['kennzahlen', 'verbraucher'], 'std-gas': ['kennzahlen'], 'std-wasser': ['kennzahlen'], 'std-pkw': ['kennzahlen', 'abrechnung'] }[id] || [];
@@ -110,7 +124,7 @@ export async function designer(app, { symbole = {}, laden, id, zeitname, spanne,
   function uebertrage() {
     const jetzt = JSON.stringify(E); if (jetzt === letzter) return; const vor = JSON.parse(letzter);
     if (modus === 'bericht') {
-      const da = new Map(E.bausteine.map((b) => [b.id, b])), frueher = new Set(vor.bausteine.map((b) => b.id));
+      V = {}; const da = new Map(E.bausteine.map((b) => [b.id, b])), frueher = new Set(vor.bausteine.map((b) => b.id));
       for (const t of ['pdf', 'excel']) for (const bl of E[t]?.blaetter || []) bl.bausteine = bl.bausteine.filter((k) => !(k.quelle && !k.eigen && !da.has(k.quelle) && frueher.has(k.quelle))).map((k) => (k.quelle && !k.eigen && da.has(k.quelle) ? { ...kopie(inhaltVon(da.get(k.quelle))), id: k.id, breite: k.breite, hoehe: k.hoehe, quelle: k.quelle, eigen: false } : k));
       for (const b of E.bausteine) if (!frueher.has(b.id)) for (const t of ['pdf', 'excel']) if (E[t] && !E[t].blaetter.some((bl) => bl.bausteine.some((k) => k.quelle === b.id))) E[t].blaetter.at(t === 'pdf' ? -1 : 0).bausteine.push({ ...kopie(b), id: neueId(), quelle: b.id, eigen: false });
     } else for (const k of kopien()) if (k.quelle) { const q = ursprung(k); k.eigen = !q || js(q) !== js(k); }
@@ -125,14 +139,14 @@ export async function designer(app, { symbole = {}, laden, id, zeitname, spanne,
 
   let modus = start, blatt = E[start]?.blaetter?.[0]?.id, ansicht = false;
   /** Der Bericht, jedes Excel-Blatt und jede PDF-Seite sind je eine Liste von Bausteinen */
-  const X = () => modus !== 'bericht', XL = () => modus === 'excel', C = () => (X() ? E[modus] : null), L = () => (X() ? C()?.blaetter.find((b) => b.id === blatt)?.bausteine || [] : E.bausteine), stufe = () => C()?.stufe || '';
+  const X = () => modus !== 'bericht', XL = () => modus === 'excel', C = () => (X() ? E[modus] || (V[modus] !== 'leer' && V[modus]) || null : null), L = () => (X() ? C()?.blaetter.find((b) => b.id === blatt)?.bausteine || [] : E.bausteine), stufe = () => C()?.stufe || '';
   const Ds = {}; let D = null, wahl = null, baum = null, tab = 'typen', auf = new Set(), schmal = innerWidth < 1000, zu = false, laedt = 0; const alt = [], neu = [];
   const flaeche = h('div', { class: 'raster entwurfsflaeche' }), links = h('aside', { class: 'eleiste links' }), rechts = h('aside', { class: 'eleiste rechts' }), unten = h('div', { class: 'eunten' }), kopf = h('header', { class: 'bar ekopf' }), mitte = h('div', { class: 'emitte' }, flaeche);
   const find = (i) => L().find((b) => b.id === i), geaendert = () => JSON.stringify(E) !== gesichert;
-  const merke = () => { alt.push(JSON.stringify(E)); if (alt.length > 80) alt.shift(); neu.length = 0; };
+  const merke = () => { alt.push(JSON.stringify(E)); if (alt.length > 80) alt.shift(); neu.length = 0; if (X() && !E[modus] && C()) E[modus] = C(); };
   /** Jede Änderung läuft hier durch, damit Rückgängig immer passt */
   const aendere = (fn, nur) => { merke(); fn(); male(nur); };
-  const springe = (von, nach) => { if (!von.length) return; nach.push(JSON.stringify(E)); const x = JSON.parse(von.pop()); for (const k of Object.keys(E)) delete E[k]; Object.assign(E, x); if (!C()?.blaetter.some((b) => b.id === blatt)) blatt = C()?.blaetter[0]?.id; if (!find(wahl)) wahl = null; male(); };
+  const springe = (von, nach) => { if (!von.length) return; nach.push(JSON.stringify(E)); const x = JSON.parse(von.pop()); for (const k of Object.keys(E)) delete E[k]; Object.assign(E, x); V = {}; if (!C()?.blaetter.some((b) => b.id === blatt)) blatt = C()?.blaetter[0]?.id; if (!find(wahl)) wahl = null; male(); };
     const ende = async () => { if (!(await speichere()) && !(await frage('Trotzdem schließen?', `Die letzten Änderungen sind nicht gespeichert: ${fehler}`, 'Schließen'))) return; auf_raeumen(); zurueck(); };
 
   /** Gerechnete Abrechnungsbausteine: sammeln, gemeinsam holen, bis dahin das letzte Ergebnis zeigen */
@@ -161,45 +175,48 @@ export async function designer(app, { symbole = {}, laden, id, zeitname, spanne,
     uebertrage(); const sagt = fehler ? 'nicht gespeichert' : laeuft || geaendert() ? 'speichert …' : 'gespeichert';
     fill(kopf, h('div', { class: 'row kopf' }, iconBtn('back', 'Designer schließen', ende), h('div', { class: 'grow' }, h('h1', {}, E.name), h('p', { class: 'small soft' }, schmal ? sagt : `Vorschau ${zeitname}, ${sagt}`)), !schmal && seg([['bericht', 'Bericht'], ['pdf', 'PDF'], ['excel', 'Excel']], modus, wechsel, 'Ansicht'), iconBtn('undo', 'Rückgängig', () => springe(alt, neu), { disabled: !alt.length }), iconBtn('redo', 'Wiederholen', () => springe(neu, alt), { disabled: !neu.length }), !schmal && iconBtn('frage', 'Im Handbuch nachlesen', () => { hilfeAuf(modus); }), btn('Fertig', ende, { cls: 'small main' })), schmal && h('div', { class: 'emodus' }, seg([['bericht', 'Bericht'], ['pdf', 'PDF'], ['excel', 'Excel']], modus, wechsel, 'Ansicht')));
   }
-  const wechsel = (k) => { modus = k; ansicht = false; wahl = null; mitte.scrollTop = 0; blatt = C()?.blaetter[0]?.id; zu = X() && !C(); male(); };
+  const wechsel = (k) => { modus = k; ansicht = false; wahl = null; mitte.scrollTop = 0; blatt = C()?.blaetter[0]?.id; zu = false; male(); };
   const stufenVorgabe = { gestapelt: true, summenzeile: true, legende: 'unten', bedingt: '' };
-  /** Aus dem Bericht ein eigenes Excel-Layout machen */
-  const excelAnlegen = (mitTabelle) => aendere(() => {
-    const k = (l) => kopie(l).map((b) => ({ ...stufenVorgabe, ...b, id: neueId() })), bl = [{ id: neueId(), name: 'Bericht', quer: false, bausteine: k(E.bausteine).map((b, i) => ({ ...b, quelle: E.bausteine[i].id })) }];
-    if (mitTabelle) { const w = [...new Map(E.bausteine.flatMap((b) => b.werte).map((x) => [schl(x), x])).values()].slice(0, 24); bl.push({ id: neueId(), name: 'Tabelle', quer: true, bausteine: [{ ...neuerBaustein('tabelle'), titel: 'Alle Werte', bedingt: 'balken', filter: true, werte: kopie(w) }] }); }
-    E.excel = { stufe: '', daten: true, blaetter: bl }; blatt = bl[0].id; zu = false;
-  });
+  /** Layout, das die App zum Bericht vorschlägt. Es gehört erst dem Nutzer, wenn er etwas daran ändert (siehe merke) */
+  let V = {}, holtV = 0;
+  const holeVorschlag = async () => { const m = modus, n = ++holtV; try { const { layout } = await api('POST', 'api/vorschlag', { entwurf: { ...E, pdf: null, excel: null }, art: m }); if (n !== holtV || m !== modus || E[m]) return; V[m] = layout || 'leer'; blatt = C()?.blaetter[0]?.id; male(); } catch (e) { toast(e.message, true); } };
   const pdfLeer = (bausteine) => ({ stufe: '', quer: false, kopf: 'bericht', betreff: '', absender: '', empfaenger: '', fuss: '', akzent: 0, seitenzahl: true, logo: '', blaetter: [{ id: neueId(), name: 'Seite 1', bausteine: kopie(bausteine).map((b) => ({ ...b, quelle: b.id, id: neueId() })) }] });
   /** Erste Seite: Briefkopf, Text, Gruß. Der Bericht folgt ab Seite zwei */
   const anschreiben = () => aendere(() => {
     if (!E.pdf) E.pdf = pdfLeer(E.bausteine);
     const y = E.pdf, t = neuerBaustein('text'), k = neuerBaustein('text'); t.text = '{anrede}\n\nanbei erhalten Sie die Auswertung für den Zeitraum {von} bis {bis}.'; Object.assign(k, { text: '{bericht}\n{zeitraum}', gross: true });
     if (y.kopf !== 'ohne') y.blaetter[0].bausteine.unshift(k); y.kopf = 'ohne';
-    const s = { id: neueId(), name: 'Anschreiben', bausteine: [neuerBaustein('briefkopf'), t, neuerBaustein('gruss')] }; y.blaetter.unshift(s); blatt = s.id; wahl = s.bausteine[0].id; zu = false; ansicht = false; tab = 'eigenschaften';
+    const s = { id: neueId(), name: 'Anschreiben', quer: false, bausteine: [neuerBaustein('briefkopf'), t, neuerBaustein('gruss')] }; y.blaetter.unshift(s); blatt = s.id; wahl = s.bausteine[0].id; zu = false; ansicht = false; tab = 'eigenschaften';
   });
-  const mitBrief = () => E.pdf?.blaetter.some((z) => z.bausteine.some((b) => b.typ === 'briefkopf'));
-  const pdfAnlegen = () => aendere(() => { E.pdf = pdfLeer(E.bausteine); blatt = E.pdf.blaetter[0].id; zu = false; });
+  const mitBrief = () => C()?.blaetter.some((z) => z.bausteine.some((b) => b.typ === 'briefkopf'));
   const blaetter = h('nav', { class: 'eblaetter', 'aria-label': 'Blätter' });
   function maleBlaetter() {
     blaetter.hidden = !(X() && C()) && !ansicht; if (blaetter.hidden) return blaetter.replaceChildren();
-    return fill(blaetter, (C()?.blaetter || []).map((b) => h('button', { type: 'button', 'aria-current': b.id === blatt && !ansicht ? 'true' : null, onclick: () => { blatt = b.id; ansicht = false; wahl = null; mitte.scrollTop = 0; male(); } }, b.name)), C() && iconBtn('plus', XL() ? 'Blatt hinzufügen' : 'Seite hinzufügen', () => aendere(() => { let n = C().blaetter.length + 1; const wort = XL() ? 'Blatt' : 'Seite'; while (C().blaetter.some((b) => b.name === `${wort} ${n}`)) n += 1; const b = { id: neueId(), name: `${wort} ${n}`, quer: false, bausteine: [] }; C().blaetter.push(b); blatt = b.id; ansicht = false; wahl = null; })), !XL() && h('button', { type: 'button', class: 'eblick', 'aria-pressed': String(ansicht), onclick: () => zeigeAnsicht(!ansicht) }, icon(ansicht ? 'edit' : 'bericht'), ansicht ? 'Bearbeiten' : 'Seitenansicht'));
+    return fill(blaetter, (C()?.blaetter || []).map((b) => h('button', { type: 'button', 'aria-current': b.id === blatt && !ansicht ? 'true' : null, onclick: () => { blatt = b.id; ansicht = false; wahl = null; mitte.scrollTop = 0; male(); } }, b.name)), C() && iconBtn('plus', XL() ? 'Blatt hinzufügen' : 'Seite hinzufügen', () => aendere(() => { let n = C().blaetter.length + 1; const wort = XL() ? 'Blatt' : 'Seite'; while (C().blaetter.some((b) => b.name === `${wort} ${n}`)) n += 1; const b = { id: neueId(), name: `${wort} ${n}`, quer: Boolean(C().blaetter.at(-1)?.quer), bausteine: [] }; C().blaetter.push(b); blatt = b.id; ansicht = false; wahl = null; })), !XL() && h('button', { type: 'button', class: 'eblick', 'aria-pressed': String(ansicht), onclick: () => zeigeAnsicht(!ansicht) }, icon(ansicht ? 'edit' : 'bericht'), ansicht ? 'Bearbeiten' : 'Seitenansicht'));
   }
-  function male(nur) { holeWorte(); D = Ds[stufe()] || null; kopfzeile(); maleBlaetter(); if (nur !== 'eigenschaften') maleFlaeche(); if (nur !== 'flaeche') maleLeisten(); daten(); }
+  function male(nur) { if (X() && !C() && !V[modus]) holeVorschlag(); holeWorte(); D = Ds[stufe()] || null; kopfzeile(); maleBlaetter(); if (nur !== 'eigenschaften') maleFlaeche(); if (nur !== 'flaeche') maleLeisten(); daten(); }
 
   /* Fläche */
   function maleFlaeche() {
     flaeche.classList.toggle('blatt', XL()); flaeche.classList.toggle('papier', modus === 'pdf' && !ansicht);
     if (ansicht && modus === 'pdf') { fill(flaeche, blick); holeSeiten(); return; }
-    if (modus === 'pdf' && !E.pdf) { fill(flaeche, h('div', { class: 'eleer' }, icon('bericht'), h('b', {}, 'Das PDF sieht aus wie der Bericht'), h('span', { style: 'max-width:46ch' }, 'Du kannst es auch selbst gestalten: mehrere Seiten, Briefkopf mit Absender und Empfänger, Logo, Hoch- oder Querformat.'), btn('PDF gestalten', pdfAnlegen, { cls: 'main', ic: 'edit' }), btn('Anschreiben voranstellen', anschreiben, { ic: 'brief' }), btn('Fertige Vorlage nehmen', () => vorlageNehmen(), { ic: 'kopie' }), btn('Seitenansicht', () => zeigeAnsicht(true), { ic: 'bericht' }))); return; }
-    if (X() && !C()) { fill(flaeche, h('div', { class: 'eleer' }, icon('grid'), h('b', {}, 'Die Excel-Datei sieht aus wie der Bericht'), h('span', { style: 'max-width:46ch' }, 'Du kannst sie auch selbst gestalten: eigene Blätter, andere Diagramme, Tabellen mit Filter und Datenbalken. Der Bericht bleibt dabei unverändert.'), btn('Excel gestalten', () => excelAnlegen(true), { cls: 'main', ic: 'edit' }), btn('Muster herunterladen', muster, { ic: 'download' }))); return; }
+    if (X() && !C()) { fill(flaeche, V[modus] === 'leer' ? h('div', { class: 'eleer' }, icon('bericht'), h('b', {}, 'Der Bericht ist noch leer'), h('span', {}, 'Stell zuerst den Bericht zusammen. PDF und Excel schlägt die App dann passend dazu vor.'), btn('Zum Bericht', () => wechsel('bericht'), { cls: 'main', ic: 'edit' })) : h('p', { class: 'liest eleer' }, 'Vorschlag wird erstellt')); return; }
+    const pl = modus === 'pdf' && C().blaetter.find((b) => b.id === blatt), ersteS = pl && C().blaetter[0] === pl, dinS = pl && (pl.bausteine.some((b) => b.typ === 'briefkopf') || (ersteS && C().kopf === 'brief'));
+    flaeche.classList.toggle('quer', Boolean(pl?.quer)); flaeche.classList.toggle('dinseite', Boolean(dinS)); masse();
     if (!L().length) { fill(flaeche, h('div', { class: 'eleer' }, icon('plus'), h('b', {}, 'Zieh hier etwas hin'), h('span', {}, schmal ? 'Unten findest du Bausteine und Werte. Antippen geht auch.' : 'Links findest du Bausteine und die Werte deiner Geräte.'))); return; }
-    fill(flaeche, L().map((b) => {
-      const el = h('section', { class: `panel bs ${b.typ === 'text' ? 'flach' : ''} ${b.id === wahl ? 'gewaehlt' : ''}`, style: `--b:${b.breite}`, 'data-bs': b.id, tabindex: 0, 'aria-label': `${typname(b)} ${b.titel}`, onclick: () => waehle(b.id), onkeydown: (e) => { if (e.target !== el) return; if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); loesche(b.id); } else if (e.key === 'Enter') waehle(b.id); else if (e.altKey && ['ArrowLeft', 'ArrowRight'].includes(e.key)) { e.preventDefault(); schiebe(b.id, e.key === 'ArrowLeft' ? -1 : 1); } } },
+    const seitenkopf = pl && ersteS && C().kopf === 'bericht' && h('header', { class: 'pkopf' }, C().logo && h('img', { src: C().logo, alt: 'Logo' }), h('h1', {}, C().betreff ? fuelle(C().betreff, worte) : `${E.name} ${zeitname}`)), nr = pl && C().blaetter.indexOf(pl) + 1;
+    fill(flaeche, pl && C().akzent > 0 && h('i', { class: 'pstreif', style: `background:var(--r${C().akzent})` }), seitenkopf, pl && ersteS && C().kopf === 'brief' && h('div', { class: 'pbrief' }, abrInhalt({ typ: 'briefkopf' }, briefAlt(C()))), L().map((b) => {
+      const el = h('section', { class: `panel bs ${b.typ === 'text' ? 'flach' : ''} ${b.typ === 'briefkopf' ? 'bbrief' : ''} ${b.id === wahl ? 'gewaehlt' : ''}`, style: `--b:${b.breite}`, 'data-bs': b.id, tabindex: 0, 'aria-label': `${typname(b)} ${b.titel}`, onclick: () => waehle(b.id), onkeydown: (e) => { if (e.target !== el) return; if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); loesche(b.id); } else if (e.key === 'Enter') waehle(b.id); else if (e.altKey && ['ArrowLeft', 'ArrowRight'].includes(e.key)) { e.preventDefault(); schiebe(b.id, e.key === 'ArrowLeft' ? -1 : 1); } } },
         h('div', { class: 'egriffe' }, h('button', { type: 'button', class: 'ibtn egriff', 'aria-label': 'Verschieben', title: 'Verschieben', onpointerdown: (e) => ziehe(e, { art: 'schieben', id: b.id, name: b.titel || typname(b), ic: typbild(b) }, true) }, icon('griff')), h('h2', { class: 'grow' }, b.titel || h('span', { class: 'soft' }, typname(b))), b.typ !== 'fest' && iconBtn('kopie', 'Verdoppeln', (e) => { e.stopPropagation(); aendere(() => { const k = { ...kopie(b), id: neueId() }; L().splice(L().indexOf(b) + 1, 0, k); wahl = k.id; }); }), iconBtn('trash', 'Löschen', (e) => { e.stopPropagation(); loesche(b.id); })),
         h('div', { class: 'einhalt' }, inhalt(b, D, null, fest, teil, worte), XL() && zusatz(b)), h('span', { class: 'eecke', 'aria-hidden': 'true', onpointerdown: (e) => groesse(e, b, el) }));
       return el;
-    }));
+    }), pl && h('footer', { class: 'pfuss' }, h('span', {}, dinS ? '' : C().fuss ? fuelle(C().fuss, worte) : `${E.name} ${zeitname}`), C().seitenzahl && h('span', {}, `Seite ${nr}`)));
   }
+  /** Ein Millimeter auf dem gezeichneten Blatt, damit Ränder und Briefkopf maßstäblich sind */
+  const masse = () => { if (flaeche.classList.contains('papier')) flaeche.style.setProperty('--m', `${flaeche.clientWidth / (flaeche.classList.contains('quer') ? 297 : 210)}px`); };
+  const zeilen = (t) => (t || '').split('\n').map((x) => x.trim()).filter(Boolean);
+  /** Kopfart „Brief“ aus älteren Layouts */
+  const briefAlt = (y) => { const a = G?.absender, ab = zeilen(y.absender); return { form: 'a', absender: ab.length ? ab : a?.name ? [a.name, a.zusatz, a.strasse, `${a.plz} ${a.ort}`.trim()].filter(Boolean) : ['Erika Mustermann', 'Musterstraße 12', '12345 Musterstadt'], an: zeilen(y.empfaenger).length ? zeilen(y.empfaenger) : ['Muster GmbH', 'Frau Martina Beispiel', 'Beispielweg 34', '54321 Beispielstadt'], logo: y.logo, info: [['Unser Zeichen', worte?.nummer || ''], ['Datum', worte?.heute || '']], betreff: y.betreff ? fuelle(y.betreff, worte) : `${E.name} ${zeitname}`, muster: [] }; };
   /** Was erst in der Excel-Datei zu sehen ist */
   const zusatz = (b) => { const d = ['saeulen', 'linie', 'kreis'].includes(b.typ), l = [d && b.beschriftung && 'Zahlen am Diagramm', ['saeulen', 'linie'].includes(b.typ) && b.trend && 'Trendlinie', b.typ === 'linie' && b.punkte && 'Punkte', b.typ === 'linie' && b.glatt && 'geglättet', b.typ === 'kreis' && b.voll && 'ohne Loch', d && b.legende !== 'unten' && (b.legende === 'keine' ? 'ohne Legende' : `Legende ${b.legende}`), b.typ === 'saeulen' && b.werte.length > 1 && b.werte.some((w) => w.linie) && 'Linie über Säulen', b.typ === 'tabelle' && b.inhalt === 'verlauf' && b.filter && 'Filter', b.typ === 'tabelle' && b.inhalt === 'summen' && b.verlauf_klein && 'Minidiagramme'].filter(Boolean); return l.length ? h('p', { class: 'small soft' }, `In der Datei zusätzlich: ${l.join(', ')}`) : null; };
   const muster = tu(async () => { await speichere(); const r = await api('POST', 'api/berichte', { art: 'eigen', entwurf: id, von: spanne[0], bis: spanne[1], formate: ['xlsx'] }); await laden(r.dateien[0]); toast('Excel-Datei ist erstellt'); });
@@ -216,7 +233,7 @@ export async function designer(app, { symbole = {}, laden, id, zeitname, spanne,
 
   /* Hinzufügen */
   const neuerBaustein = (typ) => ({ id: neueId(), typ, titel: '', breite: TYPEN[typ][2], hoehe: TYPEN[typ][3], werte: [], text: '', gross: false, rechnung: '', vergleich: false, gestapelt: true, summiert: false, gefuellt: false, inhalt: 'verlauf', ...stufenVorgabe, ...abrNeu(typ) });
-  const einfuegen = (b, stelle = L().length) => (ansicht ? zeigeAnsicht(false) : X() && !C() ? toast(XL() ? 'Tippe zuerst auf „Excel gestalten“.' : 'Tippe zuerst auf „PDF gestalten“.') : aendere(() => { if (schmal) { tab = OHNE.includes(b.typ) ? 'eigenschaften' : 'werte'; zu = false; } L().splice(stelle, 0, b); wahl = b.id; setTimeout(() => flaeche.querySelector('.gewaehlt')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 30); }));
+  const einfuegen = (b, stelle = L().length) => (ansicht ? zeigeAnsicht(false) : X() && !C() ? null : aendere(() => { if (schmal) { tab = OHNE.includes(b.typ) ? 'eigenschaften' : 'werte'; zu = false; } L().splice(stelle, 0, b); wahl = b.id; setTimeout(() => flaeche.querySelector('.gewaehlt')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 30); }));
   const farbe = (b) => [1, 2, 3, 4, 5, 6, 7, 8].find((f) => !b.werte.some((w) => w.farbe === f)) || (b.werte.length % 8) + 1;
   const einheitVon = (b) => { const w = b.werte[0]; return w && (w.kosten ? '€' : D?.werte[schl(w)]?.einheit ?? wertInfo(w.id)?.einheit); };
   function wertInfo(i) { for (const g of baum || []) for (const d of g.geraete) for (const w of d.werte) if (w.id === i) return { ...w, geraet: d.name }; return null; }
@@ -234,6 +251,15 @@ export async function designer(app, { symbole = {}, laden, id, zeitname, spanne,
     if (doppelt) toast('Die Säulen stehen jetzt nebeneinander, sonst würde das Gerät doppelt gezählt.');
     return aendere(() => { if (doppelt) b.gestapelt = false; b.werte.push({ id: w.id, name: schild(w), farbe: farbe(b), kosten: false }); wahl = b.id; });
   }
+  /** Ein ganzes Gerät ablegen. Steht im Baustein schon etwas, nehmen wir vom neuen Gerät dieselbe Messgröße, sonst wird gefragt */
+  function geraetRein(d, z = {}) {
+    const b = z.rein && find(z.rein), da = b?.werte.length ? b.werte.at(-1) : null, l = d.werte.map((w) => ({ ...w, geraet: d.name })), rein = (w) => { if (b) wertDazu(b.id, w); else wertNeu(w, z.stelle); };
+    const frei = b ? l.filter((w) => passt(b, w) && !b.werte.some((x) => x.id === w.id)) : l;
+    if (l.length === 1) return rein(l[0]);
+    if (da && frei.length) { const gut = aehnlichste(wertInfo(da.id), frei); rein(gut); return frei.length > 1 ? toast(`„${gut.name}“ übernommen, wie beim ersten Gerät`, false, ['Anderen Wert', () => { aendere(() => { const y = find(b.id); y.werte = y.werte.filter((x) => x.id !== gut.id); }); fragWert(d, frei, rein); }]) : undefined; }
+    return fragWert(d, frei.length ? frei : l, rein, da && !frei.length ? 'Dieses Gerät misst nicht dasselbe. Der Wert bekommt ein eigenes Diagramm.' : '');
+  }
+  const fragWert = (d, l, rein, hinweis) => geraetSheet(d.name, l, (w) => w.forEach((x, i) => { if (i && !find(wahl)) wertNeu(x); else rein(x); }), hinweis);
   const wertNeu = (w, stelle, typ) => { const b = neuerBaustein(typ || (w.art === 'mittel' ? 'linie' : 'saeulen')); b.titel = w.geraet && !['Statistiken', 'Ohne Gerät'].includes(w.geraet) && w.id.slice(0, 4) !== 'app:' ? w.geraet : w.name; b.werte.push({ id: w.id, name: schild(w), farbe: 1, kosten: false }); einfuegen(b, stelle); };
 
   /* Ziehen: ein Weg für Maus, Stift und Finger */
@@ -246,9 +272,10 @@ export async function designer(app, { symbole = {}, laden, id, zeitname, spanne,
       geist.style.translate = `${p.clientX + 12}px ${p.clientY + 12}px`;
       const r = mitte.getBoundingClientRect(); clearInterval(rollen); const s = p.clientY < r.top + 60 ? -12 : p.clientY > r.bottom - 60 ? 12 : 0; if (s && p.clientX > r.left && p.clientX < r.right) rollen = setInterval(() => mitte.scrollBy(0, s), 16);
       const u = document.elementFromPoint(p.clientX, p.clientY); if (!u || !mitte.contains(u)) return markiere(null);
-      const el = u.closest('[data-bs]'); if (!el) return markiere(ziel?.el && u === flaeche ? ziel : { stelle: L().length });
+      const el = u.closest('[data-bs]'); if (!el) { const v = ziel?.el?.getBoundingClientRect(), nah = v && p.clientX > v.left - 30 && p.clientX < v.right + 30 && p.clientY > v.top - 30 && p.clientY < v.bottom + 30; return markiere(nah && !ziel.rein ? ziel : { stelle: L().length }); }
       const b = find(el.dataset.bs), i = L().indexOf(b), q = el.getBoundingClientRect();
       if (was.art === 'wert' && !OHNE.includes(b.typ)) return markiere({ el, wie: passt(b, was.wert) ? 'ziel' : 'nein', rein: b.id });
+      if (was.art === 'geraet' && !OHNE.includes(b.typ)) return markiere({ el, wie: was.geraet.werte.some((w) => passt(b, w)) ? 'ziel' : 'nein', rein: b.id });
       const quer = b.breite < 12 && q.width < r.width * 0.9, nach = quer ? p.clientX > q.left + q.width / 2 : p.clientY > q.top + q.height / 2; return markiere({ el, wie: nach ? 'nach' : 'vor', quer, stelle: i + (nach ? 1 : 0) });
     };
     const kein = (t) => { if (an) t.preventDefault(); };
@@ -256,7 +283,7 @@ export async function designer(app, { symbole = {}, laden, id, zeitname, spanne,
     const esc = (t) => { if (t.key === 'Escape') stopp(); };
     const los = () => {
       const war = an, z = stopp(); if (!war) return; const kl = (t) => { t.stopImmediatePropagation(); t.preventDefault(); }; document.addEventListener('click', kl, true); setTimeout(() => document.removeEventListener('click', kl, true), 60); if (!z) return;
-      if (was.art === 'typ') einfuegen(was.teil ? festBaustein(was.teil) : neuerBaustein(was.typ), z.stelle); else if (was.art === 'wert') { if (z.rein) wertDazu(z.rein, was.wert); else wertNeu(was.wert, z.stelle); } else { const a = L().findIndex((b) => b.id === was.id), n = z.stelle > a ? z.stelle - 1 : z.stelle; if (n !== a) aendere(() => { const [b] = L().splice(a, 1); L().splice(n, 0, b); wahl = b.id; }); }
+      if (was.art === 'typ') einfuegen(was.teil ? festBaustein(was.teil) : neuerBaustein(was.typ), z.stelle); else if (was.art === 'geraet') geraetRein(was.geraet, z); else if (was.art === 'wert') { if (z.rein) wertDazu(z.rein, was.wert); else wertNeu(was.wert, z.stelle); } else { const a = L().findIndex((b) => b.id === was.id), n = z.stelle > a ? z.stelle - 1 : z.stelle; if (n !== a) aendere(() => { const [b] = L().splice(a, 1); L().splice(n, 0, b); wahl = b.id; }); }
     };
     document.addEventListener('pointermove', beweg); document.addEventListener('pointerup', los); document.addEventListener('pointercancel', stopp); document.addEventListener('keydown', esc); quelle.addEventListener('touchmove', kein, { passive: false });
     if (finger && !sofort) uhr = setTimeout(start, 220); else if (sofort) { e.preventDefault(); if (finger) start(); }
@@ -270,15 +297,15 @@ export async function designer(app, { symbole = {}, laden, id, zeitname, spanne,
   function werte() {
     baumliste = h('div', { class: 'ebaum' });
     if (!baum) { fill(baumliste, h('p', { class: 'liest' }, 'Geräte werden geladen')); } else maleBaum();
-    return [suchkopf(suche, () => baum, maleBaum, { platz: 'Suchen' }), baumliste];
+    return [suchkopf(suche, () => baum, maleBaum, { platz: 'Suchen' }), h('p', { class: 'small soft' }, 'Zieh ein Gerät auf die Seite. Die App fragt, welchen Wert du brauchst.'), baumliste];
   }
   function maleBaum() {
     const offenAlle = sucht(suche), drin = new Set(L().flatMap((b) => b.werte.map((x) => x.id))); let n = 0;
     const blatt = (d) => (x) => { n += 1; return h('button', { type: 'button', class: `ewert ${drin.has(x.id) ? 'drin' : ''}`, title: x.id, onpointerdown: (e) => ziehe(e, { art: 'wert', wert: { ...x, geraet: d.name }, name: x.name, ic: x.art === 'mittel' ? 'linie' : 'chart' }), onclick: () => { const v = { ...x, geraet: d.name }; if (wahl) wertDazu(wahl, v); else wertNeu(v); } }, h('span', {}, x.name), jetzt(x)); };
-    const zweig = (k, kopf2, kinder, cls) => { const offen = offenAlle || auf.has(k), box = h('div', { class: 'ekinder', hidden: !offen }); if (offen) fill(box, kinder()); const b = h('button', { type: 'button', class: cls, 'aria-expanded': String(offen), onclick: () => { const o = box.hidden; if (o) { auf.add(k); fill(box, kinder()); } else { auf.delete(k); box.replaceChildren(); } box.hidden = !o; b.setAttribute('aria-expanded', String(o)); } }, icon('next'), ...kopf2); return [b, box]; };
+    const zweig = (k, kopf2, kinder, cls, zug) => { const offen = offenAlle || auf.has(k), box = h('div', { class: 'ekinder', hidden: !offen }); if (offen) fill(box, kinder()); const b = h('button', { type: 'button', class: cls, 'aria-expanded': String(offen), onpointerdown: zug ? (e) => ziehe(e, zug) : null, onclick: () => { const o = box.hidden; if (o) { auf.add(k); fill(box, kinder()); } else { auf.delete(k); box.replaceChildren(); } box.hidden = !o; b.setAttribute('aria-expanded', String(o)); } }, icon('next'), ...kopf2); return [zug ? h('div', { class: 'egzeile' }, b, iconBtn('plus', 'Gerät einfügen', () => { const x = find(wahl); geraetRein(zug.geraet, x && !OHNE.includes(x.typ) ? { rein: x.id } : {}); })) : b, box]; };
     const teile = trefferBaum(baum, suche).map((g) => {
       const ger = g.geraete; if (n > 400) return null;
-      return zweig(g.name, [h('span', {}, g.name), h('small', {}, ger.length)], () => ger.map((d) => (n > 400 ? null : zweig(`${g.name}/${d.name}`, [icon('geraet'), h('span', {}, d.name)], () => d.werte.map(blatt(d)), 'egeraet'))), 'ebereich');
+      return zweig(g.name, [h('span', {}, g.name), h('small', {}, ger.length)], () => ger.map((d) => (n > 400 ? null : zweig(`${g.name}/${d.name}`, [icon('geraet'), h('span', {}, d.name)], () => d.werte.map(blatt(d)), 'egeraet', { art: 'geraet', geraet: d, name: d.name, ic: 'geraet' }))), 'ebereich');
     });
     fill(baumliste, teile, !teile.some(Boolean) && h('p', { class: 'soft small' }, 'Nichts gefunden. Aufgeführt sind alle Sensoren mit Langzeitstatistik.'));
   }
@@ -288,13 +315,13 @@ export async function designer(app, { symbole = {}, laden, id, zeitname, spanne,
     /** Tippen im Textfeld zählt als eine Änderung */
     const tippen = (hol, setz, nur = 'flaeche') => { let vor = null; return { oninput: (e) => { if (vor === null) { vor = 1; merke(); } setz(e.target.value); kopfzeile(); if (nur === 'flaeche') maleFlaeche(); }, onchange: () => { vor = null; } }; };
     if (!b && modus === 'pdf') return pdfTeil(feld, tippen);
-    if (!b && X() && !C()) return [h('h3', {}, 'Excel-Datei'), h('p', { class: 'small soft' }, 'Aufbau wie im Bericht, dazu die Blätter „Werte“ und „Kennzahlen“ mit allen Zahlen.')];
+    if (!b && X() && !C()) return [];
     if (!b && X()) {
       const bl = C().blaetter.find((y) => y.id === blatt);
-      return [h('h3', {}, 'Blatt'), feld('Name', h('input', { value: bl.name, maxlength: 31, ...tippen(null, (w) => { bl.name = w; maleBlaetter(); }) })), feld('Seite beim Drucken', seg([[false, 'Hochformat'], [true, 'Querformat']], bl.quer, (k) => aendere(() => { bl.quer = k; }), 'Seite')),
+      return [vorschlagHinweis(), h('h3', {}, 'Blatt'), feld('Name', h('input', { value: bl.name, maxlength: 31, ...tippen(null, (w) => { bl.name = w; maleBlaetter(); }) })), feld('Seite beim Drucken', seg([[false, 'Hochformat'], [true, 'Querformat']], bl.quer, (k) => aendere(() => { bl.quer = k; }), 'Seite')),
         h('div', { class: 'two' }, btn('Verdoppeln', () => aendere(() => { const k = { ...kopie(bl), id: neueId(), name: `${bl.name.slice(0, 24)} Kopie` }; k.bausteine.forEach((y) => { y.id = neueId(); }); C().blaetter.splice(C().blaetter.indexOf(bl) + 1, 0, k); blatt = k.id; }), { cls: 'small' }), btn('Löschen', () => aendere(() => { C().blaetter.splice(C().blaetter.indexOf(bl), 1); blatt = C().blaetter[0].id; }), { cls: 'small danger', disabled: C().blaetter.length < 2 })),
         h('h3', {}, 'Ganze Datei'), feld('Zeilen in Tabellen und Diagrammen', seg([['', 'Auto'], ['tag', 'Tage'], ['monat', 'Monate']], C().stufe, (k) => aendere(() => { C().stufe = k; }), 'Auflösung')), schalter('Datenblätter zeigen', 'Blätter „Werte“ und „Kennzahlen“ am Ende', C().daten, (w) => aendere(() => { C().daten = w; }, 'flaeche')),
-        btn('Muster herunterladen', muster, { cls: 'small', ic: 'download' }), vorlagenknoepfe(), btn('Wieder wie im Bericht', () => aendere(() => { E[modus] = null; }), { cls: 'small danger' })];
+        btn('Muster herunterladen', muster, { cls: 'small', ic: 'download' }), vorlagenknoepfe(), E.excel && btn('Zurück zum Vorschlag', () => aendere(() => { E.excel = null; V = {}; }), { cls: 'small danger' })];
     }
     if (!b && std) return [h('h3', {}, E.name), h('p', { class: 'small soft' }, 'Diese Standardseite kannst du frei umbauen. Zieh Werte in die Diagramme oder ergänze eigene Bausteine. PDF, Excel und die Automatik übernehmen das Ergebnis.'), id === 'std-pkw' && h('p', { class: 'small soft' }, 'Die Abrechnung für den Arbeitgeber behält immer ihre feste Form.'), vorlagenknoepfe(), btn('Original wiederherstellen', original, { cls: 'small danger', disabled: unveraendert })];
     if (!b) return [h('h3', {}, 'Bericht'), feld('Name', h('input', { value: E.name, maxlength: 60, ...tippen(null, (w) => { E.name = w; }) })), rubrikwahl(E.rubrik, rubriken, (w) => { merke(); E.rubrik = w; kopfzeile(); }), symbolwahl(), parteiWahl(), feld('Sprache in PDF und Excel', h('select', { onchange: (e) => aendere(() => { E.sprache = e.target.value; }) }, [['', 'Wie eingestellt'], ...Object.entries(SPRACHEN)].map(([k, n]) => h('option', { value: k, selected: k === (E.sprache || '') }, n)))), vorlagenknoepfe(), h('p', { class: 'small soft' }, 'Wähl einen Baustein auf der Fläche, um ihn einzustellen.')];
@@ -326,19 +353,22 @@ export async function designer(app, { symbole = {}, laden, id, zeitname, spanne,
       btn('Speichern', tu(async () => { if (!mit.size) throw new Error('Wähl mindestens einen Teil aus.'); await api('POST', 'api/vorlagen', { name, was, bausteine: mit.has('bericht') ? E.bausteine : [], pdf: mit.has('pdf') ? E.pdf : null, excel: mit.has('excel') ? E.excel : null }); d.close(); toast('Vorlage gespeichert'); }), { cls: 'main wide' }));
   }
   function vorlageNehmen() {
-    vorlagenWahl(modus, (v) => zuordnungSheet(v, { baum, teile: true, modus, knopf: 'Übernehmen', fertig: (n, mit) => { aendere(() => { if (mit.has('bericht')) E.bausteine = n.bausteine; if (mit.has('excel')) E.excel = n.excel; if (mit.has('pdf')) E.pdf = n.pdf || pdfLeer(n.bausteine); wahl = null; zu = false; blatt = C()?.blaetter[0]?.id; }); toast('Vorlage übernommen. Mit Rückgängig kommst du zurück.'); } }));
+    vorlagenWahl(modus, (v) => zuordnungSheet(v, { baum, teile: true, modus, knopf: 'Übernehmen', fertig: (n, mit) => { aendere(() => { if (mit.has('bericht')) E.bausteine = n.bausteine; for (const t of ['excel', 'pdf']) if (mit.has(t)) { E[t] = n[t] || null; if (!n[t] && !mit.has('bericht') && n.bausteine.length) holeLayout(n, t); } V = {}; wahl = null; zu = false; blatt = C()?.blaetter[0]?.id; }); toast('Vorlage übernommen. Mit Rückgängig kommst du zurück.'); } }));
   }
   /** Einstellungen des ganzen PDFs */
   function pdfTeil(feld, tippen) {
-    if (!E.pdf) return [h('h3', {}, 'PDF'), h('p', { class: 'small soft' }, 'Aufbau wie im Bericht, im Format A4.')];
-    const y = E.pdf, bl = y.blaetter.find((z) => z.id === blatt) || y.blaetter[0], setz = (k) => (w) => aendere(() => { y[k] = w; }), text = (k, zeilen, platz, n) => (zeilen > 1 ? h('textarea', { rows: zeilen, maxlength: n, placeholder: platz, ...tippen(null, (w) => { y[k] = w; }) }, y[k]) : h('input', { value: y[k], maxlength: n, placeholder: platz, ...tippen(null, (w) => { y[k] = w; }) }));
+    if (!C()) return [];
+    const y = C(), bl = y.blaetter.find((z) => z.id === blatt) || y.blaetter[0], setz = (k) => (w) => aendere(() => { y[k] = w; }), text = (k, zeilen, platz, n) => (zeilen > 1 ? h('textarea', { rows: zeilen, maxlength: n, placeholder: platz, ...tippen(null, (w) => { y[k] = w; }) }, y[k]) : h('input', { value: y[k], maxlength: n, placeholder: platz, ...tippen(null, (w) => { y[k] = w; }) }));
     const logo = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', hidden: true, onchange: tu(async (e) => { const f = e.target.files[0]; if (!f) return; const b = await createImageBitmap(f), m = Math.min(1, 700 / Math.max(b.width, b.height)), c = h('canvas', { width: Math.round(b.width * m), height: Math.round(b.height * m) }); c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); const u = c.toDataURL('image/png'); if (u.length > 390000) throw new Error('Das Logo ist zu groß. Nimm ein einfacheres Bild.'); aendere(() => { y.logo = u; }); }) });
-    return [!mitBrief() && btn('Anschreiben voranstellen', anschreiben, { cls: 'small main', ic: 'brief' }), h('h3', {}, 'Kopf'), seg([['bericht', 'Titel'], ['brief', 'Brief'], ['ohne', 'Ohne']], y.kopf, setz('kopf'), 'Kopf'), y.kopf !== 'ohne' && feld('Überschrift', text('betreff', 1, 'Name und Zeitraum', 160), 'zum Beispiel Stromabrechnung {zeitraum}'), y.kopf === 'brief' && [feld('Absender', text('absender', 3, 'leer: aus den Grunddaten', 400)), feld('Empfänger', text('empfaenger', 4, 'Firma\nStraße\nOrt', 400))],
+    return [vorschlagHinweis(), !mitBrief() && btn('Anschreiben voranstellen', anschreiben, { cls: 'small main', ic: 'brief' }), h('h3', {}, 'Kopf'), seg([['bericht', 'Titel'], ['brief', 'Brief'], ['ohne', 'Ohne']], y.kopf, setz('kopf'), 'Kopf'), y.kopf !== 'ohne' && feld('Überschrift', text('betreff', 1, 'Name und Zeitraum', 160), 'zum Beispiel Stromabrechnung {zeitraum}'), y.kopf === 'brief' && [feld('Absender', text('absender', 3, 'leer: aus den Grunddaten', 400)), feld('Empfänger', text('empfaenger', 4, 'Firma\nStraße\nOrt', 400))],
       h('div', { class: 'two' }, btn(y.logo ? 'Logo ändern' : 'Logo wählen', () => logo.click(), { cls: 'small', ic: 'bilder' }), y.logo && btn('Entfernen', () => setz('logo')(''), { cls: 'small' })), logo,
-      h('h3', {}, 'Seite'), feld('Name im Designer', h('input', { value: bl.name, maxlength: 31, ...tippen(null, (w) => { bl.name = w; maleBlaetter(); }) })), h('div', { class: 'two' }, btn('Verdoppeln', () => aendere(() => { const k = { ...kopie(bl), id: neueId(), name: `${bl.name.slice(0, 24)} Kopie` }; k.bausteine.forEach((z) => { z.id = neueId(); }); y.blaetter.splice(y.blaetter.indexOf(bl) + 1, 0, k); blatt = k.id; }), { cls: 'small' }), btn('Löschen', () => aendere(() => { y.blaetter.splice(y.blaetter.indexOf(bl), 1); blatt = y.blaetter[0].id; }), { cls: 'small danger', disabled: y.blaetter.length < 2 })),
-      h('h3', {}, 'Ganzes PDF'), seg([[false, 'Hochformat'], [true, 'Querformat']], y.quer, setz('quer'), 'Format'), feld('Werte in Tabellen und Diagrammen', seg([['', 'Auto'], ['tag', 'Tage'], ['monat', 'Monate']], y.stufe, setz('stufe'), 'Auflösung')), h('div', { class: 'f' }, 'Farbstreifen oben', h('div', { class: 'efarben' }, [0, 1, 2, 3, 4, 5, 6, 7, 8].map((f) => h('button', { type: 'button', class: 'efarbe', style: f ? `--c:var(--r${f})` : null, 'aria-pressed': String(y.akzent === f), 'aria-label': f ? `Farbe ${f}` : 'Kein Streifen', onclick: () => setz('akzent')(f) })))),
-      feld('Fußzeile', text('fuss', 1, 'Name und Zeitraum', 300)), schalter('Seitenzahlen', null, y.seitenzahl, setz('seitenzahl')), platzhalter(), vorlagenknoepfe(), btn('Wieder wie im Bericht', () => aendere(() => { E.pdf = null; ansicht = false; }), { cls: 'small danger' })];
+      h('h3', {}, 'Seite'), seg([[false, 'Hochformat'], [true, 'Querformat']], Boolean(bl.quer), (k) => aendere(() => { bl.quer = k; }), 'Ausrichtung'), y.blaetter.some((z) => Boolean(z.quer) !== Boolean(bl.quer)) && btn(bl.quer ? 'Alle Seiten quer' : 'Alle Seiten hoch', () => aendere(() => { y.blaetter.forEach((z) => { z.quer = bl.quer; }); }), { cls: 'small' }), bl.quer && bl.bausteine.some((z) => z.typ === 'briefkopf') && h('p', { class: 'small soft' }, 'Für den Fensterumschlag nimm das Hochformat. Nur dafür gelten die Falzmarken der DIN 5008.'), feld('Name im Designer', h('input', { value: bl.name, maxlength: 31, ...tippen(null, (w) => { bl.name = w; maleBlaetter(); }) })), h('div', { class: 'two' }, btn('Verdoppeln', () => aendere(() => { const k = { ...kopie(bl), id: neueId(), name: `${bl.name.slice(0, 24)} Kopie` }; k.bausteine.forEach((z) => { z.id = neueId(); }); y.blaetter.splice(y.blaetter.indexOf(bl) + 1, 0, k); blatt = k.id; }), { cls: 'small' }), btn('Löschen', () => aendere(() => { y.blaetter.splice(y.blaetter.indexOf(bl), 1); blatt = y.blaetter[0].id; }), { cls: 'small danger', disabled: y.blaetter.length < 2 })),
+      h('h3', {}, 'Ganzes PDF'), feld('Werte in Tabellen und Diagrammen', seg([['', 'Auto'], ['tag', 'Tage'], ['monat', 'Monate']], y.stufe, setz('stufe'), 'Auflösung')), h('div', { class: 'f' }, 'Farbstreifen oben', h('div', { class: 'efarben' }, [0, 1, 2, 3, 4, 5, 6, 7, 8].map((f) => h('button', { type: 'button', class: 'efarbe', style: f ? `--c:var(--r${f})` : null, 'aria-pressed': String(y.akzent === f), 'aria-label': f ? `Farbe ${f}` : 'Kein Streifen', onclick: () => setz('akzent')(f) })))),
+      feld('Fußzeile', text('fuss', 1, 'Name und Zeitraum', 300)), schalter('Seitenzahlen', null, y.seitenzahl, setz('seitenzahl')), platzhalter(), vorlagenknoepfe(), E.pdf && btn('Zurück zum Vorschlag', () => aendere(() => { E.pdf = null; V = {}; ansicht = false; }), { cls: 'small danger' })];
   }
+  const vorschlagHinweis = () => !E[modus] && h('p', { class: 'note vhin' }, icon('blitz'), h('span', {}, 'Vorschlag der App, passend zu deinem Bericht. Ändere, was du möchtest. Danach bleibt das Layout, wie du es gestaltest.'));
+  /** Layout einer Vorlage übernehmen, die selbst keines mitbringt */
+  const holeLayout = (n, art) => api('POST', 'api/vorschlag', { entwurf: { ...E, bausteine: n.bausteine }, art }).then(({ layout }) => { if (layout) { E[art] = layout; blatt = C()?.blaetter[0]?.id; male(); } }).catch((e) => toast(e.message, true));
   /** Einstellungen, die es nur in Excel gibt */
   function excelTeil(b, s, feld) {
     const l = [];
@@ -359,12 +389,12 @@ export async function designer(app, { symbole = {}, laden, id, zeitname, spanne,
 
   /* Aufbau und Tasten */
   const tasten = (e) => { if (!(e.metaKey || e.ctrlKey) || document.querySelector('dialog[open]')) return; const k = e.key.toLowerCase(); if (k === 's') { e.preventDefault(); speichere(); } if (e.target.matches('input, textarea')) return; if (k === 'z') { e.preventDefault(); if (e.shiftKey) springe(neu, alt); else springe(alt, neu); } if (k === 'y') { e.preventDefault(); springe(neu, alt); } };
-  const weg = (e) => { if (geaendert()) { e.preventDefault(); e.returnValue = ''; } }, breite = () => { const s = innerWidth < 1000; if (s !== schmal) { schmal = s; aufbau(); male(); } };
+  const weg = (e) => { if (geaendert()) { e.preventDefault(); e.returnValue = ''; } }, breite = () => { const s = innerWidth < 1000; masse(); if (s !== schmal) { schmal = s; aufbau(); male(); } };
   const auf_raeumen = () => { removeEventListener('keydown', tasten); removeEventListener('beforeunload', weg); removeEventListener('resize', breite); app.classList.remove('designer'); app.replaceChildren(); };
   const aufbau = () => fill(app, kopf, ...(schmal ? [mitte, blaetter, unten] : [links, h('div', { class: 'espalte' }, mitte, blaetter), rechts]));
   mitte.addEventListener('click', (e) => { if (e.target === mitte || e.target === flaeche) { wahl = null; maleFlaeche(); maleLeisten(); } });
   addEventListener('keydown', tasten); addEventListener('beforeunload', weg); addEventListener('resize', breite);
   neuG(); api('GET', 'api/werte').then((x) => { baum = x; maleLeisten(); }).catch((e) => toast(e.message, true));
-  zu = X() && !C(); app.classList.add('designer'); auf.add('Auswertung'); aufbau(); male();
+  const ro = new ResizeObserver(masse); ro.observe(flaeche); app.classList.add('designer'); auf.add('Auswertung'); aufbau(); male();
   return auf_raeumen;
 }

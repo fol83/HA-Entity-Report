@@ -25,6 +25,6 @@ export const touren = (T) => Object.fromEntries(Object.entries({
     ['quellen', 'main', 'Ordne zuerst die Messgeräte zu. Der Verbrauch der letzten 30 Tage hilft beim Prüfen.'],
     ['preise', 'main', 'Trag dann die Preise aus deiner letzten Rechnung ein. Neue Preise kannst du mit Stichtag vormerken.'],
     ['grunddaten', 'main', 'Absender, Kontakte und Wohnungen brauchst du nur einmal einzutragen. Anschreiben und Verteilung nutzen sie.'],
-    ['automatik', 'main', 'Zum Schluss kannst du Berichte am Monatsanfang von selbst erstellen lassen.'],
+    ['automatik', 'main', 'Zum Schluss kannst du Berichte von selbst erstellen lassen, wann und für welchen Zeitraum du willst.'],
     ['einrichtung', 'main', 'Hier siehst du, was noch fehlt. Du änderst, was du auswertest, und stellst die Sprache ein.']]],
 }).map(([k, [name, info, l]]) => [k, { name: T(name), info: T(info), schritte: l.map(([geh, auf, text]) => ({ geh, auf, text: T(text) })) }]));

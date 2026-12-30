@@ -7,6 +7,8 @@ Deutsch, [English](#english)
 > **Privates Hobbyprojekt (Vibecoding):** Der größte Teil dieser App stammt von einer KI. Es gibt keine Firma dahinter, keinen Kundendienst und keine Gewähr. [Was das für dich heißt](#hinweise)
 
 <p>
+<img src="docs/zuhause.webp" alt="Mein Zuhause mit Kosten je Monat" width="400">
+<img src="docs/verteilung.webp" alt="Verteilung des Stroms im Haus" width="400">
 <img src="docs/uebersicht.webp" alt="Übersicht der Kosten" width="400">
 <img src="docs/entitaeten.webp" alt="Alle Entitäten mit Suche und Filtern" width="400">
 <img src="docs/neue-auswertung.webp" alt="Assistent für eine neue Auswertung" width="400">
@@ -20,6 +22,8 @@ Alle Bilder zeigen erfundene Daten.
 
 | Bereich | Was sie macht |
 |---|---|
+| Mein Zuhause | Fragen zu Haus, Heizung und Kosten, daraus eine persönliche Übersicht, Entitäten und ein Dashboard |
+| Verteilung im Haus | Flussbild für Strom, Wasser und Gas, ohne doppelt zu zählen |
 | Auswerten | Strom, Gas, Wasser und Ladestrom des Firmenwagens, mit Vorjahr, Hochrechnung und Abschlag |
 | Solaranlage | Eigenverbrauch, Autarkiegrad, Amortisation, Speicher und wann Strom übrig ist |
 | Heizung | Gas, Öl, Pellets, Fernwärme, Wärmepumpe und Elektroöfen im Vergleich |
@@ -29,6 +33,7 @@ Alle Bilder zeigen erfundene Daten.
 | Abrechnen | Kosten nach Fläche, Personen oder Einheiten auf Wohnungen verteilen |
 | Entitäten | alle Entitäten suchen und filtern, Bereiche und Labels prüfen, Batterien, Ausfälle und Laufzeiten |
 | Zählerauswertung | alle Zähler nebeneinander, mit Vorjahr, Verlauf und Erinnerung ans Ablesen |
+| Berichtsautomatik | je Bericht einstellen, wann er kommt und für welchen Zeitraum |
 | Berichtsarchiv | fertige PDF- und Excel-Dateien direkt in der App durchblättern |
 | Dashboard | Berichte als Karte in Home Assistant, mit der [HA Entity Report Card](https://github.com/fol83/HA-Entity-Report-Card) |
 | Berichte | per Ziehen selbst entwerfen, 34 Vorlagen, Anschreiben nach DIN 5008, PDF und Excel |
@@ -95,6 +100,9 @@ Genannte Marken wie Home Assistant oder Excel gehören ihren Inhabern, es besteh
 
 > **Private hobby project (vibe coding):** most of this app was written by an AI. There is no company behind it, no support and no warranty.
 
+- My home: a few questions about your home become a personal overview, entities and a dashboard
+- Distribution at home: flow chart for electricity, water and gas without counting twice
+- Report automation: when and for which period, for each report
 - Electricity, gas, water and charging with last year, projection and instalments
 - Solar system and heating: self-sufficiency, payback, battery, heat pump, oil, gas and electric heaters compared
 - Indoor climate: how often you air the rooms, humidity and estimated mould risk

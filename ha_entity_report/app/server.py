@@ -28,13 +28,17 @@ import karte as karte_
 import klima as klima_
 import kosten as kosten_
 import pdf
+import plaene
 import sicherung
 import symbole
 import vorschau as vorschau_
 import texte
+import topologie
 import sprache
 import vorlagen
+import vorschlag
 import zaehler as zm
+import zuhause
 from daten import AKKU, HEIZ, PV, THEMEN, AB, ABSCHLAG, ENDE, MON, PREISE, TEXTE, Speicher, lade_einstellungen, sichere_einstellungen, zahl
 from daten import datum as als_datum
 from sprache import JETZT, T, zahl_lesen
@@ -56,6 +60,7 @@ en_l = en.Entwuerfe(sp)
 en_l.kosten, en_l.klima = ks, kl
 vl = vorlagen.Vorlagen(en_l)
 ka = karte_.Karten(sp, en_l, vl)
+pl = plaene.Plaene(sp, sichere_einstellungen)
 BILD = asyncio.Lock()
 R = web.RouteTableDef()
 
@@ -147,7 +152,7 @@ def einrichtung():
     if t is None or {"pkw", "mieter"} & set(t):
         s["grunddaten"] = bool(gd.d["absender"]["name"] and gd.d["absender"]["ort"])
     s["bericht"] = any(not e["id"].startswith("std-") for e in en_l.l)
-    return {"schritte": s, "neu": t is None and not alle["strom"] and not sp.e.get("eingerichtet") and not sp.zaehler.l, "karte": not sp.e.get("eingerichtet"), "zaehler": len(sp.zaehler.l), "hand": [{"id": z["id"], "name": z["name"]} for z in sp.zaehler.l], "buchungen": len(ks.l)}
+    return {"schritte": s, "neu": t is None and not alle["strom"] and not sp.e.get("eingerichtet") and not sp.zaehler.l, "karte": not sp.e.get("eingerichtet"), "zuhause": bool(sp.e.get("zuhause")), "zaehler": len(sp.zaehler.l), "hand": [{"id": z["id"], "name": z["name"]} for z in sp.zaehler.l], "buchungen": len(ks.l)}
 
 
 @R.put("/api/themen")
@@ -215,6 +220,19 @@ async def zaehlerwerte(req):
 async def auswertung(req):
     await sp.lade()
     return web.json_response(sp.auswertung(*spanne(req.query)))
+
+
+@R.get("/api/topologie")
+async def topologie_lesen(req):
+    return web.json_response(await topologie.daten(sp, req.query.get("medium", "strom"), *spanne(req.query)))
+
+
+@R.put("/api/topologie")
+async def topologie_setzen(req):
+    b = await req.json()
+    topologie.aendere(sp, b)
+    sichere_einstellungen(sp.e)
+    return web.json_response(await topologie.daten(sp, b["medium"], *spanne(b)))
 
 
 @R.get("/api/verbraucher")
@@ -374,9 +392,6 @@ async def einstellungen_setzen(req):
         sp.e["absender"] = str(b["absender"])[:400]
     if "ki" in b:
         sp.e["ki"] = str(b["ki"])[:120]
-    if "auto" in b:
-        a = b["auto"]
-        sp.e["auto"] = {**{k: bool(a.get(k)) for k in ("monat", "jahr", "pdf", "xlsx", "melden")}, "bereiche": [x for x in BER if x in a.get("bereiche", [])] or BER, "eigene": [e["id"] for e in en_l.l if e["id"] in a.get("eigene", [])]}
     sichere_einstellungen(sp.e)
     if b.get("quellen") or b.get("anlage"):
         en_l.vergiss()
@@ -439,6 +454,122 @@ async def assistent_(req):
     p = gd.d["parteien"]
     e = en_l.speichere({"name": name, "rubrik": b.get("rubrik") or "Eigene Berichte", "bausteine": l, "pdf": assistent.layout(l, an if b.get("brief") else None), "partei": b.get("partei") or (p[0]["id"] if b.get("art") == "mieter" and p else "")})
     return web.json_response({"entwurf": {"id": e["id"], "name": e["name"]}, "entwuerfe": en_kurz(), "seiten": seiten()})
+
+
+# ---------- Mein Zuhause ----------
+def profil():
+    return sp.e.get("zuhause")
+
+
+def zuhause_wahl():
+    """Was die App zu den Angaben vorschlägt"""
+    p, da = profil(), {e["name"].lower() for e in en_l.l}
+    namen = {v["id"]: v for v in vl.liste()}
+    l = [{"id": k, "name": v["name"], "grund": g, "fehlt": v["fehlt"], "da": v["name"].lower() in da} for k, g in zuhause.berichte(p, sp.quellen()) if (v := namen.get(f"fertig-{k}"))]
+    return {"berichte": l, "entitaeten": [v[0] for v in zuhause.ENT.values()]}
+
+
+@R.get("/api/zuhause")
+async def zuhause_lesen(req):
+    await sp.lade()
+    p, a, o = profil(), sp.e["anlage"], gd.d["objekt"]
+    kat = [{"id": k, "name": v[0], "ic": v[1], "farbe": v[2], "umlage": bool(v[3])} for k, v in zuhause.KOSTEN.items()]
+    if not p:  # Was die App schon weiß, ist beim ersten Mal vorausgefüllt
+        t, q = sp.e.get("themen") or [], sp.quellen()
+        erst = [{"id": "", "art": k, "name": v[0], "betrag": b["betrag"], "takt": b["takt"], "termin": ""} for k, v in zuhause.KOSTEN.items() for b in ks.l if b["kategorie"] == v[0] and not b["stelle"] and b["takt"] in zuhause.JAHR][:20]
+        return web.json_response({"profil": None, "katalog": kat, "vorgabe": {"flaeche": o["flaeche"], "personen": o["personen"], "heiz": [x for x in HEIZ if x in t or x in q or x == "wp" and "wp_strom" in q], "pv": {"an": "pv" in q or "pv" in t, "kwp": a["kwp"]}, "akku": {"an": "akku" in t, "kwh": a["akku_kwh"]}, "rolle": "vermieter" if gd.d["parteien"] else "", "kosten": erst, "strom": {"firma": "pkw" in q}, "wasser": {"garten": "garten" in q}}})
+    von, bis = spanne(req.query)
+    return web.json_response({"profil": p, "katalog": kat, "bild": await zuhause.uebersicht(en_l, p, von, bis), "wahl": zuhause_wahl(), "dashboard": sp.e.get("zuhause_dashboard") or ""})
+
+
+@R.put("/api/zuhause")
+async def zuhause_speichern(req):
+    """Angaben speichern und in Grunddaten, Anlage, Kosten und Themen übernehmen"""
+    p = zuhause.pruefe(await req.json(), profil())
+    if not p["rolle"] or not p["art"]:
+        raise Eingabe("Sag noch, wie du wohnst.")
+    weg = {k["buchung"] for k in (profil() or {}).get("kosten", []) if k["buchung"]} - {k["buchung"] for k in p["kosten"]}
+    for i in weg:
+        ks.loesche(i)
+    zuhause.buche(p, ks)
+    sp.e["zuhause"] = p
+    if p["flaeche"] or p["personen"]:
+        gd.setze({"objekt": {**gd.d["objekt"], **{k: p[k] for k in ("flaeche", "personen") if p[k]}}})
+    kwp = sum(x["kwp"] or 0 for x in (p["pv"], p["balkon"]) if x["an"])
+    if kwp:
+        sp.e["anlage"]["kwp"] = round(kwp, 3)
+    if p["akku"]["an"] and p["akku"]["kwh"]:
+        sp.e["anlage"]["akku_kwh"] = p["akku"]["kwh"]
+    if sp.e.get("themen") is not None or not sp.quellen():
+        t = zuhause.themen(p, sp.e.get("themen"))
+        sp.e["themen"] = [x for x in THEMEN if x in t]
+    sichere_einstellungen(sp.e)
+    en_l.vergiss()
+    await sp.lade(True)
+    if p["entitaeten"]:
+        await zuhause.melde(en_l, p, True)
+    return web.json_response({"ok": True})
+
+
+@R.post("/api/zuhause/ertrag")
+async def zuhause_ertrag(req):
+    p = zuhause.pruefe({"pv": {**(await req.json()), "an": True}})
+    l = zuhause.soll(p, (await zuhause.ort())[0])
+    return web.json_response({"jahr": round(sum(l)) if l else 0, "monate": [round(x) for x in l or []]})
+
+
+@R.put("/api/zuhause/entitaeten")
+async def zuhause_entitaeten(req):
+    p = profil()
+    if not p:
+        raise Eingabe("Beantworte zuerst die Fragen zu deinem Zuhause.")
+    if (await req.json()).get("an"):
+        w = await zuhause.melde(en_l, p, True)
+        l = await zuhause.kennungen()
+        p["entitaeten"] = True
+    else:
+        await zuhause.raeume_auf()
+        w, l = {}, {}
+        p["entitaeten"] = False
+    sichere_einstellungen(sp.e)
+    return web.json_response({"entitaeten": [{"id": l[k], "name": zuhause.ENT[k][0], "wert": v, "einheit": zuhause.ENT[k][1] or ""} for k, v in w.items() if k in l]})
+
+
+@R.post("/api/zuhause/dashboard")
+async def zuhause_dashboard(req):
+    p = profil()
+    if not p:
+        raise Eingabe("Beantworte zuerst die Fragen zu deinem Zuhause.")
+    if not p["entitaeten"]:
+        await zuhause.melde(en_l, p, True)
+        p["entitaeten"] = True
+    JETZT.set(app_sprache())
+    sp.e["zuhause_dashboard"] = await zuhause.dashboard(sp, p)
+    sichere_einstellungen(sp.e)
+    return web.json_response({"pfad": sp.e["zuhause_dashboard"]})
+
+
+@R.post("/api/zuhause/berichte")
+async def zuhause_berichte(req):
+    """Mehrere passende Vorlagen auf einmal als eigene Berichte anlegen"""
+    ids = [str(x) for x in ((await req.json()).get("ids") or [])][:15]
+    erlaubt = {k for k, _ in zuhause.berichte(profil() or zuhause.pruefe({}), sp.quellen())}
+    n = 0
+    JETZT.set(bericht_sprache())
+    for i in ids:
+        if i not in erlaubt:
+            continue
+        v = vl.hole(f"fertig-{i}")
+        f = vl.ersetze(v, {k: sp.quellen()[w] for k, w in vorlagen.AUS_QUELLE.items() if sp.quellen().get(w)})
+        await sp.lade()
+        f["bausteine"] = en_l.passend(f["bausteine"])
+        uebersetze(vorlagen.alle_bausteine(f))
+        name = T(v["name"])
+        if any(e["name"].lower() == name.lower() for e in en_l.l):
+            continue
+        en_l.speichere({"name": name, "rubrik": "Eigene Berichte", "bausteine": f["bausteine"], "pdf": f["pdf"], "excel": f["excel"]})
+        n += 1
+    return web.json_response({"angelegt": n, "entwuerfe": en_kurz(), "seiten": seiten()})
 
 
 @R.put("/api/eingerichtet")
@@ -638,7 +769,13 @@ async def entitaeten_liste(req):
 # ---------- Selbst entworfene Berichte ----------
 @R.get("/api/werte")
 async def werte(req):
-    return web.json_response(await en_l.baum())
+    l, oben = await en_l.baum(), {**await topologie.eltern(sp), **await topologie.eltern(sp, "wasser")}
+    for g in l:
+        for d in g["geraete"]:
+            for w in d["werte"]:
+                if w["id"] in oben:
+                    w["oben"] = oben[w["id"]]
+    return web.json_response(l)
 
 
 @R.get("/api/entwurf/{id}")
@@ -656,20 +793,17 @@ async def entwurf_speichern(req):
         while any(x["name"].lower() == b["name"].lower() for x in en_l.l):
             b["name"], k = f"{n[:55]} {k}", k + 1
     e = en_l.speichere(b)
-    if b.get("zurueck") is True and b.get("auto") is True and e["id"] not in sp.e["auto"].get("eigene", []):
-        sp.e["auto"]["eigene"] = [*sp.e["auto"].get("eigene", []), e["id"]]
-        sichere_einstellungen(sp.e)
+    if b.get("zurueck") is True and b.get("plaene"):
+        pl.zurueck(b["plaene"], e["id"])
     return web.json_response({"entwurf": e, "entwuerfe": en_kurz(), "seiten": seiten()})
 
 
 @R.delete("/api/entwurf/{id}")
 async def entwurf_weg(req):
-    auto = req.match_info["id"] in sp.e["auto"].get("eigene", [])
     platz = next((n for n, x in enumerate(en_l.l) if x["id"] == req.match_info["id"]), None)
     en_l.loesche(req.match_info["id"])
-    sp.e["auto"]["eigene"] = [x for x in sp.e["auto"].get("eigene", []) if x != req.match_info["id"]]
-    sichere_einstellungen(sp.e)
-    return web.json_response({"platz": platz, "auto": auto, "entwuerfe": en_kurz(), "seiten": seiten()})
+    # Eine zurückgesetzte Standardseite gibt es weiter, ihre Pläne bleiben
+    return web.json_response({"platz": platz, "plaene": [] if req.match_info["id"].startswith("std-") else pl.nimm_weg(req.match_info["id"]), "entwuerfe": en_kurz(), "seiten": seiten()})
 
 
 @R.post("/api/entwurfsdaten")
@@ -701,6 +835,7 @@ async def vorschau(req):
     if von > sp.heute():
         raise Eingabe("Für diesen Zeitraum gibt es noch keine Messwerte.")
     JETZT.set(bericht_sprache(e))
+    e = vorschlag.ergaenze(en_l, e, "pdf")
     D = await eigene_daten(e, von, bis, "pdf")
     def bilder():
         import pypdfium2
@@ -713,6 +848,16 @@ async def vorschau(req):
         return {"seiten": aus, "anzahl": len(d)}
     async with BILD:  # PDFium verträgt nur einen Aufruf zur Zeit
         return web.json_response(await asyncio.to_thread(bilder))
+
+
+@R.post("/api/vorschlag")
+async def vorschlag_(req):
+    """Passendes Layout zum Bericht, wie er gerade im Designer steht"""
+    b = await req.json()
+    art = "excel" if b.get("art") == "excel" else "pdf"
+    e = {**en_l.pruefe({**b["entwurf"], "pdf": None, "excel": None}), "id": str(b["entwurf"].get("id") or "")}
+    JETZT.set(bericht_sprache(e))
+    return web.json_response({"layout": vorschlag.ergaenze(en_l, e, art).get(art)})
 
 
 # ---------- Vorlagen ----------
@@ -821,12 +966,12 @@ async def eigene_daten(e, von, bis, art=""):
     return {**D, "teile": teile, "k": abrechnung.ergebnis(abrechnung.kontext(sp, e["name"], von, bis, e.get("partei", ""), next((b["an"] for b in en.bausteine_von(e, art) if b["typ"] == "briefkopf"), "")), teile.values()), "absender": "\n".join(gd.absender()) or sp.e.get("absender", ""), "seite": "alle" if seite == "uebersicht" else seite, "verbraucher": await sp.verbraucher(von, bis) if geraete else {"geraete": []}}
 
 
-async def erstelle_eigen(i, von, bis, formate, entwurf_=None, partei=None):
+async def erstelle_eigen(i, von, bis, formate, entwurf_=None, partei=None, merk=None):
     e = {**en_l.pruefe(entwurf_), "id": i} if entwurf_ else en_l.hole(i)
     if partei == "alle":  # je Wohnung eine eigene Abrechnung
         aus = []
         for p in gd.d["parteien"]:
-            aus += await erstelle_eigen(i, von, bis, formate, entwurf_, p["id"])
+            aus += await erstelle_eigen(i, von, bis, formate, entwurf_, p["id"], merk)
         return aus
     if partei:
         e = {**e, "partei": partei}
@@ -836,8 +981,12 @@ async def erstelle_eigen(i, von, bis, formate, entwurf_=None, partei=None):
     if not e["bausteine"] and not e.get("excel") and not e.get("pdf"):
         raise Eingabe("Der Bericht ist noch leer.")
     aus = []
+    fertig = {f: vorschlag.ergaenze(en_l, e, "excel" if f == "xlsx" else "pdf") for f in formate}
     for f in formate:
+        e = fertig[f]
         D = await eigene_daten(e, von, bis, "excel" if f == "xlsx" else "pdf")
+        if merk is not None and any((t or {}).get("muster") for t in D["teile"].values()):
+            merk.append(True)
         n = e["name"].replace("Ü", "Ue") if i.startswith("std-") else dateiname(e) + ("-" + zm.slug(gd.partei(partei)["name"]).replace("_", "-") if partei and gd.partei(partei) else "")
         aus += await lege_ab(f"{n}_{zeitkurz(von, bis, D['titel'])}", lambda m: {pdf: entwurf_pdf, excel: entwurf_excel}[m].bericht(sp, e, D), [f])
     return aus
@@ -905,7 +1054,8 @@ async def bericht_neu(req):
     if not fo:
         raise Eingabe("Wähle PDF, Excel oder beides.")
     if b.get("art") == "eigen":
-        return web.json_response({"dateien": await erstelle_eigen(str(b.get("entwurf")), *spanne(b), fo, None, str(b.get("partei") or "") or None)})
+        merk = []
+        return web.json_response({"dateien": await erstelle_eigen(str(b.get("entwurf")), *spanne(b), fo, None, str(b.get("partei") or "") or None, merk), "muster": bool(merk)})
     if b.get("art") != "zaehler" and not ber:
         raise Eingabe("Wähle mindestens einen Bereich.")
     return web.json_response({"dateien": await erstelle(b.get("art"), ber, *spanne(b), fo, b.get("tarife", True))})
@@ -951,6 +1101,7 @@ async def bericht_weg(req):
 def lies_neu():
     """Alle Daten noch einmal aus den Dateien lesen"""
     sp.e = lade_einstellungen()
+    pl.lade()
     gd.__init__()
     ks.__init__()
     kl.__init__(sp)
@@ -989,33 +1140,87 @@ async def start(req):
     return web.FileResponse(STATISCH / "index.html")
 
 
+async def fuehre_aus(p, tag):
+    """Bericht eines Plans erstellen, so als wäre heute der angegebene Tag"""
+    von, bis = plaene.spanne(p, tag)
+    i = p["bericht"]
+    if i == "zaehler":
+        return await erstelle("zaehler", [], bis, bis, p["formate"])
+    if i == "gesamt" or i[4:] in BER and not en_l.seite(i[4:]):
+        return await erstelle("bericht", (p["bereiche"] or BER) if i == "gesamt" else [i[4:]], von, bis, p["formate"])
+    return await erstelle_eigen(i, von, bis, p["formate"], None, p["partei"] or None)
+
+
+async def laufe_plaene():
+    jetzt = datetime.now(sp.tz)
+    for p, t in pl.faellig(jetzt):
+        try:
+            d = await fuehre_aus(p, t.date())
+        except ha.HaFehler as e:  # Home Assistant startet vielleicht gerade: später noch einmal, höchstens einen Tag lang
+            log.warning("Automatischer Bericht nicht möglich: %s", e)
+            if jetzt - t > timedelta(days=1):
+                pl.merke(p, jetzt, ok=False, am=jetzt.isoformat(), text=str(e), dateien=[])
+            continue
+        except Exception as e:
+            log.warning("Automatischer Bericht nicht möglich: %s", e)
+            pl.merke(p, jetzt, ok=False, am=jetzt.isoformat(), text=str(e) if isinstance(e, (Eingabe, zm.Falsch)) else "Das hat nicht geklappt. Einzelheiten stehen im Protokoll der App.", dateien=[])
+            continue
+        pl.merke(p, jetzt, ok=True, am=jetzt.isoformat(), text="", dateien=d)
+        if p["melden"]:
+            JETZT.set(app_sprache())
+            await ha.frage({"type": "call_service", "domain": "persistent_notification", "service": "create", "service_data": {"notification_id": f"auswertungen_{p['id']}", "title": T("Neuer Bericht"), "message": T(f"{', '.join(d)} liegt in der App „HA Entity Report“ unter Berichte bereit.")}})
+
+
+@R.get("/api/plaene")
+async def plaene_lesen(req):
+    jetzt = datetime.now(sp.tz)
+    return web.json_response({"plaene": [pl.zeige(p, jetzt) for p in pl.l], "ordner": str(ORDNER)})
+
+
+@R.post("/api/plaene/probe")
+async def plan_probe(req):
+    """Wann der Plan als Nächstes läuft und was dann drinsteht, ohne ihn zu speichern"""
+    return web.json_response(pl.zeige(plaene.pruefe({"bericht": "gesamt", "formate": ["pdf"], **{k: v for k, v in (await req.json()).items() if k not in ("bericht", "formate")}}), datetime.now(sp.tz)))
+
+
+@R.post("/api/plaene")
+async def plan_speichern(req):
+    jetzt = datetime.now(sp.tz)
+    return web.json_response(pl.zeige(pl.speichere(await req.json(), jetzt), jetzt))
+
+
+@R.delete("/api/plaene/{id}")
+async def plan_weg(req):
+    pl.loesche(req.match_info["id"])
+    return web.json_response({"ok": True})
+
+
+@R.post("/api/plaene/{id}/jetzt")
+async def plan_jetzt(req):
+    """Bericht sofort erstellen, der Plan läuft danach wie vorgesehen weiter"""
+    p = pl.hole(req.match_info["id"])
+    return web.json_response({"dateien": await fuehre_aus(p, sp.heute())})
+
+
 async def automatik(app):
-    """Am 1. des Monats ab 6 Uhr den Bericht für den Vormonat ablegen, im Januar zusätzlich den Jahresbericht."""
+    """Jede Minute nach fälligen Plänen sehen, dazu alle Viertelstunde das Raumklima zählen"""
     async def lauf():
+        runde = -1
         while True:
+            runde += 1
             try:
+                if runde % 15:
+                    await laufe_plaene()
+                    await asyncio.sleep(60)
+                    continue
+                if not runde % 60 and (profil() or {}).get("entitaeten"):
+                    await zuhause.melde(en_l, profil(), runde == 0)
                 if kl.raeume and datetime.now(sp.tz).hour >= 1 or not kl.tage:
                     await kl.zaehle()
-                a, jetzt = sp.e["auto"], datetime.now(sp.tz)
-                if (a["monat"] or a["jahr"]) and jetzt.day <= 5 and (jetzt.day > 1 or jetzt.hour >= 6):
-                    ende = jetzt.date().replace(day=1) - timedelta(1)
-                    for art, an, von in (("monat", a["monat"], ende.replace(day=1)), ("jahr", a["jahr"] and ende.month == 12, ende.replace(month=1, day=1))):
-                        if an and sp.e["zuletzt"].get(art) != ende.isoformat():
-                            fo = [f for f in TYP if a[f]] or ["pdf"]
-                            d = await erstelle("bericht", a["bereiche"], von, ende, fo)
-                            for i in a.get("eigene", []):
-                                try:
-                                    d += await erstelle_eigen(i, von, ende, fo)
-                                except (Eingabe, zm.Falsch) as e:
-                                    log.warning("Eigener Bericht ausgelassen: %s", e)
-                            sp.e["zuletzt"][art] = ende.isoformat()
-                            sichere_einstellungen(sp.e)
-                            log.info("Automatisch erstellt: %s", ", ".join(d))
-                            if a["melden"]:
-                                await ha.frage({"type": "call_service", "domain": "persistent_notification", "service": "create", "service_data": {"notification_id": f"auswertungen_{art}", "title": T("Neuer Bericht"), "message": T(f"{', '.join(d)} liegt in der App „HA Entity Report“ unter Berichte bereit.")}})
+                await laufe_plaene()
             except Exception as e:  # noqa: BLE001 – der nächste Lauf versucht es erneut
                 log.warning("Automatischer Bericht nicht möglich: %s", e)
-            await asyncio.sleep(900)
+            await asyncio.sleep(60)
     async def korrektur():
         while True:
             try:

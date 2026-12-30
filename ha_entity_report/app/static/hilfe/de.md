@@ -10,9 +10,9 @@ Das Menü von oben nach unten:
 | Suchen | springt zu jeder Seite, jedem Bericht und jeder Entität, auch mit Strg + K |
 | Neue Auswertung | der Assistent führt dich zum fertigen Bericht |
 | Entitäten zuordnen | alle Entitäten suchen, prüfen und in Berichte oder auf Messgeräte ziehen |
-| Auswertungen | Übersicht, Strom, Solaranlage, Heizung, Gas, Wasser, Firmenwagen, Raumklima, Kosten |
+| Auswertungen | Mein Zuhause, Übersicht, Strom, Solaranlage, Heizung, Gas, Wasser, Firmenwagen, Raumklima, Kosten |
 | Meine Berichte | deine eigenen Berichte, mit passendem Zeichen |
-| Meine Zähler | Zählerauswertung und Zähler ablesen |
+| Meine Zähler | Zählerauswertung, Verteilung im Haus und Zähler ablesen |
 | Berichte | erstellen, Berichtsarchiv, Berichtsautomatik, Entity Report Card |
 | Einstellungen | Einrichtung, Grunddaten, Messgeräte, Preise |
 
@@ -25,6 +25,8 @@ Das Fragezeichen oben rechts hilft dir auf jeder Seite weiter: Es zeigt dir die 
 
 | Funktion | Was sie macht |
 |---|---|
+| Mein Zuhause | was Wohnen im Monat kostet, mit Übersicht, Entitäten und Dashboard passend zu deinem Haus |
+| Verteilung im Haus | welcher Zähler hinter welchem sitzt, ohne doppelt zu zählen |
 | Kosten und Verbrauch | Strom, Gas, Wasser und Abwasser je Tag, Monat oder Jahr |
 | Vergleich mit dem Vorjahr | nur über Tage, für die es in beiden Jahren Werte gibt |
 | Hochrechnung | erwartete Kosten bis zum Ende des Zeitraums, mit Nachzahlung oder Guthaben |
@@ -58,7 +60,7 @@ Das Fragezeichen oben rechts hilft dir auf jeder Seite weiter: Es zeigt dir die 
 | Excel | eigene Blätter mit echten Diagrammen und Summenformeln |
 | Baukasten | Berichte aus Kapiteln zusammenstellen, 5 Layouts für PDF und 3 für Excel |
 | Vorlagen | 34 fertige Auswertungen und Abrechnungen, eigene speichern und weitergeben |
-| Berichtsautomatik | Berichte am Monatsanfang von selbst |
+| Berichtsautomatik | je Bericht einstellen, wann er kommt und für welchen Zeitraum |
 
 ## [einrichtung] Erste Einrichtung
 Beim ersten Öffnen wählst du aus, was dich interessiert. Daraus entsteht dein Plan mit einem Schritt je Punkt. Beim Strom geht es zum Beispiel so weiter:
@@ -118,6 +120,22 @@ Unter **Einstellungen, Einrichtung** änderst du die Auswahl jederzeit. Abgewäh
 - Abrechnung für Mieter erstellen, sie muss spätestens zwölf Monate nach Ende des Zeitraums ankommen
 
 # Auswerten
+
+## [zuhause] Mein Zuhause
+Unter **Auswertungen, Mein Zuhause** beantwortest du ein paar Fragen: Eigentum oder Miete, Art des Gebäudes, Heizung, Stromtarif, Solaranlage, Speicher, Wasser und laufende Kosten. Daraus entsteht deine persönliche Übersicht mit einem Haus, das aussieht wie deins.
+
+![Mein Zuhause mit allen Wohnkosten](bilder/de/zuhause.webp)
+
+- **Wohnkosten:** Energie, Wasser und feste Kosten zusammen, je Monat, je m² und je Person
+- **Heizwärme:** dein Verbrauch je m², eingeordnet nach den Klassen des Energieausweises
+- **Heizen mit Holz:** Preis je kWh Wärme, mit und ohne deine Zeit
+- **Solaranlage:** gemessener Ertrag im Vergleich zum üblichen. Der ist geschätzt aus Leistung, Ausrichtung, Neigung und dem Standort in Home Assistant. Mit den Anschaffungskosten unter „Preise“ siehst du auch, wann sie bezahlt ist.
+- **Termine:** zum Beispiel Schornsteinfeger, Wartung und Vertragsende. Den Termin trägst du bei den laufenden Kosten über das Kalenderzeichen ein.
+- **Passende Berichte:** Die App schlägt Vorlagen vor, die zu deinem Haus passen, und legt sie auf einmal an.
+
+Laufende Kosten übernimmt die App auch auf die Seite „Kosten“. Hast du dort schon eine gleiche Kostenart eingetragen, bleibt deine Eintragung stehen.
+
+**In Home Assistant:** Auf Wunsch legt die App Kennzahlen als Entitäten an, zum Beispiel Wohnkosten je Monat, Energieklasse und Autarkiegrad. Dafür muss die MQTT-Integration laufen. „Dashboard anlegen“ baut daraus ein eigenes Dashboard „Mein Zuhause“ mit den Karten von Home Assistant.
 
 ## [auswerten] Strom, Gas und Wasser
 - **Zeitraum:** oben Monat, Jahr oder frei. Die Pfeile blättern.
@@ -198,7 +216,7 @@ Unter „Entitäten zuordnen“ steht alles, was Home Assistant kennt, mit Berei
 - **Verlauf:** Tipp eine Entität an. Zahlen erscheinen als Diagramm, Schalter und Kontakte mit Dauer und Anzahl der Wechsel.
 - **Eigener Bericht:** Aus einer Entität mit Langzeitstatistik wird mit einem Tipp ein Bericht mit Diagramm und Tabelle.
 - **Einfügen und zuordnen:** Am PC stehen links deine Berichte und Messgeräte. Zieh eine Entität auf einen Bericht, auf ein einzelnes Diagramm darin oder auf einen Messgeräte-Platz. Klappst du einen Bericht auf, fügt das Plus neben einer Entität sie dort direkt ein. Am Handy tippst du auf das Plus oder hältst die Zeile kurz gedrückt und ziehst sie.
-- **Für Berichte nutzbar:** Einfügen lässt sich alles, was Home Assistant in der Langzeitstatistik führt. Diese Zeilen haben einen Griff.
+- **Für Berichte nutzbar:** In Berichte passt alles, was Home Assistant in der Langzeitstatistik führt. Die Liste zeigt am Anfang nur diese Entitäten. Ziehst du eine andere, bietet die App die passenden Werte desselben Geräts an.
 - **Liste ausgeben:** Die gefilterte Liste gibt es als PDF und Excel, zum Beispiel als Bestandsliste fürs Haus.
 
 ![Alle Entitäten mit Suche und Filtern](bilder/de/entitaeten.webp)
@@ -233,6 +251,19 @@ Der Zähler erscheint in Home Assistant als Gerät mit Bereich und Label. Seine 
 **Kontrollablesung:** Wähl beim Zähler einen Sensor zum Vergleich. Ab der zweiten Ablesung siehst du, wie stark er abweicht.
 
 **Korrigierter Sensor:** Schalte ihn beim Zähler ein, wenn ein Sensor abweicht. Die App legt dann in Home Assistant einen zweiten Sensor an. Er zählt mit dem Original weiter, gleicht die gemessene Abweichung aus und stimmt nach jeder Ablesung wieder. Das Original bleibt unverändert. Im Energie-Dashboard kannst du den korrigierten Sensor auswählen.
+
+## [topologie] Verteilung im Haus
+Manche Sensoren sitzen hinter anderen: Die Steckdose am Kühlschrank hängt am Stromkreis Küche, und der hängt am Hauptzähler. Zählt man alle zusammen, ist der Kühlschrank doppelt drin. Unter **Meine Zähler, Verteilung im Haus** legst du fest, welcher Zähler hinter welchem sitzt.
+
+![Verteilung im Haus](bilder/de/topologie.webp)
+
+- **Ausgangspunkt** sind die Einzelgeräte aus dem Energie-Dashboard von Home Assistant, auch mit ihrer Zuordnung zu übergeordneten Geräten.
+- **Zuordnen:** Zieh einen Zähler auf den, hinter dem er sitzt. Am Handy hältst du ihn kurz gedrückt oder tippst auf das Listenzeichen.
+- **Vorschläge:** Passen Name oder Bereich zu einem Stromkreis, schlägt die App die Zuordnung vor. Sie prüft vorher, ob die Messwerte dazu passen.
+- **Verteilung:** Für eine Unterverteilung ohne eigenen Zähler legst du eine Verteilung an. Sie fasst alles dahinter zusammen.
+- **Nicht einzeln gemessen** ist der Rest, den kein nachgelagerter Zähler erfasst.
+
+Die Seite gibt es für Strom, Wasser und Gas. Die Zuordnung gilt auch für „Wer verbraucht was?“ und den Stromfresser-Bericht. Am Energie-Dashboard selbst ändert die App nichts.
 
 ## [zaehlerwerte] Zählerauswertung
 Unter **Meine Zähler, Zählerauswertung** stehen alle Zähler nebeneinander: die von Hand abgelesenen und die zugeordneten Messgeräte. Jede Karte zeigt den Verbrauch im gewählten Jahr, den Vergleich zum Vorjahr und die Monate als Säulen.
@@ -308,14 +339,20 @@ Die Karte übernimmt Farben und Schrift deines Designs und lädt die Werte alle 
 Links stehen Bausteine und die Werte deiner Geräte, in der Mitte die Fläche, rechts die Einstellungen.
 
 1. Einen Baustein auf die Fläche ziehen, zum Beispiel „Säulen“.
-2. Werte auf den Baustein ziehen. Am Handy hältst du dafür kurz gedrückt, antippen geht auch.
+2. Ein Gerät oder einen einzelnen Wert auf die Fläche ziehen. Am Handy hältst du dafür kurz gedrückt, antippen geht auch.
 3. Den Baustein antippen und rechts einstellen.
+
+**Ganze Geräte ziehen:** Hat ein Gerät mehrere Werte, fragt die App, welchen du brauchst. Ziehst du danach ein weiteres Gerät in dasselbe Diagramm, nimmt sie von selbst den passenden Wert.
 
 In der Geräteliste steht neben jeder Entität ihr aktueller Wert. Über „Filter“ grenzt du sie nach Bereich, Label und Integration ein.
 
 Jede Änderung wird von selbst gespeichert. Oben stehen Rückgängig und Wiederholen.
 
-Der Designer hat drei Schritte: **Bericht**, **PDF** und **Excel**. Was du im Bericht änderst, kommt auch in PDF und Excel an. Was du dort selbst angepasst hast, bleibt stehen. „An den Bericht angleichen“ holt den Stand aus dem Bericht zurück.
+Der Designer hat drei Schritte: **Bericht**, **PDF** und **Excel**. Für PDF und Excel schlägt die App immer ein passendes Layout vor. Es folgt deinem Bericht, bis du selbst etwas daran änderst. „Zurück zum Vorschlag“ stellt es wieder her.
+
+**Hoch- oder Querformat** stellst du für jede PDF-Seite einzeln ein oder mit einem Tipp für alle.
+
+Was du im Bericht änderst, kommt auch in PDF und Excel an. Was du dort selbst angepasst hast, bleibt stehen. „An den Bericht angleichen“ holt den Stand aus dem Bericht zurück.
 
 | Taste | Wirkung |
 |---|---|
@@ -350,6 +387,7 @@ Zähler gehen mit ihrem Verbrauch im Zeitraum ein, Messwerte wie Temperatur oder
 ## [brief] Anschreiben mit Briefkopf
 Im Schritt „PDF“ setzt „Anschreiben voranstellen“ eine erste Seite vor den Bericht: Briefkopf, Text und Grußformel.
 
+- Bis du eigene Adressen einträgst, stehen dort **Musteradressen**. Die App weist dich beim Export darauf hin.
 - **Absender** stammt aus den Grunddaten, den **Empfänger** wählst du aus deinen Kontakten.
 - Der Briefkopf folgt den Maßen der **DIN 5008**. Form B lässt oben mehr Platz, Form A mehr Platz für Text. Beide passen in Fensterumschläge.
 - Links stehen Falzmarken und eine Lochmarke. Druck in Originalgröße, ohne „An Seite anpassen“.
@@ -363,7 +401,7 @@ Wörter in geschweiften Klammern füllt die App aus, zum Beispiel `{zeitraum}`, 
 **Verwende nur Sätze, die auf deinen Fall zutreffen.** Die Texte sind keine Steuer- oder Rechtsberatung.
 
 ## [excel] Excel gestalten
-Ohne eigenes Layout sieht die Datei aus wie der Bericht. Mit „Excel gestalten“ legst du Blätter an und ziehst Bausteine darauf. Nur in Excel gibt es Trendlinien, Datenbalken, Farbverläufe, Filter und Minidiagramme.
+Die App schlägt Blätter mit Übersicht, Einzelwerten und Vergleich vor. Du kannst alles ändern, Blätter ergänzen und Bausteine darauf ziehen. Nur in Excel gibt es Trendlinien, Datenbalken, Farbverläufe, Filter und Minidiagramme.
 
 Diagramme und Summen sind echt. Du kannst also in Excel weiterrechnen.
 
@@ -438,7 +476,15 @@ Mit diesen Sensoren rechnen die Standardseiten. Am PC ziehst du ein Gerät auf d
 Gibt es in Home Assistant passende Helfer, benutzt die App diese. Sonst speichert sie die Preise selbst.
 
 ## [automatik] Berichte von selbst
-Unter **Berichte, Berichtsautomatik** erstellt die App am 1. des Monats ab 6 Uhr den Bericht für den Vormonat, im Januar auch den Jahresbericht. Auf Wunsch meldet sich Home Assistant, sobald er fertig ist.
+Jeder Bericht kann einen eigenen Zeitplan haben. Tipp dafür oben auf die Uhr, in Auswertungen genauso wie in eigenen Berichten.
+
+![Berichtsautomatik](bilder/de/automatik.webp)
+
+- **Wie oft:** täglich, wöchentlich, monatlich, je Quartal, je Halbjahr oder jährlich, mit Tag und Uhrzeit
+- **Welcher Zeitraum:** zum Beispiel der letzte volle Monat, das laufende Jahr oder die letzten 12 Monate
+- **Format:** PDF, Excel oder beides, bei Nebenkosten auch für jede Wohnung eine eigene Datei
+
+Unter **Berichte, Berichtsautomatik** stehen alle Pläne mit dem nächsten Termin. Dort änderst du sie, schaltest sie aus oder erstellst den Bericht sofort. Verpasst die App einen Termin, weil Home Assistant aus war, holt sie ihn nach. Auf Wunsch meldet sich Home Assistant, sobald ein Bericht fertig ist.
 
 ## [sprache] Sprache
 Die App folgt der Sprache von Home Assistant. Unter **Einstellungen, Einrichtung** stellst du sie fest ein, dazu getrennt die Sprache der Berichte. Im Designer kannst du die Sprache auch für einen einzelnen Bericht wählen, zum Beispiel für einen englischsprachigen Mieter.

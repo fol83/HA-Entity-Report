@@ -469,12 +469,14 @@ class Speicher:
     # ---------- Stromverbraucher ----------
     async def verbraucher(self, von, bis):
         prefs, ger, ent, ber = await ha.frage({"type": "energy/get_prefs"}, {"type": "config/device_registry/list"}, {"type": "config/entity_registry/list"}, {"type": "config/area_registry/list"})
-        l = prefs.get("device_consumption", [])
-        if not l:
+        import topologie  # baut auf dieser Datei auf
+        st = topologie.struktur(self, prefs)
+        ids = [i for i in st if i[:2] != "v:"]
+        if not ids:
             return {"geraete": [], "bereiche": []}
         ende = min(bis, self.heute()) + timedelta(1)
         iso = lambda d: datetime(d.year, d.month, d.day, tzinfo=self.tz).isoformat()
-        stat = (await ha.frage({"type": "recorder/statistics_during_period", "start_time": iso(von), "end_time": iso(ende), "statistic_ids": [x["stat_consumption"] for x in l],
+        stat = (await ha.frage({"type": "recorder/statistics_during_period", "start_time": iso(von), "end_time": iso(ende), "statistic_ids": ids,
                                 "period": "month" if von.day == 1 and (bis + timedelta(1)).day == 1 else "day", "types": ["change"], "units": {"energy": "kWh"}}))[0]
         dev = {d["id"]: d for d in ger}
         en = {e["entity_id"]: e for e in ent}
@@ -482,15 +484,13 @@ class Speicher:
         def bereich(i):
             e = en.get(i, {})
             return area.get(e.get("area_id") or dev.get(e.get("device_id"), {}).get("area_id")) or "Ohne Bereich"
-        kwh = {x["stat_consumption"]: sum(max(0, r.get("change") or 0) for r in stat.get(x["stat_consumption"], [])) for x in l}
-        name = {x["stat_consumption"]: x.get("name") or (self.S.get(x["stat_consumption"], {}).get("attributes") or {}).get("friendly_name", x["stat_consumption"]) for x in l}
-        eltern = {x["stat_consumption"]: x.get("included_in_stat") for x in l}
-        g = [{"name": name[i], "kwh": round(v, 3), "bereich": bereich(i), "in": name.get(eltern[i])} for i, v in kwh.items() if v > 0.0005]
-        # Je Bereich zählt ein Stromkreis nur mit dem Rest, der nicht schon einzeln gemessen ist
-        rest = dict(kwh)
-        for i, e in eltern.items():
-            if e in rest:
-                rest[e] -= kwh[i]
+        kwh = {i: sum(max(0, r.get("change") or 0) for r in stat.get(i, [])) for i in ids}
+        # Ein Zähler, hinter dem weitere sitzen, zählt nur mit dem Rest, der nicht schon einzeln gemessen ist
+        rest, _ = topologie.rest(st, kwh)
+        hat = {e for _, e in st.values() if e}
+        name = {i: st[i][0] for i in st}
+        g = [{"name": f"{name[i]}, Rest" if i in hat else name[i], "kwh": round(rest[i], 3), "bereich": bereich(i), "in": name.get(st[i][1])} for i in ids if rest[i] > max(0.0005, 0.01 * kwh[i] if i in hat else 0)]
+        rest = {i: rest[i] for i in ids}
         b = {}
         for i, v in rest.items():
             b[bereich(i)] = b.get(bereich(i), 0) + max(0, v)
