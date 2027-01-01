@@ -6,7 +6,7 @@ export const TAKT = [['tag', 'Täglich'], ['woche', 'Wöchentlich'], ['monat', '
 const WTAG = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
 const ZEIT = { gestern: 'Der Tag davor', vorwoche: 'Die letzte volle Woche', tage30: 'Die letzten 30 Tage', vormonat: 'Der letzte volle Monat', monat_bisher: 'Der laufende Monat', vorquartal: 'Das letzte volle Quartal', vorhalbjahr: 'Das letzte volle Halbjahr', monate12: 'Die letzten 12 Monate', vorjahr: 'Das letzte volle Jahr', jahr_bisher: 'Das laufende Jahr' };
 const VORGABE = { tag: 'gestern', woche: 'vorwoche', monat: 'vormonat', quartal: 'vorquartal', halbjahr: 'vorhalbjahr', jahr: 'vorjahr' };
-const neuer = () => ({ takt: 'monat', wochentag: 0, tag: 1, stunde: 6, minute: 0, zeitraum: 'vormonat', formate: ['pdf'], melden: true, an: true, partei: '', bereiche: ['strom', 'gas', 'wasser', 'pkw'] });
+const neuer = () => ({ takt: 'monat', wochentag: 0, tag: 1, stunde: 6, minute: 0, zeitraum: 'vormonat', formate: ['pdf'], melden: true, detail: true, an: true, partei: '', bereiche: ['strom', 'gas', 'wasser', 'pkw'] });
 const zwei = (n) => String(n).padStart(2, '0'), uhr = (p) => `${zwei(p.stunde)}:${zwei(p.minute)}`;
 const wann = (s) => new Date(s).toLocaleString(LOCALE, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 /** „Monatlich am 1. um 06:00 Uhr“ */
@@ -27,7 +27,7 @@ export function planSheet(alt, { name, berichte, parteien = [], bereiche = [], f
         feld('Uhrzeit', h('input', { type: 'time', value: uhr(p), onchange: (e) => { const [s, m] = (e.target.value || '06:00').split(':').map(Number); p.stunde = s; p.minute = m; probe(); } }))),
       p.bericht !== 'zaehler' && feld('Welcher Zeitraum?', wahl(Object.entries(ZEIT), p.zeitraum, (w) => { p.zeitraum = w; selbst = true; }, 'Zeitraum')),
       parteien.length > 0 && p.bericht && /^[0-9a-f]{8}$/.test(p.bericht) && feld('Wohnung', wahl([['', 'Wie im Bericht eingestellt'], ...(parteien.length > 1 ? [['alle', `Alle ${parteien.length}, je eine Datei`]] : []), ...parteien.map((x) => [x.id, x.name])], p.partei, (w) => { p.partei = w; }, 'Wohnung')),
-      h('div', { class: 'f' }, 'Format', h('div', { class: 'wahl' }, haken(p.formate, 'pdf', 'PDF'), haken(p.formate, 'xlsx', 'Excel'))), schalter('In Home Assistant melden', 'Mitteilung, sobald der Bericht fertig ist', p.melden, (w) => { p.melden = w; }), h('h3', {}, 'Nächster Bericht'), blick); probe();
+      h('div', { class: 'f' }, 'Format', h('div', { class: 'wahl' }, haken(p.formate, 'pdf', 'PDF'), haken(p.formate, 'xlsx', 'Excel'))), /^(gesamt|std-(strom|gas|wasser))$/.test(p.bericht) && schalter('Ausführlich mit Detailseiten', 'Erklärt Änderungen und vergleicht Jahre, Abschläge und Wochentage', p.detail, (w) => { p.detail = w; }), schalter('In Home Assistant melden', 'Mitteilung, sobald der Bericht fertig ist', p.melden, (w) => { p.melden = w; }), h('h3', {}, 'Nächster Bericht'), blick); probe();
   }
   mal();
   const d = sheet(name ? `Automatisch: ${name}` : p.id ? 'Automatik ändern' : 'Neue Automatik', box, btn('Speichern', tu(async () => { await api('POST', 'api/plaene', p); d.close(); toast('Gespeichert, die App erstellt den Bericht ab jetzt von selbst'); await fertig?.(); }), { cls: 'main wide' }),

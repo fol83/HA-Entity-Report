@@ -548,10 +548,19 @@ ARTEN = {
 }
 
 
+def _einblick():
+    import einblick  # baut auf dieser Datei auf
+    themen = {"verteilung": ["strom"], "temperatur": ["gas"], "ausblick": ["strom", "gas", "wasser"]}
+    return {k: (n, themen.get(k, ["strom", "wasser", *HEIZ]), f, {"verteilung": [("strom",)], "temperatur": [("gas",), ("temperatur", "temperatur2")]}.get(k, [])) for k, (n, f) in einblick.ARTEN.items()}
+
+
+ARTEN |= _einblick()
+
+
 async def rechne(en, art, von, bis):
     await en.sp.lade()
     r = await ARTEN[art][2](en, von, bis)
-    return {"karten": [], "hinweise": [], "tabelle": None, "diagramm": None, "fehlt": "", **r}
+    return {"karten": [], "hinweise": [], "tabelle": None, "diagramm": None, "bruecke": None, "fehlt": "", **r}
 
 
 def vorschlaege(prefs, namen, da):

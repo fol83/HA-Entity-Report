@@ -40,6 +40,11 @@ def marke(k, kurz=False):
     """2026-11 → November 2026 oder 11/26, 2026-11-05 → 05.11.2026 oder 05."""
     if k[:1] == "h":  # Stunde des Tages
         return str(int(k[1:])) if kurz else f"{int(k[1:])} bis {int(k[1:]) + 1} Uhr"
+    if k[:1] == "w":  # Wochentag
+        t = ("Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag")[int(k[1:])]
+        return t[:2] if kurz else t
+    if len(k) == 4:
+        return k
     if len(k) == 7:
         return f"{k[5:]}/{k[2:4]}" if kurz else f"{MON[int(k[5:]) - 1]} {k[:4]}"
     return k[8:] + "." if kurz else datum(k)

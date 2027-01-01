@@ -373,6 +373,7 @@ class Speicher:
             rest += self.z.get("garten", {}).get(d) or 0
             abzug[d] = max(0.0, min(rest, self.z.get("wasser", {}).get(d) or 0))
             rest -= abzug[d]
+        self.abzug = abzug
         self.satz = {d: tageswert(d, {**{k: v.get(d) for k, v in self.z.items()}, "abzug": abzug.get(d)}, self.P, self.erst, self.dc(), self.e["optionen"]) for d in tage(anfang, self.heute())}
 
     # ---------- Auswertung ----------

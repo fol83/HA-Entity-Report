@@ -7,7 +7,8 @@ from xlsxwriter.utility import xl_col_to_name, xl_rowcol_to_cell as zelle
 from entwurf import FARBEN, RNAME, rechnung, schluessel
 from excel import Mappe, tag_oder_monat
 from abrechnung import fuelle
-from form import de, kennzahlen
+from einblick import achsentext, grundlinie
+from form import de, kennzahlen, marke
 
 MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"]
 SPALTE = {"summe": 2, "mittel": 3, "min": 4, "max": 5, "stand": 6, "alt": 7}
@@ -292,31 +293,96 @@ def klima(m, sp, s, b, r, c, br, x, D):
     return z + 1 - r
 
 
+def zahl(t, f):
+    """Zahlen aus Auswertungen bleiben in Excel Zahlen, mit Einheit und Vorzeichen im Zellenformat"""
+    if not hasattr(t, "zahl"):
+        return t, f
+    n = t.split(" ")[0]
+    st = len(n) - max(n.rfind("."), n.rfind(",")) - 1 if t.einheit in ("€", "%") or "/" in t.einheit or abs(t.zahl) < 1000 and max(n.rfind("."), n.rfind(",")) > 0 else 0
+    st = st if max(n.rfind("."), n.rfind(",")) > 0 and not (st == 3 and t.einheit != "m³") else 0
+    z = "#,##0" + ("." + "0" * st if st else "") + f' "{t.einheit}"'
+    return t.zahl, {**f, "num_format": f"+{z};-{z};{z}" if t[:1] in "+-" else z}
+
+
+def setze(s, d, r, c, br, einheit, legende, ab=0):
+    d.set_title({"none": True})
+    d.set_x_axis({"num_font": SCHRIFT, "text_axis": True})
+    d.set_y_axis({**({"min": ab} if ab else {}), "name": einheit, "name_font": {**SCHRIFT, "bold": False}, "num_format": "General", "major_gridlines": {"visible": True, "line": {"color": "#DCDCE2"}}, "line": {"none": True}, "num_font": SCHRIFT})
+    d.set_legend({"position": "bottom", "font": SCHRIFT} if legende else {"none": True})
+    d.show_hidden_data()
+    d.set_size({"width": br * PX - 10, "height": 14 * ZEILE - 6})
+    s.insert_chart(r, c, d, {"y_offset": 4})
+
+
+def bruecke(m, s, l, z, c, br):
+    """Vom Vorjahr zu heute als schwebende Säulen. Die Hilfswerte stehen in ausgeblendeten Spalten."""
+    h, stand = 30, 0
+    for i, (n, v, ganz) in enumerate(l):
+        unten = 0 if ganz else min(stand, stand + v)
+        stand = v if ganz else stand + v
+        for k, w in enumerate((T(n), unten, v if ganz else 0, v if not ganz and v > 0 else 0, -v if not ganz and v < 0 else 0)):
+            s.write(z + i, h + k, round(w, 2) if k else w)
+    s.set_column(h, h + 4, None, None, {"hidden": True})
+    d = m.w.add_chart({"type": "column", "subtype": "stacked"})
+    for k, n, f in ((1, "", None), (2, "Gesamt", GRAU), (3, "Mehr", "#C0322B"), (4, "Weniger", "#1F8A4C")):
+        d.add_series({"name": T(n) or " ", "categories": [s.get_name(), z, h, z + len(l) - 1, h], "values": [s.get_name(), z, h + k, z + len(l) - 1, h + k], "fill": {"color": f} if f else {"none": True}, "gap": 60, **({"data_labels": {"value": True, "num_format": '#,##0.00 "€";;', "font": {**SCHRIFT, "bold": True, "color": "#FFFFFF"}}} if f else {})})
+    setze(s, d, z, c, br, "€", False, grundlinie(l))
+    if achsentext(l):
+        s.write_string(z + 14, c, achsentext(l), m.f(font_color=GRAU, font_size=9))
+    return z + 15 + bool(achsentext(l))
+
+
+def detailblatt(m, sp, name, zeitraum, stand, l):
+    """Alle Detailauswertungen eines Bereichs auf einem Blatt"""
+    if not l:
+        return
+    s = m.blatt(f"{name} Details", f"{name} im Detail {zeitraum}", stand)
+    s.set_column(0, 11, 12.5)
+    s.fit_to_pages(1, 0)
+    z = 3
+    for i, (titel, d) in enumerate(l):
+        s.write(z, 0, titel, m.f(bold=True, font_size=13))
+        s.set_row(z, 22)
+        z += 2 + analyse(m, sp, s, {"id": i}, z + 1, 0, 12, None, {"teile": {i: d}})
+
+
 def analyse(m, sp, s, b, r, c, br, x, D):
     d, z = D["teile"][b["id"]], r
     if d["fehlt"]:
         s.write_string(z, c, d["fehlt"], m.f(font_color=GRAU))
         return 1
     for a, w, u in d["karten"]:
-        zeile(m, s, z, c, [(4, a, {}), (3, w, {"bold": True, "align": "right"}), (5, u, {"font_color": GRAU, "indent": 1})])
+        zeile(m, s, z, c, [(4, a, {}), (3, *zahl(w, {"bold": True, "align": "right"})), (5, u, {"font_color": GRAU, "indent": 1})])
         z += 1
     g = d["diagramm"]
     if g:
         n = len(g["reihen"])
-        zeile(m, s, z, c, [(3, "Stunde" if g["keys"][0][0] == "h" else "Monat", {}), *[(3, f"{t} in {g['einheit']}", {"align": "right"}) for t, _, _ in g["reihen"]]], **KOPF)
+        je = 3 if n < 4 else max(1, 9 // n)
+        art = "Stunde" if g["keys"][0][0] == "h" else "Wochentag" if g["keys"][0][0] == "w" else "Jahr" if len(g["keys"][0]) == 4 else "Monat"
+        name = lambda k: f"{int(k[1:])} Uhr" if k[0] == "h" else marke(k) if k[0] == "w" or len(k) == 4 else MONATE[int(k[5:]) - 1]
+        zeile(m, s, z, c, [(3, art, {}), *[(je, f"{t} in {g['einheit']}", {"align": "right"}) for t, _, _ in g["reihen"]]], **KOPF)
+        a = z + 1
         for i, k in enumerate(g["keys"]):
             z += 1
-            zeile(m, s, z, c, [(3, f"{int(k[1:])} Uhr" if k[0] == "h" else MONATE[int(k[5:]) - 1], {}), *[(3, w[i], {"num_format": "0.00"}) for _, _, w in g["reihen"]]])
-        z += 1
+            zeile(m, s, z, c, [(3, name(k), {}), *[(je, w[i], {"num_format": "#,##0.00"}) for _, _, w in g["reihen"]]])
+        d_ = m.w.add_chart({"type": "column", "subtype": "stacked"})
+        for i, (t, f, _) in enumerate(g["reihen"]):
+            d_.add_series({"name": T(t), "categories": [s.get_name(), a, c, z, c], "values": [s.get_name(), a, c + 3 + i * je, z, c + 3 + i * je], "fill": {"color": FARBEN[f - 1]}, "gap": 50})
+        setze(s, d_, z + 1, c, br, g["einheit"], n > 1)
+        z += 15
+    if d.get("bruecke"):
+        z = bruecke(m, s, d["bruecke"], z, c, br)
     g = d["tabelle"]
     if g:
         n = len(g["kopf"])
         li, teil = g.get("links", 1), g.get("spalten") or [max(1, 12 // n)] * n
         teil = [teil[0] + max(0, 12 - sum(teil)), *teil[1:]]
-        zeile(m, s, z, c, [(teil[i], t, {"align": "right"} if i >= li else {}) for i, t in enumerate(g["kopf"])], **KOPF)
+        zeile(m, s, z, c, [(teil[i], t, {"align": "right"} if i >= li else {}) for i, t in enumerate(g["kopf"])], **KOPF, **({"text_wrap": True} if any("\n" in t for t in g["kopf"]) else {}))
+        if any("\n" in t for t in g["kopf"]):
+            s.set_row(z, 30)
         for w in g["zeilen"]:
             z += 1
-            zeile(m, s, z, c, [(teil[i], t, {"align": "right"} if i >= li else {}) for i, t in enumerate(w)])
+            zeile(m, s, z, c, [(teil[i], *zahl(t, {"align": "right"} if i >= li else {})) for i, t in enumerate(w)])
         z += 1
     for t in d["hinweise"]:
         s.write_string(z, c, t, m.f(font_color=GRAU))

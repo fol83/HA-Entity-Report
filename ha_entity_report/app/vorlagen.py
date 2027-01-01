@@ -164,6 +164,8 @@ def _fertig():
          [b("kennzahl", "Auf einen Blick", 12, 1, ("auto_ein", "auto_aus", "pkw_kwh")), b("saeulen", "Geladen und zurückgegeben", 12, 2, ("auto_ein", "auto_aus"), gestapelt=False), formel(f("Zurückgegeben", "auto_aus", "geteilt", "auto_ein", 100, "%", 0, "Anteil am geladenen Strom"), f("Ersparter Netzstrom", "auto_aus", "mal", "0.35", 1, "€", 0, "bei 35 ct je kWh, Preis anpassen"), titel="Was es bringt"), b("linie", "Autarkiegrad", 6, 2, ("autarkie",), **VORJAHR), b("tabelle", "Alle Werte", 6, 2, ("auto_ein", "auto_aus", "pkw_kwh"))], None),
         ("mietspiegel", "Vermietung", "Betriebskosten-Spiegel für Vermieter", "Kosten je m² und Monat, Vergleich zum Vorjahr, Vorauszahlungen und Frist.", "jahr",
          [a("miete", ""), b("saeulen", "Kosten im Verlauf", 12, 2, ("kosten:alle",), **VORJAHR)], None),
+        ("gross", "Auswerten", "Großer Energiebericht", "Erklärt, warum sich die Kosten geändert haben, vergleicht die Jahre und prüft Abschläge und Messwerte.", "jahr",
+         [a("kurz"), a("ursachen"), b("saeulen", "Kosten im Verlauf", 12, 2, ("strom_eur", "gas_eur", "wasser_eur"), **VORJAHR), a("jahre"), a("kennwerte"), a("ausblick"), a("verteilung"), a("temperatur"), a("datenlage")], None),
         ("tarifcheck", "Auswerten", "Tarif-Check Strom", "Was hättest du mit einem anderen Tarif bezahlt? Preise des Angebots eintragen und vergleichen.", "jahr",
          [text("Dein Verbrauch, zwei Tarife", gross=True), rechnung(pos("Arbeitspreis", "strom_kwh", "s_ap"), pos("Grundpreis", feld="s_gp", art="monat"), titel="Dein Tarif", ergebnis="Kosten bisher"), rechnung(pos("Arbeitspreis", "strom_kwh", preis=0.28), pos("Grundpreis", preis=12, art="monat"), pos("Bonus", preis=0, art="fest", minus=True), titel="Angebot", ergebnis="Kosten mit Angebot")], None),
         ("abschlag", "Auswerten", "Abschlags-Check", "Zeigt für Strom, Gas und Wasser, ob deine Abschläge reichen.", "jahr",
@@ -185,7 +187,7 @@ PASST = {
     "strom": (["strom"], [_STROM]), "gas": (["gas"], [_GAS]), "wasser": (["wasser"], [_WASSER]), "nebenkosten": (["mieter"], []), "zwischenzaehler": (["mieter", "betrieb"], []), "elektro": (["pkw"], [_PKW]), "hybrid": (["pkw"], [_PKW, ("km",)]), "waermepumpe": (["wp"], [("wp_strom",)]), "heizstrom": (["wp", "ofen"], []),
     "solar": (["pv"], [PV, _EINSP]), "solar_amort": (["pv"], [PV, _EINSP]), "solar_speicher": (["akku"], [_AKKU]), "solar_check": (["pv"], [_STROM, _EINSP]), "solar_profil": (["pv"], [_STROM, _EINSP]), "grundlast": (["strom", "pv"], [_STROM]), "stromfresser": (["strom", "pv", "betrieb"], []), "sensorcheck": ([], []), "modernisierung": ([], []), "klimaanlage": (["split"], []), **{f"ent_{x}": ([], []) for x in ("inventur", "ordnung", "ausfall", "batterie", "laufzeit")}, "wassercheck": (["wasser"], [_WASSER]),
     "heizung": (list(HEIZ), [_HEIZQ]), "gaswetter": (["gas"], [_GAS, ("temperatur", "temperatur2")]), "wpcheck": (["wp"], [("wp_strom",)]), "ofencheck": (["ofen"], [OFEN]), "vorrat": (["oel", "fluessig", "pellets"], [("oel", "fluessig", "pellets")]), "wagencheck": (["pkw"], [_PKW]), "mietspiegel": (["mieter"], []), "autospeicher": (["pkw"], [_PKW, ("auto_aus",)]),
-    "tarifcheck": (["strom"], [_STROM]), "abschlag": (_ALLE, [_ALLE]), "steckbrief": (_ALLE, [_ALLE]), "uebergabe": (["mieter", "zaehler", "strom", "gas", "wasser"], []),
+    "gross": (_ALLE, [_ALLE]), "tarifcheck": (["strom"], [_STROM]), "abschlag": (_ALLE, [_ALLE]), "steckbrief": (_ALLE, [_ALLE]), "uebergabe": (["mieter", "zaehler", "strom", "gas", "wasser"], []),
 }
 
 

@@ -71,9 +71,9 @@ def tag_oder_monat(k):
     return date.fromisoformat(k if len(k) == 10 else k + "-01")
 
 
-def bericht(sp, A, bereiche, tarife=True, eigen=None):
+def bericht(sp, A, bereiche, tarife=True, eigen=None, details=None):
     import entwurf_excel  # baut auf dieser Datei auf
-    eigen = eigen or {}
+    eigen, details = eigen or {}, details or {}
     m = Mappe()
     stand = f"Stand {datetime.now(sp.tz):%d.%m.%Y, %H:%M} Uhr" + (", laufender Zeitraum" if A["laufend"] else "")
     n = [i for i, t in enumerate(A["tage"]) if t]
@@ -85,6 +85,7 @@ def bericht(sp, A, bereiche, tarife=True, eigen=None):
         k = "uebersicht" if b == "alle" else b
         if k in eigen:
             entwurf_excel.schreibe(m, sp, *eigen[k], name)
+            entwurf_excel.detailblatt(m, sp, name, A["titel"], stand, details.get(k))
             continue
         s = m.blatt(name, f"{'Ladestrom ' if b == 'pkw' else ''}{B['name']} {A['titel']}", stand)
         for i, (a, w, z) in enumerate(kennzahlen(b, A)):
@@ -150,6 +151,8 @@ def bericht(sp, A, bereiche, tarife=True, eigen=None):
                 s.write(r, 2, v, m.f(num_format='0.0000 "€"', align="left"))
         elif b in HINWEISE and not (b == "strom" and "pkw_kwh" in (A.get("weg") or [])):
             s.write(z, 0, HINWEISE["garten" if b == "wasser" and A["summe"].get("garten_m3") else b], m.f(font_color="#5E5E66"))
+        entwurf_excel.detailblatt(m, sp, name, A["titel"], stand, details.get(k))
+    entwurf_excel.detailblatt(m, sp, "Messwerte", A["titel"], stand, details.get("daten"))
     tl = [d for d in tage(date.fromisoformat(A["von"]), date.fromisoformat(A["ende"])) if d in sp.satz]
     if A["stufe"] == "monat" and tl:
         s = m.blatt("Tageswerte", f"Tageswerte {A['titel']}", "Mit Filter, zum Weiterrechnen")

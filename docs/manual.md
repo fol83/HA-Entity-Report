@@ -151,7 +151,7 @@ The question mark at the top right helps on every page: it shows you around in a
 | Allocation | split costs between flats by area, people, units or shares |
 | Excel | your own sheets with real charts and sum formulas |
 | Combine | build reports from chapters, 5 layouts for PDF and 3 for Excel |
-| Templates | 44 ready-made analyses and statements, save and share your own |
+| Templates | 45 ready-made analyses and statements, save and share your own |
 | Report automation | set for each report when it is created and for which period |
 | Report archive | browse, download and delete finished files in the app |
 | Entity Report Card | reports as a card on the dashboard, released individually for other users |
@@ -677,6 +677,23 @@ The chart symbol next to the cost centre turns it into a report.
 Under **Create report** there are three ways: from a template, from chapters or designed freely. Your reports are listed below to open, change and delete.
 
 **Quick export** creates a finished analysis as PDF or Excel. You only choose areas, period and format. The meter readings report records all readings on one day.
+
+**Extended with detail pages** is switched on. The report then also explains what is behind the numbers:
+
+| Chapter | Content |
+|---|---|
+| Key points | the results in a few sentences |
+| Why have costs changed? | how much of the change comes from prices, weather and consumption |
+| Years compared | the same period in up to six years |
+| Benchmarks | cost per day, person and m², price including base price, CO₂ |
+| Outlook and instalments | next year’s cost at today’s prices and whether your instalments are enough |
+| Weekdays and unusual days | for electricity and water, plus base load, power guzzlers, solar system and water check |
+| Gas use by outdoor temperature | days with similar weather, this year and last year |
+| Readings | which days are missing |
+
+Anything that cannot be calculated from your readings is left out. Weather and CO₂ are estimates. The page for your employer stays unchanged, and a report for the company car alone gets no detail pages.
+
+Switch the detail pages off for the short report. In report automation you set this for each plan. The chapters are also available in the designer as an analysis, and together in the template “Extended energy report”.
 
 <a name="archiv"></a>
 ### Report archive

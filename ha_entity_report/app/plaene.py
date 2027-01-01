@@ -29,7 +29,7 @@ def pruefe(b, alt=None):
     if not re.fullmatch(r"gesamt|zaehler|std-[a-z]+|[0-9a-f]{8}", bericht):
         raise Falsch("Wähl zuerst einen Bericht aus.")
     return {"id": (alt or {}).get("id") or secrets.token_hex(4), "bericht": bericht, "bereiche": [x for x in BER if x in (b.get("bereiche") or [])], "an": bool(b.get("an", True)), "takt": takt, "wochentag": z("wochentag", 0, 6, 0), "tag": z("tag", 1, 28, 1), "stunde": z("stunde", 0, 23, 6), "minute": z("minute", 0, 59, 0),
-            "zeitraum": b.get("zeitraum") if b.get("zeitraum") in ZEIT else VORGABE[takt], "formate": fo, "melden": bool(b.get("melden", True)), "partei": re.sub(r"\W", "", str(b.get("partei") or ""))[:20], "zuletzt": (alt or {}).get("zuletzt", ""), "stand": (alt or {}).get("stand")}
+            "zeitraum": b.get("zeitraum") if b.get("zeitraum") in ZEIT else VORGABE[takt], "formate": fo, "melden": bool(b.get("melden", True)), "detail": bool(b.get("detail", True)), "partei": re.sub(r"\W", "", str(b.get("partei") or ""))[:20], "zuletzt": (alt or {}).get("zuletzt", ""), "stand": (alt or {}).get("stand")}
 
 
 def termin(p, tag):

@@ -44,6 +44,7 @@ import vorlagen
 import vorschlag
 import zaehler as zm
 import bedarf
+import einblick
 import einrichten
 import zuhause
 from daten import AKKU, HEIZ, OFEN, PV, THEMEN, AB, ABSCHLAG, ENDE, MON, PREISE, TEXTE, Speicher, lade_einstellungen, sichere_einstellungen, zahl
@@ -1166,7 +1167,7 @@ def namensteil(w):
     return w if JETZT.get() == "de" else {"Zaehlerstaende": "Meter_readings", "Nebenkosten": "Utility_costs", "Strom": "Electricity", "Gas": "Gas", "Wasser": "Water", "Ladestrom": "Car_charging"}[w]
 
 
-async def erstelle(art, bereiche, von, bis, formate, tarife=True):
+async def erstelle(art, bereiche, von, bis, formate, tarife=True, ausfuehrlich=True):
     JETZT.set(bericht_sprache())
     await sp.lade()
     if art == "zaehler":
@@ -1180,7 +1181,8 @@ async def erstelle(art, bereiche, von, bis, formate, tarife=True):
         A = sp.auswertung(von, bis)
         z = zeitkurz(von, bis, A["titel"])
         wer = "Nebenkosten" if len(bereiche) > 1 else {"strom": "Strom", "gas": "Gas", "wasser": "Wasser", "pkw": "Ladestrom"}[bereiche[0]]
-        namen, bau = f"{namensteil(wer)}_{z}", lambda m: m.bericht(sp, A, bereiche, tarife, eigen[m])
+        namen, bau = f"{namensteil(wer)}_{z}", lambda m: m.bericht(sp, A, bereiche, tarife, eigen[m], mehr)
+        mehr = await einblick.details(en_l, von, bis, bereiche) if ausfuehrlich else {}
         # Selbst gestaltete Standardseiten übernehmen, die Abrechnung für den Arbeitgeber bleibt immer im Original
         wahl = [k for k in (["uebersicht"] if len([b for b in bereiche if b != "pkw"]) > 1 else []) + [b for b in bereiche if b != "pkw"] if en_l.seite(k)]
         eigen = {m: {k: (en_l.seite(k), await eigene_daten(en_l.seite(k), von, bis, "excel" if m is excel else "pdf")) for k in wahl} for m in (pdf, excel)}
@@ -1217,7 +1219,7 @@ async def bericht_neu(req):
         return web.json_response({"dateien": await erstelle_eigen(str(b.get("entwurf")), *spanne(b), fo, None, str(b.get("partei") or "") or None, merk), "muster": bool(merk)})
     if b.get("art") != "zaehler" and not ber:
         raise Eingabe("Wähle mindestens einen Bereich.")
-    return web.json_response({"dateien": await erstelle(b.get("art"), ber, *spanne(b), fo, b.get("tarife", True))})
+    return web.json_response({"dateien": await erstelle(b.get("art"), ber, *spanne(b), fo, b.get("tarife", True), b.get("detail", True))})
 
 
 @R.get("/api/berichte/{name}")
@@ -1306,7 +1308,7 @@ async def fuehre_aus(p, tag):
     if i == "zaehler":
         return await erstelle("zaehler", [], bis, bis, p["formate"])
     if i == "gesamt" or i[4:] in BER and not en_l.seite(i[4:]):
-        return await erstelle("bericht", (p["bereiche"] or BER) if i == "gesamt" else [i[4:]], von, bis, p["formate"])
+        return await erstelle("bericht", (p["bereiche"] or BER) if i == "gesamt" else [i[4:]], von, bis, p["formate"], ausfuehrlich=p.get("detail", True))
     return await erstelle_eigen(i, von, bis, p["formate"], None, p["partei"] or None)
 
 
