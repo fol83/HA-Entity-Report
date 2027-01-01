@@ -9,6 +9,7 @@ from datetime import date, datetime, timedelta
 import bedarf
 import ha
 import modern
+import versprechen
 import split
 from daten import AKKU, HEIZ, OFEN, PV, THEMEN, summe, tage, vorjahr
 from form import datum, de, eur, mit
@@ -543,7 +544,7 @@ ARTEN = {
     "vorrat": ("Vorrat und Reichweite", ["oel", "fluessig", "pellets"], vorrat, [("oel", "fluessig", "pellets")]), "wasser": ("Wasser-Check", ["wasser"], wasser, [("wasser",)]), "wagen": ("Verbrauch des Autos", ["pkw"], wagen, [("pkw",)]), "miete": ("Betriebskosten-Spiegel", ["mieter", "kosten"], miete, []),
     "split": ("Klima und Wärmepumpen: COP und Kosten", ["split"], split.a_uebersicht, []), "split_temp": ("Klima und Wärmepumpen nach Lufttemperatur", ["split"], split.a_temperatur, []), "split_monat": ("Klima und Wärmepumpen Monat für Monat", ["split"], split.a_monate, []),
     "stromfresser": ("Stromfresser und Dauerläufer", ["strom", "pv", "betrieb"], stromfresser, []), "sensorcheck": ("Sensor-Check", list(THEMEN), sensorcheck, []),
-    "modern": ("Was sich zu modernisieren lohnt", list(THEMEN), modern.a_vergleich, []), "modern_plan": ("Finanzplan Jahr für Jahr", list(THEMEN), modern.a_plan, []), "modern_speicher": ("Welche Speichergröße passt?", list(THEMEN), modern.a_speicher, []), "sonnenertrag": ("Solarertrag", list(THEMEN), modern.a_ertrag, []),
+    "modern": ("Was sich zu modernisieren lohnt", list(THEMEN), modern.a_vergleich, []), "modern_plan": ("Finanzplan Jahr für Jahr", list(THEMEN), modern.a_plan, []), "modern_speicher": ("Welche Speichergröße passt?", list(THEMEN), modern.a_speicher, []), "sonnenertrag": ("Solarertrag", list(THEMEN), modern.a_ertrag, []), "versprechen": ("Versprechen-Check", list(THEMEN), versprechen.a_check, []),
     **{k: (n, list(THEMEN), f, []) for k, n, f in (("ent_inventur", "Inventur", inventur), ("ent_ordnung", "Ordnung", ordnung), ("ent_ausfall", "Nicht erreichbar", ausfaelle), ("ent_batterie", "Batterien", batterien), ("ent_laufzeit", "Laufzeiten", laufzeiten))},
 }
 

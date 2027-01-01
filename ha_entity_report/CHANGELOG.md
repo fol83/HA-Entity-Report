@@ -1,3 +1,10 @@
+## Noch nicht veröffentlicht
+- Versprechen-Check unter Modernisieren: Prognose merken, nach dem Umbau die echte Ersparnis messen, bei gleichem Wetter, zu gleichen Preisen und mit Spanne
+- Auch für Versprechen aus Angeboten, zum Beispiel „15 % weniger Heizenergie“
+- Messwerte von vorher bleiben gesichert, auch wenn der alte Zähler ausgebaut wird
+- Neue Vorlage „Versprechen-Check“ für PDF und Excel
+- Promise check: save the forecast, then measure the real savings after the work
+
 ## 1.24.1
 - Entitäten je Gerät gibt es erst, wenn Strom- und Außentemperatursensor gewählt sind
 

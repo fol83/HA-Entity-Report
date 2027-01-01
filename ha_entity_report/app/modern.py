@@ -382,7 +382,7 @@ class Rechnung:
             f = E["anlage"] / 100
             ann = rate(1, f, N) / 12
             monat = lambda y, t: (y["jahre"][t]["haus"] + y["jahre"][t]["heizstrom"] + y["jahre"][t]["brenn"] + y["jahre"][t]["wartung"] - y["jahre"][t]["verguetung"]) / 12
-            aus.append({"id": i, "name": name, "text": text, "urteil": urteil, "szenarien": r, "invest": sum(t[2] for t in jetzt), "zuschuss": sum(t[3] for t in jetzt), "satz": max((t[5] for t in jetzt), default=0), "rate": rate(max(0, sum(t[2] - t[3] for t in jetzt) - E["eigen"]), E["zins"] / 100, E["laufzeit"]) / 12 if jetzt else 0,
+            aus.append({"id": i, "v": v, "name": name, "text": text, "urteil": urteil, "szenarien": r, "invest": sum(t[2] for t in jetzt), "zuschuss": sum(t[3] for t in jetzt), "satz": max((t[5] for t in jetzt), default=0), "rate": rate(max(0, sum(t[2] - t[3] for t in jetzt) - E["eigen"]), E["zins"] / 100, E["laufzeit"]) / 12 if jetzt else 0,
                         "betrieb": monat(X, 0), "betrieb_heute": monat(B, 0), "vollkosten": X["bar"] * ann, "vollkosten_heute": B["bar"] * ann, "zinsen": sum(y["zinsen"] for y in X["jahre"]), "restwert": X["restwert"], "co2": B["co2"] - X["co2"], "jaz": X["jaz"] if v.get("wp") else None, "wann": self.jahr0 + X["wann"] - 1 if v.get("warten") else None,
                         "teile": [{"name": t[0], "jahr": self.jahr0 + t[1] - 1, "kosten": t[2], "zuschuss": t[3]} for t in X["teile"] if t[1] <= N], "plan": self.plan(B, X), "strom": X["strom"], "heizstrom": X["wpk"], "kosten_haus": X["jahre"][0]["haus"], "kosten_heizstrom": X["jahre"][0]["heizstrom"], "verguetung": X["jahre"][0]["verguetung"]})
         for x in aus:  # Pakete aufteilen: Trägt sich jedes Teil selbst?

@@ -398,7 +398,7 @@ def t_analyse(d, b, breit):
         aus += [Bruecke(d["bruecke"], breit), *([p(achsentext(d["bruecke"]), S(7.4, farbe=SOFT))] if achsentext(d["bruecke"]) else []), Spacer(1, 6)]
     if d["diagramm"]:
         g = d["diagramm"]
-        aus += [Balken(g["keys"], [(n, FARBEN[f - 1], w) for n, f, w in g["reihen"]], g["einheit"], None, HOCH[2], breit, 1), Spacer(1, 6)]
+        aus += [Gruppen(g["keys"], [(T(n), FARBEN[f - 1], w, None) for n, f, w in g["reihen"]], g["einheit"], breit, HOCH[2]) if g.get("art") == "gruppe" else Balken(g["keys"], [(n, FARBEN[f - 1], w) for n, f, w in g["reihen"]], g["einheit"], None, HOCH[2], breit, 1), Spacer(1, 6)]
     if d["tabelle"]:
         g = d["tabelle"]
         li, sp_ = g.get("links", 1), g.get("spalten")
