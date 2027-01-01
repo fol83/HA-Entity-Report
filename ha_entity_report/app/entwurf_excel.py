@@ -365,7 +365,8 @@ def analyse(m, sp, s, b, r, c, br, x, D):
         for i, k in enumerate(g["keys"]):
             z += 1
             zeile(m, s, z, c, [(3, name(k), {}), *[(je, w[i], {"num_format": "#,##0.00"}) for _, _, w in g["reihen"]]])
-        d_ = m.w.add_chart({"type": "column", "subtype": "stacked"})
+        # Versprochen und gemessen stehen nebeneinander, Teile eines Ganzen übereinander
+        d_ = m.w.add_chart({"type": "column", **({} if g.get("art") == "gruppe" else {"subtype": "stacked"})})
         for i, (t, f, _) in enumerate(g["reihen"]):
             d_.add_series({"name": T(t), "categories": [s.get_name(), a, c, z, c], "values": [s.get_name(), a, c + 3 + i * je, z, c + 3 + i * je], "fill": {"color": FARBEN[f - 1]}, "gap": 50})
         setze(s, d_, z + 1, c, br, g["einheit"], n > 1)
