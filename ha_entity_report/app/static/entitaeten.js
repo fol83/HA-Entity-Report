@@ -20,7 +20,9 @@ export async function entitaetenSeite(main, { noch, fertig, gehe, neuGeladen, st
   if (startFilter?.startsWith('q=')) F = { ...LEER, q: startFilter.slice(2) };
   let zeigen = 60; const ziel = { alle: () => D.liste, berichte, neuGeladen, ordne, gehe, loesche, symbole };
   const zahlen = h('div', { class: 'facts eproblem' }), liste = h('section', { class: 'panel liste' }), filter = h('div', { class: 'efilter' });
-  const passt = (x, ohne) => (!F.q || F.q.toLowerCase().split(/\s+/).every((w) => `${x.name} ${x.id} ${x.geraet} ${x.bereich}`.toLowerCase().includes(w))) && ['bereich', 'integration', 'art'].every((k) => k === ohne || !F[k] || x[k] === F[k]) && (ohne === 'label' || !F.label || x.labels.includes(F.label)) && (ohne === 'problem' || !F.problem || PROBLEM[F.problem][1](x));
+  let worte = [], zuletzt = null;
+  for (const x of D.liste) x.such = `${x.name} ${x.id} ${x.geraet} ${x.bereich}`.toLowerCase();
+  const passt = (x, ohne) => (F.q === zuletzt || (zuletzt = F.q, worte = F.q.toLowerCase().split(/\s+/)), !F.q || worte.every((w) => x.such.includes(w))) && ['bereich', 'integration', 'art'].every((k) => k === ohne || !F[k] || x[k] === F[k]) && (ohne === 'label' || !F.label || x.labels.includes(F.label)) && (ohne === 'problem' || !F.problem || PROBLEM[F.problem][1](x));
   const auswahl = (k, name, alle, eigen) => {
     const n = {}; for (const x of D.liste) if (passt(x, k)) for (const w of k === 'label' ? x.labels : [x[k]]) if (w) n[w] = (n[w] || 0) + 1;
     if (F[k] && !n[F[k]]) n[F[k]] = 0;

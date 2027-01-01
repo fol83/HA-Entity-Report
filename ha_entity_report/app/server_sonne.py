@@ -42,7 +42,7 @@ def pruefe(b, alt):
 
 
 async def sensoren(sp):
-    stat = {x["statistic_id"] for x in (await ha.frage({"type": "recorder/list_statistic_ids", "statistic_type": "mean"}))[0]}
+    stat = {x["statistic_id"] for x in (await ha.lies({"type": "recorder/list_statistic_ids", "statistic_type": "mean"}))[0]}
     return sonne.sensoren(sp.S, stat)
 
 
@@ -50,7 +50,7 @@ async def hole(en):
     """Grundlage nach den gespeicherten Einstellungen"""
     sp = en.sp
     await sp.lade()
-    e, k = dict(sp.e.get("sonne") or {}), (await ha.frage({"type": "get_config"}))[0]
+    e, k = dict(sp.e.get("sonne") or {}), (await ha.lies({"type": "get_config"}))[0]
     w, st, l = await asyncio.to_thread(sonne.lies), None, await sensoren(sp)
     s = next((x for x in l if x["id"] == e.get("sensor")), l[0] if l else None)
     if s:

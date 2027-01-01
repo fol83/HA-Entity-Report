@@ -150,7 +150,7 @@ async def vorladen(sp):
     await sp.lade()
     h = sp.heute()
     try:
-        prefs = (await ha.frage({"type": "energy/get_prefs"}))[0]
+        prefs = (await ha.lies({"type": "energy/get_prefs"}))[0]
     except ha.HaFehler:
         prefs = {}
     for m in MEDIEN:
@@ -167,7 +167,7 @@ async def register():
         return _reg[1]
     q = [*({"type": f"config/{x}_registry/list"} for x in ("device", "entity", "area")), {"type": "recorder/list_statistic_ids"}]
     try:
-        r = await ha.frage({"type": "energy/get_prefs"}, *q)
+        r = await ha.lies({"type": "energy/get_prefs"}, *q)
     except ha.HaFehler:  # Energie-Dashboard noch nicht eingerichtet
         r = [{}, *await ha.frage(*q)]
     _reg = (time.time() + 60, r)
@@ -279,7 +279,7 @@ def aendere(sp, b):
 
 async def eltern(sp, m="strom"):
     try:
-        prefs = (await ha.frage({"type": "energy/get_prefs"}))[0] or {}
+        prefs = (await ha.lies({"type": "energy/get_prefs"}))[0] or {}
     except ha.HaFehler:
         prefs = {}
     return {i: e for i, (_, e) in struktur(sp, prefs, m).items() if e}

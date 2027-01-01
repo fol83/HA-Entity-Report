@@ -274,7 +274,7 @@ DRAUSSEN = r"au(ß|ss)en|outdoor|outside|wetter|weather|vorgarten|garten|drausse
 async def sensoren(sp):
     """Auswahl für die Oberfläche: Strom, Temperatur drinnen und draußen, passende zuerst"""
     eigen = {i for x in (sp.e.get("split_ent") or {}).values() for i in x["ids"].values()}  # die eigenen Ergebnisse taugen nicht als Eingang
-    l, aus = (await ha.frage({"type": "recorder/list_statistic_ids"}))[0], {"strom": [], "temperatur": []}
+    l, aus = (await ha.lies({"type": "recorder/list_statistic_ids"}))[0], {"strom": [], "temperatur": []}
     for x in l:
         i = x["statistic_id"]
         if i in eigen or i.startswith("auswertungen") or ":" in i and "." not in i:

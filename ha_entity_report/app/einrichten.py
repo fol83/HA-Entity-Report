@@ -219,7 +219,7 @@ class Einrichten:
             raise Falsch("Beantworte zuerst die Fragen zu deinem Zuhause.")
         merk = e.get("zuhause_vorher")
         B = {x["id"]: x for x in bedarf.bedarf(p)}
-        areas = (await ha.frage({"type": "config/area_registry/list"}))[0]
+        areas = (await ha.lies({"type": "config/area_registry/list"}))[0]
         for i, w in (b.get("messen") or {}).items():
             x = B.get(i)
             if not x or not isinstance(w, dict):
@@ -247,7 +247,7 @@ class Einrichten:
                 except (Falsch, ha.HaFehler) as f:
                     fehler.append(f"{x['name']}: {f}")
         if any(e["quellen"].get(k) for k in ("oel", "fluessig")):
-            m = {x["statistic_id"] for x in (await ha.frage({"type": "recorder/list_statistic_ids"}))[0] if x.get("unit_class") == "volume"}
+            m = {x["statistic_id"] for x in (await ha.lies({"type": "recorder/list_statistic_ids"}))[0] if x.get("unit_class") == "volume"}
             e.update({f"{k}_m3": e["quellen"].get(k) in m for k in ("oel", "fluessig")})
         self._gleiche(p)
         await self._fertig()

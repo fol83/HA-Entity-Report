@@ -195,7 +195,7 @@ class Entwuerfe:
     async def lade_meta(self):
         if time.time() - self.meta_am < 300 and self.meta:
             return
-        l = (await ha.frage({"type": "recorder/list_statistic_ids"}))[0]
+        l = (await ha.lies({"type": "recorder/list_statistic_ids"}))[0]
         self.meta = {x["statistic_id"]: {"art": "summe" if x.get("has_sum") else "mittel", "einheit": EINHEITEN.get(x.get("unit_class")) or x.get("display_unit_of_measurement") or x.get("statistics_unit_of_measurement") or "", "klasse": x.get("unit_class"), "name": x.get("name")} for x in l if not self.sp.zaehler.fremd(x["statistic_id"])}
         for i, (n, *_) in self.kosten.werte().items() if self.kosten else ():
             self.meta[i] = {"art": "summe", "einheit": "€", "klasse": None, "name": n}
@@ -211,7 +211,7 @@ class Entwuerfe:
         await self.sp.lade()
         self.meta_am = 0
         await self.lade_meta()
-        zust, ger, ent, ber, eta, lab = await ha.frage({"type": "get_states"}, *({"type": f"config/{x}_registry/list"} for x in ("device", "entity", "area", "floor", "label")))
+        zust, ger, ent, ber, eta, lab = await ha.lies({"type": "get_states"}, *({"type": f"config/{x}_registry/list"} for x in ("device", "entity", "area", "floor", "label")))
         zust = {s["entity_id"]: s for s in zust}
         label = {x["label_id"]: x["name"] for x in lab}
         dev, en, area = {d["id"]: d for d in ger}, {e["entity_id"]: e for e in ent}, {a["area_id"]: a for a in ber}

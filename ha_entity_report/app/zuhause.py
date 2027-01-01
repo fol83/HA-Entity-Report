@@ -170,7 +170,7 @@ ENERGIE = [("strom_eur", "Strom", "bolt", "strom"), ("gas_eur", "Gas", "gas", "g
 
 async def ort():
     try:
-        k = (await ha.frage({"type": "get_config"}, zeit=15))[0]
+        k = (await ha.lies({"type": "get_config"}, zeit=15))[0]
         return float(k.get("latitude") or 51), k.get("elevation")
     except (ha.HaFehler, TypeError, ValueError):
         return 51.0, None

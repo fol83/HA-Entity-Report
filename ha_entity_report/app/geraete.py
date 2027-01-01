@@ -30,7 +30,7 @@ async def dashboard(sp):
     """Einzelgeräte: [(Kennung, Name, übergeordnete Kennung)]"""
     import topologie
     try:
-        prefs = (await ha.frage({"type": "energy/get_prefs"}))[0] or {}
+        prefs = (await ha.lies({"type": "energy/get_prefs"}))[0] or {}
     except ha.HaFehler:
         prefs = {}
     st = topologie.struktur(sp, prefs)

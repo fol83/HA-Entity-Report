@@ -3,6 +3,7 @@ import asyncio
 import json
 import io
 import base64
+import hashlib
 import logging
 import os
 import pathlib
@@ -55,6 +56,9 @@ ORDNER = pathlib.Path(os.environ.get("BERICHTE", "/media/auswertungen"))
 # Die Versionsnummer steht nur in config.yaml, im Image liegt eine Kopie neben server.py
 VERSION = next((m[1] for f in (pathlib.Path(__file__).parent / "config.yaml", pathlib.Path(__file__).parent.parent / "config.yaml") if f.is_file() and (m := re.search(r'^version: "?([\w.-]+)', f.read_text("utf-8"), re.M))), "")
 STATISCH = pathlib.Path(__file__).parent / "static"
+# Die Adresse der Oberfläche hängt am Inhalt: Der Browser darf alles behalten und lädt nach einem Update trotzdem neu
+DATEIEN = sorted(f for f in STATISCH.iterdir() if f.suffix in (".js", ".css"))
+FEST = f"/s/{hashlib.sha256(b''.join(f.name.encode() + f.read_bytes() for f in DATEIEN)).hexdigest()[:12]}/"
 ERLAUBT = os.environ.get("ERLAUBT", "172.30.32.2,127.0.0.1").split(",")
 TYP = {"pdf": "application/pdf", "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}
 BER = ["strom", "gas", "wasser", "pkw"]
@@ -95,7 +99,8 @@ async def rahmen(req, handler):
     except Exception:
         log.exception("Fehler bei %s", req.path)
         return web.json_response({"error": "Das hat nicht geklappt. Einzelheiten stehen im Protokoll der App."}, status=500)
-    r.headers["Cache-Control"] = "no-cache"
+    if r.status not in (200, 206, 304) or "Cache-Control" not in r.headers:
+        r.headers["Cache-Control"] = "private, max-age=31536000, immutable" if req.path.startswith(FEST) and r.status in (200, 206, 304) else "no-cache"
     r.headers["X-Content-Type-Options"] = "nosniff"
     return r
 
@@ -338,13 +343,13 @@ async def frueher(req):
 # ---------- Einstellungen ----------
 @R.get("/api/einstellungen")
 async def einstellungen(req):
-    l = (await ha.frage({"type": "recorder/list_statistic_ids"}))[0]
+    l = (await ha.lies({"type": "recorder/list_statistic_ids"}))[0]
     await sp.lade()
     art = lambda x: "temperatur" if x.get("unit_class") == "temperature" else {"energy": "energie", "volume": "volumen", "distance": "strecke"}.get(x.get("unit_class"), "menge" if x["statistic_id"][:13] == "auswertungen:" else None) if x.get("has_sum") else None
     l = [x for x in l if not sp.zaehler.fremd(x["statistic_id"])]
     ids = [{"id": x["statistic_id"], "art": art(x), "name": x.get("name") or (sp.S.get(x["statistic_id"], {}).get("attributes") or {}).get("friendly_name", "")} for x in l if art(x)]
     try:
-        prefs = (await ha.frage({"type": "energy/get_prefs"}))[0] or {}
+        prefs = (await ha.lies({"type": "energy/get_prefs"}))[0] or {}
     except ha.HaFehler:  # Energie-Dashboard noch nicht eingerichtet
         prefs = {}
     vor = analyse.vorschlaege(prefs, {x["id"]: (x["name"], x["art"]) for x in ids}, sp.e["quellen"])
@@ -359,10 +364,10 @@ async def passend(req):
     k = vorlagen.AUS_QUELLE.get(platz, platz)
     vor, dash = None, set()
     if k in sp.e["quellen"]:
-        l = (await ha.frage({"type": "recorder/list_statistic_ids"}))[0]
+        l = (await ha.lies({"type": "recorder/list_statistic_ids"}))[0]
         art = {"energy": "energie", "volume": "volumen", "distance": "strecke", "temperature": "temperatur"}
         try:
-            prefs = (await ha.frage({"type": "energy/get_prefs"}))[0] or {}
+            prefs = (await ha.lies({"type": "energy/get_prefs"}))[0] or {}
         except ha.HaFehler:
             prefs = {}
         dash = {v for x in prefs.get("energy_sources", []) for y in (x, *(x.get("flow_from") or []), *(x.get("flow_to") or [])) for v in y.values() if isinstance(v, str)}
@@ -379,7 +384,7 @@ async def einstellungen_setzen(req):
                 raise Eingabe(f"„{v}“ ist keine gültige Entität.")
             sp.e["quellen"][k] = v
             if k in ("oel", "fluessig"):  # Tankstand der App zählt Liter, Volumenzähler liefern m³
-                m = (await ha.frage({"type": "recorder/list_statistic_ids"}))[0]
+                m = (await ha.lies({"type": "recorder/list_statistic_ids"}))[0]
                 sp.e[f"{k}_m3"] = any(x["statistic_id"] == v and x.get("unit_class") == "volume" for x in m)
     for k, v in (b.get("anlage") or {}).items():
         if k.endswith("_dc"):
@@ -478,10 +483,10 @@ def zuhause_wahl(p):
 
 
 async def vorschlaege():
-    l = (await ha.frage({"type": "recorder/list_statistic_ids"}))[0]
+    l = (await ha.lies({"type": "recorder/list_statistic_ids"}))[0]
     art = {"energy": "energie", "volume": "volumen", "distance": "strecke", "temperature": "temperatur"}
     try:
-        prefs = (await ha.frage({"type": "energy/get_prefs"}))[0] or {}
+        prefs = (await ha.lies({"type": "energy/get_prefs"}))[0] or {}
     except ha.HaFehler:  # Energie-Dashboard noch nicht eingerichtet
         prefs = {}
     name = {x["statistic_id"]: (x.get("name") or (sp.S.get(x["statistic_id"], {}).get("attributes") or {}).get("friendly_name") or x["statistic_id"], art.get(x.get("unit_class"))) for x in l if not x["statistic_id"].startswith("auswertungen:")}
@@ -537,7 +542,7 @@ async def zuhause_plan(req):
     await sp.lade()
     p = zuhause.pruefe(await req.json(), profil())
     vor = await vorschlaege()
-    ber = (await ha.frage({"type": "config/area_registry/list"}))[0]
+    ber = (await ha.lies({"type": "config/area_registry/list"}))[0]
     l = await ez.liste(p, vor)
     for x in l:
         x["bereich"] = ez.bereich(x, ber)
@@ -806,7 +811,7 @@ async def klima_setzen(req):
 @R.get("/api/zaehler")
 async def zaehler_liste(req):
     await sp.lade()
-    etagen, ber = await ha.frage({"type": "config/floor_registry/list"}, {"type": "config/area_registry/list"})
+    etagen, ber = await ha.lies({"type": "config/floor_registry/list"}, {"type": "config/area_registry/list"})
     et = {f["floor_id"]: (f.get("level") if f.get("level") is not None else 99, f["name"]) for f in etagen}
     b = sorted(({"id": a["area_id"], "name": a["name"], "etage": et.get(a.get("floor_id"), (100, "Ohne Etage"))} for a in ber), key=lambda x: (x["etage"][0], x["etage"][1], x["name"]))
     return web.json_response({"zaehler": [sp.zaehler.zeige(z) for z in sp.zaehler.l], "arten": [{"id": k, "name": v[0], "einheit": v[1], "messart": {"energy": "energie", "volume": "volumen", "distance": "strecke"}.get(v[3], ""), "gruppe": v[5], "was": v[6], "farbe": v[7], "zeichen": v[8], "nachkomma": v[9], "sinkt": k in zm.SINKT} for k, v in zm.ARTEN.items()], "bereiche": [{**x, "etage": x["etage"][1]} for x in b], "ki": zm.ki_liste(sp.S), "ki_wahl": sp.e.get("ki") or "lokal"})
@@ -1294,9 +1299,24 @@ async def gesund(req):
     return web.json_response({"ok": True})
 
 
+def startseite():
+    """Nennt dem Browser gleich alle Teile der Oberfläche, damit er sie gleichzeitig lädt statt nacheinander"""
+    t, da, offen = (STATISCH / "index.html").read_text("utf-8"), [], ["app.js"]
+    while offen:
+        n = offen.pop(0)
+        if n not in da and (STATISCH / n).is_file():
+            da.append(n)
+            offen += re.findall(r"""^(?:import|export)\b[^;]*?["']\./([\w-]+\.js)["']""", (STATISCH / n).read_text("utf-8"), re.M)
+    vor = '<link rel="preload" href="api/sprache" as="fetch" crossorigin>' + "".join(f'<link rel="modulepreload" href="s/{n}">' for n in da)
+    return t.replace("</head>", vor + "</head>").replace('"s/', f'"{FEST[1:]}')
+
+
+STARTSEITE = startseite()
+
+
 @R.get("/")
 async def start(req):
-    return web.FileResponse(STATISCH / "index.html")
+    return web.Response(text=STARTSEITE, content_type="text/html")
 
 
 async def fuehre_aus(p, tag):
@@ -1411,6 +1431,10 @@ async def automatik(app):
                 log.warning("Korrigierter Stand nicht möglich: %s", e)
             await asyncio.sleep(300)
     async def vorrat():
+        try:  # Messwerte sofort holen, dann ist die erste Seite gleich da
+            await sp.lade()
+        except Exception as e:  # noqa: BLE001 – dann lädt die Seite selbst
+            log.warning("Messwerte noch nicht geladen: %s", e)
         await asyncio.sleep(20)
         try:
             await topologie.vorladen(sp)
@@ -1423,6 +1447,7 @@ async def automatik(app):
     t3.cancel()
     t.cancel()
     t2.cancel()
+    await ha.schliesse()
 
 
 if __name__ == "__main__":
@@ -1430,6 +1455,7 @@ if __name__ == "__main__":
     logging.getLogger("aiohttp.access").setLevel(logging.WARNING)
     app = web.Application(middlewares=[rahmen], client_max_size=40 * 2**20)
     app.add_routes(R)
+    app.router.add_static(FEST, STATISCH)
     app.router.add_static("/s/", STATISCH)
     app.cleanup_ctx.append(automatik)
     log.info("Auswertungen gestartet")

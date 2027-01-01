@@ -4,7 +4,9 @@ Alles wird je Tag gerechnet und danach zu Monaten oder Zeiträumen summiert. Obe
 benutzen dieselbe Funktion `auswertung`, damit überall dieselben Zahlen stehen.
 """
 import asyncio
+import copy
 import json
+import logging
 import os
 import pathlib
 import time
@@ -14,6 +16,7 @@ from zoneinfo import ZoneInfo
 
 import ha
 
+log = logging.getLogger("auswertungen")
 DATEN = pathlib.Path(os.environ.get("DATA_DIR", "/data"))
 MON = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"]
 
@@ -266,6 +269,15 @@ def summe(satz, tl):
     return aus
 
 
+def summe_von(satz, tl, f):
+    """Wie summe, aber nur ein Feld. Fehlt es, kommt None"""
+    if f in QUOTEN or f == "kwh_hgt":
+        braucht = QUOTEN[f][:2] if f in QUOTEN else ("hgt", "gas_kwh")
+        return summe({d: {x: satz[d][x] for x in braucht if x in satz[d]} for d in tl if d in satz}, tl).get(f)
+    l = [s[f] for d in tl if (s := satz.get(d)) and f in s]
+    return sum(l) if l and (f != "hgt" or len(l) >= 0.9 * len(tl)) else None
+
+
 class Speicher:
     """Hält Tageswerte und Zustände vor und holt nur das Neue nach."""
 
@@ -275,6 +287,7 @@ class Speicher:
         self.sperre = asyncio.Lock()
         self.ha_sprache = ""
         self.quellen_stand = None
+        self.fassung, self.gemerkt, self.nachholen = 0, {}, None
 
     def heute(self):
         fest = os.environ.get("HEUTE")
@@ -298,46 +311,72 @@ class Speicher:
         """Werte, die nicht ausgewählt sind und deshalb nirgends auftauchen sollen"""
         return [f for t, l in WEG.items() if not self.aktiv(t) for f in l] + (["erst_eur"] if self.e["optionen"]["privat"] and self.aktiv("pkw") else []) + ([] if any(self.aktiv(t) for t in HEIZ) else ["hgt", "heiz_kwh", "heiz_eur"])
 
+    def frisch(self):
+        return time.time() - self.stand < 300 and self.quellen() == self.quellen_stand
+
     async def lade(self, neu=False):
+        if not neu and self.frisch():  # nicht auf eine laufende Aktualisierung warten
+            return
         async with self.sperre:
-            q = self.quellen()
-            wechsel = q != self.quellen_stand
-            jetzt = time.time()
-            if not neu and not wechsel and jetzt - self.stand < 300:
+            if not neu and self.frisch():
                 return
-            ganz = neu or wechsel or jetzt - self.voll > 6 * 3600
-            start = date(2000, 1, 1) if ganz else self.heute() - timedelta(3)
+            if neu:
+                ha.vergiss()
+            q = self.quellen()
+            jetzt = time.time()
+            # Ein paar Tage nachzuholen geht schnell. Der ganze Verlauf wird nur sofort gelesen, wenn es nicht anders geht
+            ganz = neu or q != self.quellen_stand or not self.voll or jetzt - self.stand > 2 * 86400
             konf = (await ha.frage({"type": "get_config"}))[0]
             self.ha_sprache = konf.get("language") or "de"
             self.tz = ZoneInfo(konf.get("time_zone") or "Europe/Berlin")
-            # Ohne zugeordnete Messgeräte gibt es nichts abzufragen, Home Assistant lehnt leere Listen ab
-            fragen = [{"type": "recorder/statistics_during_period", "start_time": datetime(start.year, start.month, start.day, tzinfo=self.tz).isoformat(),
-                 "statistic_ids": sorted(set(q.values())), "period": "day", "types": ["change", "state", "mean"],
-                 "units": {"energy": "kWh", "volume": "m³", "distance": "km", "temperature": "°C"}}] if q else []
-            *stat, zust = await ha.frage(*fragen, {"type": "get_states"})
-            stat = stat[0] if stat else {}
-            roh = {} if ganz else self.roh
-            staende = {} if ganz else self.staende
-            for name, sid in q.items():
-                z = roh.setdefault(name, {})
-                st = staende.setdefault(name, {})
-                for r in stat.get(sid, []):
-                    d = (datetime.fromtimestamp(r["start"] / 1000, self.tz) + timedelta(hours=12)).date()
-                    if name in ("oel", "fluessig") and r.get("change") is not None and self.e.get(f"{name}_m3"):
-                        r = {**r, "change": r["change"] * 1000}  # Home Assistant liefert Volumen in m³
-                    v = r.get("mean") if name.startswith("temperatur") else r.get("change")
-                    if r.get("state") is not None:
-                        st[d] = r["state"]
-                    # Zählersprünge (neu angelernter Zähler, zurückgesetzter Kilometerstand) sind kein Verbrauch
-                    if v is None or (not name.startswith("temperatur") and v < 0) or (name == "km" and v > 2500):
-                        continue
-                    z[d] = v
-            self.roh, self.staende, self.S, self.quellen_stand = roh, staende, {s["entity_id"]: s for s in zust}, q
+            *stat, zust = await ha.frage(*self.abfrage(q, date(2000, 1, 1) if ganz else self.heute() - timedelta(3)), {"type": "get_states"})
+            self.roh, self.staende = self.lies_tage(q, stat[0] if stat else {}, {} if ganz else self.roh, {} if ganz else self.staende)
+            self.S, self.quellen_stand = {s["entity_id"]: s for s in zust}, q
             self.ergaenze()
             self.stand = jetzt
             if ganz:
                 self.voll = jetzt
             self.rechne()
+            if jetzt - self.voll > 6 * 3600 and (not self.nachholen or self.nachholen.done()):
+                self.nachholen = asyncio.create_task(self.hole_ganz(q, self.voll))
+
+    def abfrage(self, q, start):
+        """Ohne zugeordnete Messgeräte gibt es nichts abzufragen, Home Assistant lehnt leere Listen ab"""
+        return [{"type": "recorder/statistics_during_period", "start_time": datetime(start.year, start.month, start.day, tzinfo=self.tz).isoformat(),
+                 "statistic_ids": sorted(set(q.values())), "period": "day", "types": ["change", "state", "mean"],
+                 "units": {"energy": "kWh", "volume": "m³", "distance": "km", "temperature": "°C"}}] if q else []
+
+    def lies_tage(self, q, stat, roh, staende):
+        for name, sid in q.items():
+            z = roh.setdefault(name, {})
+            st = staende.setdefault(name, {})
+            for r in stat.get(sid, []):
+                d = (datetime.fromtimestamp(r["start"] / 1000, self.tz) + timedelta(hours=12)).date()
+                if name in ("oel", "fluessig") and r.get("change") is not None and self.e.get(f"{name}_m3"):
+                    r = {**r, "change": r["change"] * 1000}  # Home Assistant liefert Volumen in m³
+                v = r.get("mean") if name.startswith("temperatur") else r.get("change")
+                if r.get("state") is not None:
+                    st[d] = r["state"]
+                # Zählersprünge (neu angelernter Zähler, zurückgesetzter Kilometerstand) sind kein Verbrauch
+                if v is None or (not name.startswith("temperatur") and v < 0) or (name == "km" and v > 2500):
+                    continue
+                z[d] = v
+        return roh, staende
+
+    async def hole_ganz(self, q, voll):
+        """Alle sechs Stunden den ganzen Verlauf neu lesen, im Hintergrund: Ältere Werte können sich in Home Assistant ändern"""
+        beginn = time.time()
+        try:
+            stat = await ha.frage(*self.abfrage(q, date(2000, 1, 1)))
+            async with self.sperre:
+                if self.voll != voll or q != self.quellen() or q != self.quellen_stand:
+                    return  # inzwischen hat sich etwas geändert, dann gilt das Neuere
+                self.roh, self.staende = self.lies_tage(q, stat[0] if stat else {}, {}, {})
+                self.voll = beginn
+                self.stand = min(self.stand, beginn)
+                self.rechne()
+        except ha.HaFehler as e:
+            log.warning("Verlauf konnte nicht aufgefrischt werden: %s", e)
 
     def ergaenze(self):
         """Wer die Helfer in Home Assistant nicht hat, speichert Preise und Angaben in der App"""
@@ -357,6 +396,7 @@ class Speicher:
                 self.S[i] = {"entity_id": i, "state": str(eigen.get(i, "")), "attributes": {"max": 255}, "app": True}
 
     def rechne(self):
+        self.fassung, self.gemerkt = self.fassung + 1, {}
         self.P = Preise(self.S, self.e["frueher"], self.zaehler.tankpreise(self.quellen()) if getattr(self, "zaehler", None) else None)
         t2 = self.roh.get("temperatur2", {})
         temp = {**t2, **self.roh.get("temperatur", {})}
@@ -376,6 +416,16 @@ class Speicher:
         self.satz = {d: tageswert(d, {**{k: v.get(d) for k, v in self.z.items()}, "abzug": abzug.get(d)}, self.P, self.erst, self.dc(), self.e["optionen"]) for d in tage(anfang, self.heute())}
 
     # ---------- Auswertung ----------
+    def gueltig_ab(self, feld, q):
+        """Erster Tag, ab dem gueltig zutrifft, sonst None"""
+        if feld in QUOTEN:
+            l = [self.gueltig_ab(x, q) for x in QUOTEN[feld][:2]]
+            return None if None in l else max(l)
+        z = BRAUCHT.get(feld, [])
+        if len(z) > 1:
+            z = [x for x in z if x in q]
+        return None if any(x not in self.erst for x in z) else max((self.erst[x] for x in z), default=date.min)
+
     def gueltig(self, feld, d):
         z = BRAUCHT.get(feld, [])
         if feld in QUOTEN:
@@ -385,7 +435,17 @@ class Speicher:
         return all(x in self.erst and d >= self.erst[x] for x in z)
 
     def auswertung(self, von, bis, stufe=None):
-        heute = self.heute()
+        """Ergebnis merken, bis neue Messwerte oder andere Einstellungen kommen. Jeder Aufrufer bekommt eine eigene Kopie."""
+        k = (self.fassung, von, bis, stufe, self.heute(), json.dumps([self.quellen(), self.e.get("themen"), self.e["optionen"], self.dc(), [self.S.get(i, {}).get("state") for i in ABSCHLAG.values()]], default=str))
+        if k not in self.gemerkt:
+            while len(self.gemerkt) >= 40:
+                self.gemerkt.pop(next(iter(self.gemerkt)))
+            self.gemerkt[k] = self.werte_aus(von, bis, stufe)
+        return copy.deepcopy(self.gemerkt[k])
+
+    def werte_aus(self, von, bis, stufe=None):
+        heute, q = self.heute(), self.quellen()
+        ab = {f: self.gueltig_ab(f, q) for f in (*BRAUCHT, *VERHAELTNIS)}
         ende = min(bis, heute)
         stufe = stufe or ("tag" if (bis - von).days < 62 else "monat")
         alle = tage(von, bis)
@@ -398,31 +458,32 @@ class Speicher:
         for k in keys:
             tl = [vorjahr(d) for d in eimer[k]]
             s = summe(self.satz, tl)
-            frueher.append({f: v for f, v in s.items() if self.gueltig(f, tl[0])})
+            frueher.append({f: v for f, v in s.items() if f not in ab or ab[f] and tl[0] >= ab[f]})
         felder = [*BRAUCHT, *VERHAELTNIS]
         reihe = lambda l: {f: [None if f not in s else round(s[f], 4) for s in l] for f in felder}
         ist = [d for d in alle if d <= ende]
         ges = summe(self.satz, ist)
         # Vergleich nur über Tage, für die es in beiden Jahren Messwerte gibt
         vgl = {}
+        alt = {d: vorjahr(d) for d in ist}
         for f in BRAUCHT:
-            gem = [d for d in ist if self.gueltig(f, vorjahr(d)) and self.gueltig(f, d)]
+            gem = [d for d in ist if alt[d] >= ab[f]] if ab[f] else []
             if f == "km":  # Kilometerstand hat lange Lücken
                 gem = gem if gem and all(vorjahr(d) in self.z["km"] or d not in self.z["km"] for d in gem) else []
             if not gem:
                 continue
-            a, b = summe(self.satz, gem), summe(self.satz, [vorjahr(d) for d in gem])
-            if f in a and f in b:
-                vgl[f] = {"neu": round(a[f], 4), "alt": round(b[f], 4), "ab": gem[0].isoformat() if gem[0] != ist[0] else None}
+            a, b = summe_von(self.satz, gem, f), summe_von(self.satz, [alt[d] for d in gem], f)
+            if a is not None and b is not None:
+                vgl[f] = {"neu": round(a, 4), "alt": round(b, 4), "ab": gem[0].isoformat() if gem[0] != ist[0] else None}
         if ist and self.gueltig("gas_kwh", vorjahr(ist[0])):
             a, b = ges, summe(self.satz, [vorjahr(d) for d in ist])
             if "kwh_hgt" in a and "kwh_hgt" in b:
                 vgl["kwh_hgt"] = {"neu": round(a["kwh_hgt"], 4), "alt": round(b["kwh_hgt"], 4), "ab": None}
         for f in QUOTEN:
-            gem = [d for d in ist if self.gueltig(f, vorjahr(d)) and self.gueltig(f, d)]
-            a, b = summe(self.satz, gem), summe(self.satz, [vorjahr(d) for d in gem])
-            if gem and f in a and f in b:
-                vgl[f] = {"neu": round(a[f], 4), "alt": round(b[f], 4), "ab": gem[0].isoformat() if gem[0] != ist[0] else None}
+            gem = [d for d in ist if alt[d] >= ab[f]] if ab[f] else []
+            a, b = summe_von(self.satz, gem, f), summe_von(self.satz, [alt[d] for d in gem], f)
+            if gem and a is not None and b is not None:
+                vgl[f] = {"neu": round(a, 4), "alt": round(b, 4), "ab": gem[0].isoformat() if gem[0] != ist[0] else None}
         # Vormonat bzw. Zeitraum davor mit gleich vielen Tagen
         if von.day == 1 and bis == date(von.year, von.month, monthrange(von.year, von.month)[1]):
             vm = (von - timedelta(1)).replace(day=1)
@@ -485,7 +546,7 @@ class Speicher:
 
     # ---------- Stromverbraucher ----------
     async def verbraucher(self, von, bis):
-        prefs, ger, ent, ber = await ha.frage({"type": "energy/get_prefs"}, {"type": "config/device_registry/list"}, {"type": "config/entity_registry/list"}, {"type": "config/area_registry/list"})
+        prefs, ger, ent, ber = await ha.lies({"type": "energy/get_prefs"}, {"type": "config/device_registry/list"}, {"type": "config/entity_registry/list"}, {"type": "config/area_registry/list"})
         import topologie  # baut auf dieser Datei auf
         st = topologie.struktur(self, prefs)
         ids = [i for i in st if i[:2] != "v:"]

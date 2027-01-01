@@ -54,7 +54,7 @@ class Klima:
     async def auswahl(self):
         """Alle passenden Sensoren und ein Vorschlag je Bereich"""
         await self.sp.lade()
-        ger, ent, ber, eta = await ha.frage({"type": "config/device_registry/list"}, {"type": "config/entity_registry/list"}, {"type": "config/area_registry/list"}, {"type": "config/floor_registry/list"})
+        ger, ent, ber, eta = await ha.lies({"type": "config/device_registry/list"}, {"type": "config/entity_registry/list"}, {"type": "config/area_registry/list"}, {"type": "config/floor_registry/list"})
         dev, en, area = {d["id"]: d for d in ger}, {e["entity_id"]: e for e in ent}, {a["area_id"]: a for a in ber}
         etage = {f["floor_id"]: f.get("level") if f.get("level") is not None else 99 for f in eta}
         aus = {"fenster": [], "feuchte": [], "temperatur": []}
