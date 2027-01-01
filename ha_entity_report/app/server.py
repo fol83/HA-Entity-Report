@@ -36,6 +36,7 @@ import vorschau as vorschau_
 import texte
 import topologie
 import modern
+import versprechen
 import server_sonne
 import sonne
 import split
@@ -572,6 +573,49 @@ async def modern_setzen(req):
         sp.e["modern_wahl"] = str(b["wahl"])[:20]
     sp.e["modern"] = {} if b.get("zurueck") else modern.pruefe(b.get("eingaben") or {}, sp.e.get("modern"))
     sichere_einstellungen(sp.e)
+    en_l.vergiss()
+    return web.json_response({"ok": True})
+
+
+@R.get("/api/versprechen")
+async def versprechen_lesen(req):
+    await sp.lade()
+    versprechen.merke_taeglich(sp)
+    return web.json_response({"liste": [{**r, "satz": versprechen.satz(r)} for r in versprechen.alle(sp)], "wetter": versprechen.lies("versprechen_wetter").get("stand") or ""})
+
+
+@R.post("/api/versprechen")
+async def versprechen_merken(req):
+    b = await req.json()
+    await sp.lade()
+    v = await versprechen.merke(en_l, b, await server_sonne.hole(en_l))
+    en_l.vergiss()
+    return web.json_response({"id": v["id"]})
+
+
+@R.post("/api/versprechen/wetter")
+async def versprechen_wetter(req):
+    await sp.lade()
+    await versprechen.lade_wetter(sp)
+    en_l.vergiss()
+    return web.json_response({"ok": True})
+
+
+@R.put("/api/versprechen/{id}")
+async def versprechen_aendern(req):
+    b, i = await req.json(), req.match_info["id"]
+    await sp.lade()
+    if b.get("wahl"):  # dieses Versprechen kommt in den Bericht
+        sp.e["versprechen_wahl"] = i
+        sichere_einstellungen(sp.e)
+    versprechen.aendere(sp, i, b)
+    en_l.vergiss()
+    return web.json_response({"ok": True})
+
+
+@R.delete("/api/versprechen/{id}")
+async def versprechen_weg(req):
+    versprechen.loesche(req.match_info["id"])
     en_l.vergiss()
     return web.json_response({"ok": True})
 
@@ -1400,6 +1444,9 @@ async def automatik(app):
                     continue
                 if not runde % 60 and (profil() or {}).get("entitaeten"):
                     await ez.melde(runde == 0)
+                if not runde % 60 and versprechen.lies():  # Werte von vorher sichern, bevor jemand den alten Zähler ausbaut
+                    await sp.lade()
+                    versprechen.merke_taeglich(sp)
                 if kl.raeume and datetime.now(sp.tz).hour >= 1 or not kl.tage:
                     await kl.zaehle()
                 await laufe_plaene()

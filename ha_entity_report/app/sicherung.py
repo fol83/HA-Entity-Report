@@ -6,7 +6,7 @@ from daten import DATEN
 
 KENNUNG = "ha-entity-report-sicherung"
 # Datei im Datenordner -> erwartete Form
-TEILE = {"einstellungen": dict, "grunddaten": dict, "entwuerfe": list, "vorlagen": list, "zaehler": list, "kosten": dict, "klima": dict}
+TEILE = {"einstellungen": dict, "grunddaten": dict, "entwuerfe": list, "vorlagen": list, "zaehler": list, "kosten": dict, "klima": dict, "versprechen": list}
 
 
 class Falsch(Exception):

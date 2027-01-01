@@ -17,7 +17,7 @@ Das ganze Handbuch steht in der App unter **Einstellungen, Hilfe**, mit Suche, B
 - **Klima und Wärmepumpen:** geschätzter COP aus Temperaturen, Stromaufnahme und Herstellerangaben, mit Leitfaden zum Ausfüllen
 - **Modernisieren und Solarertrag:** was sich lohnt und was das Dach bringt, vorsichtig gerechnet
 - **Verteilung im Haus:** welcher Zähler hinter welchem sitzt, ohne doppelt zu zählen
-- **Berichte:** selbst entwerfen oder aus 44 Vorlagen, mit passendem PDF und Excel
+- **Berichte:** selbst entwerfen oder aus 45 Vorlagen, mit passendem PDF und Excel
 - **Berichtsautomatik:** je Bericht einstellen, wann er kommt und für welchen Zeitraum
 - **Zähler ohne Sensor:** Stand eintippen oder fotografieren
 
@@ -50,7 +50,7 @@ The full manual is in the app under **Settings, Help**, with search, pictures an
 - **AC and heat pumps:** estimated COP from temperatures, power consumption and manufacturer data, with a guide for filling in
 - **Upgrades and solar yield:** what pays off and what the roof delivers, calculated cautiously
 - **Distribution at home:** which meter sits behind which, without counting twice
-- **Reports:** design your own or use one of 44 templates, with matching PDF and Excel
+- **Reports:** design your own or use one of 45 templates, with matching PDF and Excel
 - **Report automation:** set for each report when it is created and for which period
 - **Meters without a sensor:** type in the reading or take a photo
 

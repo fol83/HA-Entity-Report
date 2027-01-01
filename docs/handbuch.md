@@ -22,6 +22,7 @@ Version 1.24.1. Dieses Handbuch steht auch in der App unter „Einstellungen, Hi
   - [Strom, Gas und Wasser](#auswerten)
   - [Solaranlage und Speicher](#solar)
   - [Modernisieren: Was lohnt sich?](#modern)
+  - [Versprechen-Check: Hält die Ersparnis?](#versprechen)
   - [Klima und Wärmepumpen: COP schätzen](#split)
   - [Solarertrag berechnen](#sonne)
   - [Heizung](#heizung)
@@ -108,6 +109,7 @@ Das Fragezeichen oben rechts hilft dir auf jeder Seite weiter: Es zeigt dir die 
 | Solaranlage | Eigenverbrauch, Autarkiegrad, Amortisation, Speicher, freier Solarstrom je Stunde |
 | Heizung | Gas, Öl, Pellets, Fernwärme, Wärmepumpe und Elektroöfen im Vergleich |
 | Modernisieren | ob sich Wärmepumpe, Solaranlage oder Speicher lohnen, mit Restwert, Kredit und Wartung |
+| Versprechen-Check | misst nach dem Umbau, ob die versprochene Ersparnis eintritt, bei gleichem Wetter und mit Spanne |
 | Solarertrag | erwarteter Ertrag je Dachfläche, aus Wetterdaten oder deiner Wetterstation |
 | Klima und Wärmepumpen | geschätzter COP für Split-Klimaanlagen, Brauchwasser- und Heizungs-Wärmepumpen, mit Leitfaden für die Herstellerangaben |
 | Witterungsbereinigt | Verbrauch bei gleichem Wetter, je Heizgradtag |
@@ -151,7 +153,7 @@ Das Fragezeichen oben rechts hilft dir auf jeder Seite weiter: Es zeigt dir die 
 | Verteilung | Kosten nach Fläche, Personen, Einheiten oder Anteilen auf Wohnungen |
 | Excel | eigene Blätter mit echten Diagrammen und Summenformeln |
 | Baukasten | Berichte aus Kapiteln zusammenstellen, 5 Layouts für PDF und 3 für Excel |
-| Vorlagen | 44 fertige Auswertungen und Abrechnungen, eigene speichern und weitergeben |
+| Vorlagen | 45 fertige Auswertungen und Abrechnungen, eigene speichern und weitergeben |
 | Berichtsautomatik | je Bericht einstellen, wann er kommt und für welchen Zeitraum |
 | Berichtsarchiv | fertige Dateien in der App durchblättern, herunterladen und löschen |
 | Entity Report Card | Berichte als Karte auf dem Dashboard, einzeln für andere Benutzer freigeben |
@@ -407,6 +409,38 @@ Unter **Auswertungen, Modernisieren** siehst du, ob sich eine andere Heizung, ei
 - **Als Bericht speichern:** legt Vergleich und Finanzplan als PDF und Excel an.
 
 Alle Annahmen mit Quellen stehen unten auf der Seite unter „So rechnet die App“. Förderung und Gesetze gelten für Deutschland und ändern sich oft. Das Ergebnis ist eine Schätzung und ersetzt keine Energieberatung.
+
+<a name="versprechen"></a>
+### Versprechen-Check: Hält die Ersparnis?
+
+Der Modernisierungsrechner sagt eine Ersparnis voraus. Der Versprechen-Check misst nach dem Umbau, ob sie wirklich eintritt. Du findest ihn unter **Auswertungen, Modernisieren**.
+
+1. **Vor dem Umbau:** Öffne die Maßnahme und tippe auf **Versprechen merken**. Die App speichert die Prognose und bis zu einem Jahr deiner Messwerte. So geht nichts verloren, wenn der alte Zähler ausgebaut wird.
+2. **Nach dem Umbau:** Trag bei **Umbau fertig?** das Datum ein. Ordne neue Zähler zu, zum Beispiel den Stromzähler der Wärmepumpe.
+3. **Abwarten:** Bei der Heizung gibt es nach etwa drei bis vier kalten Wochen ein Urteil, bei einer Solaranlage nach rund drei Monaten. Ein ganzes Jahr ist am genauesten.
+
+**Eigenes Versprechen:** Hier trägst du ein, was im Angebot steht, zum Beispiel „15 % weniger Heizenergie“. Das geht auch nachträglich, solange Home Assistant Messwerte von vorher hat.
+
+| Urteil | Bedeutung |
+|---|---|
+| Übertroffen | sicher mehr gespart als im günstigen Fall versprochen |
+| Gehalten | auch am unteren Ende der Messung ist das Versprechen erfüllt |
+| Wahrscheinlich gehalten | gemessen ist das Versprechen erfüllt, die Messung ist aber noch ungenau |
+| Nicht eindeutig | es wurde weniger gespart, oder die Messung ist zu ungenau, um es sicher zu sagen |
+| Nicht gehalten | sicher weniger gespart als vorsichtig versprochen |
+
+**So wird gerechnet**
+
+- **Gleiches Wetter:** Aus der Zeit vor dem Umbau lernt die App, wie viel Energie dein Haus je Heizgradtag braucht. Damit rechnet sie aus, was die alte Heizung im Wetter danach verbraucht hätte.
+- **Gleiche Preise:** Versprechen und Messung nutzen die Preise des jeweiligen Tages. Halte auch den Preis der alten Heizung aktuell.
+- **Arbeitszahl:** An kalten Tagen braucht eine Wärmepumpe mehr Strom je Wärme. Das Versprechen berücksichtigt das.
+- **Spanne:** In neun von zehn Fällen liegt die wahre Ersparnis darin. Je länger die App misst, desto enger wird sie.
+- **Gehalten** heißt: höchstens 10 % unter dem erwarteten Wert oder mindestens so viel wie im vorsichtigen Fall.
+- **Nur Energiekosten:** Anschaffung, Kredit und Wartung stehen im Modernisierungsrechner.
+
+**Außentemperatur:** Hat dein Sensor Lücken, lädt **Wetterdaten laden** die Tageswerte für deinen Standort von Open-Meteo. Das passiert nur auf Knopfdruck, der Standort ist auf etwa einen Kilometer gerundet.
+
+**Gut zu wissen:** Lies Zähler ohne Sensor am Tag des Umbaus ab, sonst vermischen sich vorher und nachher. Zwei Maßnahmen zur selben Zeit lassen sich nicht sauber trennen. Auch wer anders heizt oder mehr Personen im Haus hat, verändert das Ergebnis. Es ist eine Schätzung und kein Gutachten.
 
 <a name="split"></a>
 ### Klima und Wärmepumpen: COP schätzen
@@ -953,7 +987,7 @@ Hilft das nicht, sieh in das Protokoll der App.
 <a name="datenschutz"></a>
 ### Datenschutz
 
-Du betreibst die App selbst. Messwerte, Berichte und Fotos bleiben auf deinem Gerät. Nur wenn du für Zählerfotos einen KI-Dienst aus Home Assistant auswählst, geht das Foto an diesen Dienst. Suchst du im Solarertragsrechner eine Adresse, geht sie an OpenStreetMap. Lädst du dort Wetterdaten, erfährt Open-Meteo den auf etwa einen Kilometer gerundeten Standort.
+Du betreibst die App selbst. Messwerte, Berichte und Fotos bleiben auf deinem Gerät. Nur wenn du für Zählerfotos einen KI-Dienst aus Home Assistant auswählst, geht das Foto an diesen Dienst. Suchst du im Solarertragsrechner eine Adresse, geht sie an OpenStreetMap. Lädst du dort oder im Versprechen-Check Wetterdaten, erfährt Open-Meteo den auf etwa einen Kilometer gerundeten Standort.
 
 Berichte und Zählerfotos liegen im Medienordner und können persönliche Angaben enthalten. Rechnest du für Mieter ab, bist du für deren Daten verantwortlich.
 
@@ -968,7 +1002,7 @@ HA Entity Report ist freie Software unter der GNU AGPL-3.0. Du darfst sie benutz
 | ReportLab | PDF-Berichte | BSD-3-Clause |
 | XlsxWriter | Excel-Berichte | BSD-2-Clause |
 | pypdfium2 mit PDFium | Vorschau der Seiten | BSD-3-Clause und Apache-2.0 |
-| Wetterdaten von Open-Meteo.com, Adressen von OpenStreetMap | Solarertrag | CC BY 4.0 und ODbL |
+| Wetterdaten von Open-Meteo.com, Adressen von OpenStreetMap | Solarertrag, Versprechen-Check | CC BY 4.0 und ODbL |
 | RapidOCR, ONNX Runtime | Zählerstand vom Foto lesen | Apache-2.0 und MIT |
 | Liberation Fonts | Schrift in PDF-Berichten | SIL OFL 1.1 |
 

@@ -34,6 +34,7 @@ The question mark at the top right helps on every page: it shows you around in a
 | Projection | expected costs to the end of the period, with additional payment or credit |
 | Solar system | self-consumption, self-sufficiency, payback, battery, spare solar power by hour |
 | Upgrades | whether heat pump, solar or battery pay off, with residual value, loan and maintenance |
+| Promise check | measures after the work whether the promised savings happen, for the same weather and with a range |
 | Solar yield | expected yield per roof area, from weather data or your weather station |
 | Heating | gas, oil, pellets, district heating, heat pump and electric heaters compared |
 | AC and heat pumps | estimated COP for split air conditioners, hot water and space heating heat pumps, with a guide for the manufacturer data |
@@ -78,7 +79,7 @@ The question mark at the top right helps on every page: it shows you around in a
 | Allocation | split costs between flats by area, people, units or shares |
 | Excel | your own sheets with real charts and sum formulas |
 | Combine | build reports from chapters, 5 layouts for PDF and 3 for Excel |
-| Templates | 44 ready-made analyses and statements, save and share your own |
+| Templates | 45 ready-made analyses and statements, save and share your own |
 | Report automation | set for each report when it is created and for which period |
 | Report archive | browse, download and delete finished files in the app |
 | Entity Report Card | reports as a card on the dashboard, released individually for other users |
@@ -271,6 +272,36 @@ Under **Analyses, Upgrades** you see whether different heating, a solar system o
 - **Save as report:** creates the comparison and the financial plan as PDF and Excel.
 
 All assumptions with sources are at the bottom of the page under “How the app calculates”. Grants and laws apply to Germany and change often. The result is an estimate and does not replace energy advice.
+
+## [versprechen] Promise check: do the savings hold?
+The upgrade calculator forecasts savings. After the work, the promise check measures whether they really happen. You find it under **Analyses, Upgrades**.
+
+1. **Before the work:** Open the measure and tap **Save promise**. The app stores the forecast and up to one year of your readings. Nothing is lost when the old meter is removed.
+2. **After the work:** Enter the date at **Work done?**. Assign new meters, for example the heat pump electricity meter.
+3. **Wait:** Heating gets a verdict after about three to four cold weeks, a solar system after around three months. A full year is most accurate.
+
+**Your own promise:** Enter what the quote says, for example “15 % less heating energy”. This also works afterwards, as long as Home Assistant has readings from before.
+
+| Verdict | Meaning |
+|---|---|
+| Exceeded | certainly saved more than promised in the favourable case |
+| Kept | the promise is met even at the lower end of the measurement |
+| Probably kept | the measured value meets the promise, but the measurement is still imprecise |
+| Unclear | less was saved, or the measurement is too imprecise to be sure |
+| Not kept | certainly saved less than cautiously promised |
+
+**How it is calculated**
+
+- **Same weather:** From the time before the work, the app learns how much energy your home needs per heating degree day. It uses this to work out what the old heating would have used in the weather afterwards.
+- **Same prices:** Promise and measurement use the prices of each day. Keep the price of the old heating up to date too.
+- **Performance factor:** On cold days a heat pump needs more electricity per unit of heat. The promise takes this into account.
+- **Range:** In nine out of ten cases the true savings lie within it. The longer the app measures, the narrower it gets.
+- **Kept** means: at most 10 % below the expected value, or at least as much as in the cautious case.
+- **Energy costs only:** Purchase, loan and maintenance are in the upgrade calculator.
+
+**Outdoor temperature:** If your sensor has gaps, **Load weather data** fetches daily values for your location from Open-Meteo. This only happens when you press the button, and the location is rounded to about one kilometre.
+
+**Good to know:** Read meters without a sensor on the day of the work, otherwise before and after get mixed. Two measures at the same time cannot be separated cleanly. Heating differently or having more people at home also changes the result. It is an estimate, not an expert report.
 
 ## [split] AC and heat pumps: estimating the COP
 For each split air conditioner and each heat pump for water the app estimates how much heating or cooling comes out of one kilowatt hour of electricity. For heating this is called COP, for cooling EER.
@@ -741,7 +772,7 @@ If that does not help, look at the app’s log.
 - **Free of charge:** The app has no ads and reports nothing to the developer.
 
 ## [datenschutz] Privacy
-You run the app yourself. Measurements, reports and photos stay on your device. Only if you choose an AI service from Home Assistant for meter photos is the photo sent to that service. If you search for an address in the solar yield calculator, it goes to OpenStreetMap. If you load weather data there, Open-Meteo learns the location rounded to about one kilometre.
+You run the app yourself. Measurements, reports and photos stay on your device. Only if you choose an AI service from Home Assistant for meter photos is the photo sent to that service. If you search for an address in the solar yield calculator, it goes to OpenStreetMap. If you load weather data there or in the promise check, Open-Meteo learns the location rounded to about one kilometre.
 
 Reports and meter photos are stored in the media folder and may contain personal details. If you bill tenants, you are responsible for their data.
 
@@ -754,7 +785,7 @@ HA Entity Report is free software under the GNU AGPL-3.0. You may use, change an
 | ReportLab | PDF reports | BSD-3-Clause |
 | XlsxWriter | Excel reports | BSD-2-Clause |
 | pypdfium2 with PDFium | page preview | BSD-3-Clause and Apache-2.0 |
-| Weather data by Open-Meteo.com, addresses by OpenStreetMap | solar yield | CC BY 4.0 and ODbL |
+| Weather data by Open-Meteo.com, addresses by OpenStreetMap | solar yield, promise check | CC BY 4.0 and ODbL |
 | RapidOCR, ONNX Runtime | reading meters from photos | Apache-2.0 and MIT |
 | Liberation Fonts | font in PDF reports | SIL OFL 1.1 |
 
