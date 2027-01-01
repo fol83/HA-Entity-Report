@@ -1,7 +1,7 @@
 // Einrichtung und „Neue Auswertung“: Schritt für Schritt bis zum fertigen Bericht, jederzeit abbrechbar
 import { lies as liesZahl } from './sprache.js';
 import { passende } from './passend.js';
-import { KOMMA, api, btn, de, fill, h, icon, iconBtn, schalter, sheet, toast, tu } from './teile.js';
+import { KOMMA, api, btn, de, fill, h, icon, schalter, toast, tu } from './teile.js';
 import { wertSheet } from './abrechnung.js';
 import { holeGrunddaten, kontaktSheet } from './grunddaten.js';
 import { ableseSheet, zaehlerSheet } from './zaehler.js';

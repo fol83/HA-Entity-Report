@@ -9,7 +9,7 @@ from xlsxwriter.utility import xl_rowcol_to_cell as zelle
 
 from daten import PREISE, tage
 from sprache import JETZT, T
-from form import BEREICHE, bereich, FARBE, HINWEISE, kennzahlen
+from form import bereich, FARBE, HINWEISE, kennzahlen
 
 FMT = {"€": '#,##0.00 "€"', "kWh": "#,##0.0", "m³": "#,##0.000", "km": "#,##0", "Kd": "#,##0", "": "0.0000"}
 

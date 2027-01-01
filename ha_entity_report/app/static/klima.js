@@ -1,5 +1,5 @@
 // Raumklima: wie gelüftet wird und was es bewirkt
-import { api, btn, de, fill, h, icon, iconBtn, sheet, tag, toast, tu } from './teile.js';
+import { api, btn, de, fill, h, iconBtn, sheet, tag, toast, tu } from './teile.js';
 import { diagramm } from './diagramm.js';
 
 const feld = (t, el, z) => h('label', { class: 'f' }, t, z && h('small', {}, z), el);

@@ -9,7 +9,6 @@ import random
 import re
 from datetime import date, datetime, timedelta, timezone
 
-import ha
 from form import de, eur, mit
 from sprache import T, zahl_lesen
 

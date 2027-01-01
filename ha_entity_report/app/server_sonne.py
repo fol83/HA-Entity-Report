@@ -3,7 +3,6 @@ import asyncio
 
 import ha
 import sonne
-import zuhause
 from form import de
 from daten import sichere_einstellungen
 from sprache import zahl_lesen

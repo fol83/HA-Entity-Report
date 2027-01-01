@@ -1,7 +1,6 @@
 """Berichtsautomatik: Pläne, wann welcher Bericht für welchen Zeitraum entsteht."""
 import re
 import secrets
-from calendar import monthrange
 from datetime import date, datetime, timedelta
 
 from daten import zeitraum

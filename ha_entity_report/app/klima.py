@@ -10,7 +10,7 @@ import re
 from datetime import datetime, timedelta
 
 import ha
-from daten import DATEN, datum, tage
+from daten import DATEN, tage
 from zaehler import Falsch, slug
 
 log = logging.getLogger("auswertungen")

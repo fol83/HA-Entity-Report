@@ -1,6 +1,6 @@
 // Mein Zuhause: Fragen zur Wohnsituation und die Übersicht, die daraus entsteht
 import { KOMMA } from './sprache.js';
-import { api, btn, de, eur, fill, frage, h, icon, iconBtn, marke, mit, schalter, sheet, tag, toast, tu } from './teile.js';
+import { api, btn, de, eur, fill, frage, h, icon, iconBtn, mit, schalter, sheet, tag, toast, tu } from './teile.js';
 import { diagramm, ring } from './diagramm.js';
 import { hausbild } from './haus.js';
 import { wertSheet } from './abrechnung.js';

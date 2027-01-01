@@ -1,6 +1,6 @@
 // Berichtsautomatik: je Bericht festlegen, wann er entsteht und welchen Zeitraum er zeigt
 import { LOCALE } from './sprache.js';
-import { api, btn, fill, frage, h, icon, iconBtn, schalter, seg, sheet, tag, toast, tu } from './teile.js';
+import { api, btn, fill, frage, h, icon, iconBtn, schalter, sheet, tag, toast, tu } from './teile.js';
 
 export const TAKT = [['tag', 'Täglich'], ['woche', 'Wöchentlich'], ['monat', 'Monatlich'], ['quartal', 'Quartal'], ['halbjahr', 'Halbjahr'], ['jahr', 'Jährlich']];
 const WTAG = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];

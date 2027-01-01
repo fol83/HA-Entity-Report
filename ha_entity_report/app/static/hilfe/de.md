@@ -125,7 +125,7 @@ Beim ersten Start fragt dich die App, was du auswerten willst. Bei Heizung und S
 
 Unter **Einstellungen, Einrichtung** änderst du die Auswahl jederzeit. Abgewähltes wird nur ausgeblendet, deine Daten bleiben erhalten.
 
-**Einzelne Auswertung löschen:** Der Papierkorb oben neben dem Stift nimmt eine Auswertung aus dem Menü. Die Messwerte bleiben erhalten. Zurück holst du sie direkt danach mit „Rückgängig“ oder später unter „Einstellungen, Einrichtung“.
+**Einzelne Auswertung löschen:** Der Papierkorb oben neben dem Stift nimmt eine Auswertung aus dem Menü. Am Handy steckt er hinter den drei Punkten oben. Die Messwerte bleiben erhalten. Zurück holst du sie direkt danach mit „Rückgängig“ oder später unter „Einstellungen, Einrichtung“.
 
 ## [checkliste] Checkliste fürs Jahr
 **Jeden Monat**
@@ -216,7 +216,7 @@ Zähler mit Ablesungen sind nie vorausgewählt.
 - **Säule antippen:** zeigt Einzelheiten. „Tage ansehen“ öffnet den Monat.
 - **Legende antippen:** blendet eine Reihe aus und wieder ein.
 - **Je Monat oder Aufsummiert:** Aufsummiert siehst du früh, ob ein Jahr teurer wird.
-- **Stift oben:** Damit baust du die Seite im Designer um. „Original wiederherstellen“ setzt sie zurück.
+- **Stift oben (am Handy hinter den drei Punkten):** Damit baust du die Seite im Designer um. „Original wiederherstellen“ setzt sie zurück.
 
 Der Vergleich mit dem Vorjahr beginnt erst an dem Tag, ab dem es in beiden Jahren Messwerte gibt. Das Datum steht dann dabei.
 
@@ -675,7 +675,7 @@ Mit diesen Sensoren rechnen die Standardseiten. Am PC ziehst du ein Gerät auf d
 Gibt es in Home Assistant passende Helfer, benutzt die App diese. Sonst speichert sie die Preise selbst.
 
 ## [automatik] Berichte von selbst
-Jeder Bericht kann einen eigenen Zeitplan haben. Tipp dafür oben auf die Uhr, in Auswertungen genauso wie in eigenen Berichten.
+Jeder Bericht kann einen eigenen Zeitplan haben. Tipp dafür oben auf die Uhr, am Handy zuerst auf die drei Punkte. Das geht in Auswertungen genauso wie in eigenen Berichten.
 
 ![Berichtsautomatik](bilder/de/automatik.webp)
 

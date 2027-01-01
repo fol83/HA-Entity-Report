@@ -1,5 +1,5 @@
 // Geräte und Angaben zu Solaranlage und Heizung: gemeinsam benutzt vom Assistenten und den Einstellungen
-import { KOMMA, api, btn, h, icon, iconBtn, schalter, tu } from './teile.js';
+import { KOMMA, api, h, iconBtn, schalter, tu } from './teile.js';
 import { wertSheet } from './abrechnung.js';
 import { hat, heizt } from './themen.js';
 
