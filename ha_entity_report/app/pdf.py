@@ -220,9 +220,9 @@ def seite_tarife(A, sp):
     return aus
 
 
-def bericht(sp, A, bereiche, tarife=True, eigen=None):
+def bericht(sp, A, bereiche, tarife=True, eigen=None, details=None):
     import entwurf_pdf  # baut auf dieser Datei auf
-    eigen = eigen or {}
+    eigen, details = eigen or {}, details or {}
     stand = f"Stand {datetime.now(sp.tz):%d.%m.%Y, %H:%M} Uhr" + (f", enthält Werte bis {datum(A['ende'])}" if A["laufend"] else "")
     fluss, briefe, start = [], {}, "hoch"
     neben = [b for b in bereiche if b != "pkw"]
@@ -230,6 +230,9 @@ def bericht(sp, A, bereiche, tarife=True, eigen=None):
         start = entwurf_pdf.vorlage0(e0[0], "uebersicht" if len(neben) > 1 else neben[0])
     if len(neben) > 1:
         fluss += [*entwurf_pdf.fluss(sp, *eigen["uebersicht"], briefe, "uebersicht"), NextPageTemplate("hoch")] if "uebersicht" in eigen else kopf(f"Nebenkosten {A['titel']}", stand) + seite_alle(A, sp)
+    def mehr(b, name):
+        return [PageBreak(), *kopf(f"{name} im Detail {A['titel']}", stand), *entwurf_pdf.detailseiten(details[b])] if details.get(b) else []
+    fluss += mehr("uebersicht", "Nebenkosten")
     for b in bereiche:
         if fluss and b not in eigen:
             fluss.append(PageBreak())
@@ -239,8 +242,10 @@ def bericht(sp, A, bereiche, tarife=True, eigen=None):
             fluss += [*entwurf_pdf.fluss(sp, *eigen[b], briefe, b, bool(fluss)), NextPageTemplate("hoch")]
         else:
             fluss += kopf(f"{BEREICHE[b]['name']} {A['titel']}", stand) + seite(b, A, sp)
+        fluss += mehr(b, BEREICHE[b]["name"])
     if tarife and neben:
         fluss += [KeepTogether([p("Preise und Hinweise", H2), *seite_tarife(A, sp)])]
+    fluss += entwurf_pdf.detailseiten(details.get("daten") or [])
     return baue(fluss, f"Auswertung {A['titel']}", stand, briefe=briefe, start=start)
 
 

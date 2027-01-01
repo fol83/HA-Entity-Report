@@ -15,8 +15,9 @@ from entwurf import FARBEN, RNAME, rechnung, schluessel, stellen
 from abrechnung import fuelle
 from grunddaten import MUSTER, MUSTER_AN, Grunddaten
 from sprache import T
+from einblick import achsentext, grundlinie
 from form import datum, de, kennzahlen, marke, proz
-from pdf import FLAECHE, H2, INK, LINIE, SOFT, S, Balken, achse, baue, kacheln, kopf, p, seite_pkw, tabelle
+from pdf import BREIT, FLAECHE, H2, INK, LINIE, SOFT, S, TXT, Balken, achse, baue, kacheln, kopf, p, seite_pkw, tabelle
 
 HOCH = {1: 34 * mm, 2: 56 * mm, 3: 84 * mm}
 LUECKE = 4 * mm
@@ -393,6 +394,8 @@ def t_analyse(d, b, breit):
         t = Table([z[i:i + n] for i in range(0, len(z), n)], colWidths=[breit / n] * n)
         t.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), FLAECHE), ("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 8), ("RIGHTPADDING", (0, 0), (-1, -1), 6), ("TOPPADDING", (0, 0), (-1, -1), 7), ("BOTTOMPADDING", (0, 0), (-1, -1), 8), ("ROUNDEDCORNERS", [6, 6, 6, 6])]))
         aus += [t, Spacer(1, 6)]
+    if d.get("bruecke"):
+        aus += [Bruecke(d["bruecke"], breit), *([p(achsentext(d["bruecke"]), S(7.4, farbe=SOFT))] if achsentext(d["bruecke"]) else []), Spacer(1, 6)]
     if d["diagramm"]:
         g = d["diagramm"]
         aus += [Balken(g["keys"], [(n, FARBEN[f - 1], w) for n, f, w in g["reihen"]], g["einheit"], None, HOCH[2], breit, 1), Spacer(1, 6)]
@@ -400,7 +403,61 @@ def t_analyse(d, b, breit):
         g = d["tabelle"]
         li, sp_ = g.get("links", 1), g.get("spalten")
         aus += [tabelle(g["kopf"], [[*[p(x, S(8.2)) for x in z[:li]], *map(T, z[li:])] for z in g["zeilen"]], breit=breit, links=li, breiten=[breit * x / sum(sp_) for x in sp_] if sp_ else None), Spacer(1, 5)]
-    return aus + [x for t in d["hinweise"] for x in (p(t, S(8.4, farbe=SOFT)), Spacer(1, 3))]
+    return aus + [x for t in d["hinweise"] for x in (p(t, TXT if d.get("gross") else S(8.4, farbe=SOFT)), Spacer(1, 3))]
+
+
+
+class Bruecke(Bild):
+    """Vom Vorjahr zu heute: ganze Beträge stehen auf der Grundlinie, Änderungen schweben dazwischen"""
+
+    def __init__(self, teile, breit, hoch=46 * mm):
+        super().__init__(breit, hoch)
+        self.teile = teile
+
+    def draw(self):
+        c, H, l, u, o, stand, kaesten = self.canv, self.height, 34, 16, 14, 0, []
+        for n, v, ganz in self.teile:
+            a = 0 if ganz else stand
+            stand = v if ganz else stand + v
+            kaesten.append((n, v, ganz, a, stand))
+        lo = grundlinie(self.teile)
+        st, top = achse(max(1e-6, *[max(a, b) for *_, a, b in kaesten]) - lo)
+        top += lo
+        y = lambda v: u + (H - u - o) * (max(v, lo) - lo) / (top - lo)
+        c.setLineWidth(0.5)
+        c.setFont("T", 7.2)
+        v = lo
+        while v <= top + 1e-9:
+            c.setStrokeColor(LINIE if v > lo else SOFT)
+            c.line(l, y(v), self.width, y(v))
+            c.setFillColor(SOFT)
+            c.drawRightString(l - 5, y(v) - 2.5, de(v, 0 if st >= 1 else 2))
+            v += st
+        w = (self.width - l) / len(kaesten)
+        b = min(w * 0.6, 62)
+        for i, (n, v, ganz, a, e) in enumerate(kaesten):
+            x = l + i * w + (w - b) / 2
+            c.setFillColor(HexColor("#5e5e66" if ganz else "#c0322b" if v > 0 else "#1f8a4c"))
+            c.rect(x, y(min(a, e)), b, max(0.8, abs(y(e) - y(a))), stroke=0, fill=1)
+            if i < len(kaesten) - 1:
+                c.setStrokeColor(SOFT)
+                c.setDash([2, 2])
+                c.line(x + b, y(e), x + w, y(e))
+                c.setDash([])
+            c.setFillColor(INK)
+            c.setFont("TB", 7.6)
+            c.drawCentredString(x + b / 2, y(max(a, e)) + 3, ("+" if v > 0 and not ganz else "") + f"{de(v, 2)} €")
+            c.setFillColor(SOFT)
+            c.setFont("T", 7.4)
+            c.drawCentredString(x + b / 2, 4, n)
+
+
+def detailseiten(l):
+    """Auswertungen untereinander, jede Überschrift bleibt bei ihrem Inhalt"""
+    aus = []
+    for titel, d in l:
+        aus += [CondPageBreak((92 if d["diagramm"] or d["bruecke"] else 48) * mm), p(titel, H2), *t_analyse(d, None, BREIT), Spacer(1, 8)]
+    return aus
 
 
 def t_zaehler(d, b, breit):

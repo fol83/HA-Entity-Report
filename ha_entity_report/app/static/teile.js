@@ -76,5 +76,6 @@ export const mit = (x, e, d = 0) => (x === null || x === undefined ? '–' : `${
 export const eur = (x, d = 2) => mit(x, '€', d);
 export const MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'].map(T);
 export const tag = (s) => s.split('-').reverse().join(LANG === 'de' ? '.' : '/'), kurztag = (s) => (LANG === 'de' ? tag(s).slice(0, 6) : tag(s).slice(0, 5));
-export const marke = (k) => (k.length === 4 ? k : k[0] === 'h' ? `${Number(k.slice(1))} bis ${Number(k.slice(1)) + 1} Uhr` : k.length === 7 ? `${MON[k.slice(5) - 1]} ${k.slice(0, 4)}` : new Date(`${k}T12:00`).toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }));
-export const kurz = (k) => (k.length === 4 ? k.slice(2) : k[0] === 'h' ? String(Number(k.slice(1))) : k.length === 7 ? MON[k.slice(5) - 1].slice(0, 3) : String(Number(k.slice(8))));
+const WTAG = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
+export const marke = (k) => (k.length === 4 ? k : k[0] === 'w' ? WTAG[k[1]] : k[0] === 'h' ? `${Number(k.slice(1))} bis ${Number(k.slice(1)) + 1} Uhr` : k.length === 7 ? `${MON[k.slice(5) - 1]} ${k.slice(0, 4)}` : new Date(`${k}T12:00`).toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }));
+export const kurz = (k) => (k.length === 4 ? k.slice(2) : k[0] === 'w' ? T(WTAG[k[1]]).slice(0, 2) : k[0] === 'h' ? String(Number(k.slice(1))) : k.length === 7 ? MON[k.slice(5) - 1].slice(0, 3) : String(Number(k.slice(8))));

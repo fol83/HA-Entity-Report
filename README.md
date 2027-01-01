@@ -43,7 +43,7 @@ Alle Bilder zeigen erfundene Daten.
 | Berichtsautomatik | je Bericht einstellen, wann er kommt und für welchen Zeitraum |
 | Berichtsarchiv | fertige PDF- und Excel-Dateien direkt in der App durchblättern |
 | Dashboard | Berichte und dein gezeichnetes Haus als Karte in Home Assistant, mit der [HA Entity Report Card](https://github.com/fol83/HA-Entity-Report-Card) |
-| Berichte | per Ziehen selbst entwerfen, auch mit ganzen Geräten und eigenen Formeln, 44 Vorlagen, Anschreiben nach DIN 5008 |
+| Berichte | per Ziehen selbst entwerfen, auch mit ganzen Geräten und eigenen Formeln, 45 Vorlagen, Anschreiben nach DIN 5008 |
 | PDF und Excel | zu jedem Bericht ein passendes Layout als Vorschlag, frei änderbar, Hoch- oder Querformat je Seite |
 
 ## Installieren
@@ -124,7 +124,7 @@ Genannte Marken wie Home Assistant oder Excel gehören ihren Inhabern, es besteh
 - Report archive: browse finished PDF and Excel files right in the app
 - Dashboard: show reports and your drawn house as a card with the [HA Entity Report Card](https://github.com/fol83/HA-Entity-Report-Card)
 - Split costs between flats by area, people or units
-- Design your own reports by dragging in values or whole devices, with formulas, 44 templates and cover letter
+- Design your own reports by dragging in values or whole devices, with formulas, 45 templates and cover letter
 - PDF and Excel: a suggested layout for every report, fully editable, portrait or landscape per page
 
 **Install:** open the app store in Home Assistant (formerly the add-on store), choose “Repositories” in the menu at the top right and enter the address of this project. Install “HA Entity Report” and start it. The first time takes a few minutes because the app is built on your device.

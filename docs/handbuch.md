@@ -151,7 +151,7 @@ Das Fragezeichen oben rechts hilft dir auf jeder Seite weiter: Es zeigt dir die 
 | Verteilung | Kosten nach Fläche, Personen, Einheiten oder Anteilen auf Wohnungen |
 | Excel | eigene Blätter mit echten Diagrammen und Summenformeln |
 | Baukasten | Berichte aus Kapiteln zusammenstellen, 5 Layouts für PDF und 3 für Excel |
-| Vorlagen | 44 fertige Auswertungen und Abrechnungen, eigene speichern und weitergeben |
+| Vorlagen | 45 fertige Auswertungen und Abrechnungen, eigene speichern und weitergeben |
 | Berichtsautomatik | je Bericht einstellen, wann er kommt und für welchen Zeitraum |
 | Berichtsarchiv | fertige Dateien in der App durchblättern, herunterladen und löschen |
 | Entity Report Card | Berichte als Karte auf dem Dashboard, einzeln für andere Benutzer freigeben |
@@ -677,6 +677,23 @@ Das Diagrammzeichen neben der Kostenstelle erstellt daraus einen Bericht.
 Unter **Bericht erstellen** gibt es drei Wege: aus einer Vorlage, aus Kapiteln oder frei entworfen. Darunter stehen deine Berichte zum Öffnen, Ändern und Löschen.
 
 **Schnell exportieren** gibt eine fertige Auswertung als PDF oder Excel aus. Du wählst nur Bereiche, Zeitraum und Format. „Zählerstände“ erstellt einen Nachweis aller Stände an einem Tag.
+
+**Ausführlich mit Detailseiten** ist eingeschaltet. Der Bericht erklärt dann auch, was hinter den Zahlen steckt:
+
+| Kapitel | Inhalt |
+|---|---|
+| Das Wichtigste in Kürze | die Ergebnisse in wenigen Sätzen |
+| Warum hat sich etwas geändert? | wie viel der Änderung an Preisen, Wetter und Verbrauch liegt |
+| Jahre im Vergleich | derselbe Zeitraum in bis zu sechs Jahren |
+| Kennwerte | Kosten je Tag, Person und m², Preis mit Grundpreis, CO₂ |
+| Ausblick und Abschlag | Kosten im nächsten Jahr zu heutigen Preisen und ob der Abschlag reicht |
+| Wochentage und auffällige Tage | für Strom und Wasser, dazu Grundlast, Stromfresser, Solaranlage und Wasser-Check |
+| Gasverbrauch nach Außentemperatur | Tage mit ähnlichem Wetter, dieses Jahr und im Vorjahr |
+| Messwerte | welche Tage fehlen |
+
+Was sich mit deinen Messwerten nicht rechnen lässt, fehlt im Bericht. Das Wetter und CO₂ sind geschätzt. Die Seite für den Arbeitgeber bleibt unverändert, und ein Bericht nur für den Firmenwagen bekommt keine Detailseiten.
+
+Schaltest du die Detailseiten aus, entsteht der kurze Bericht. In der Berichtsautomatik stellst du das für jeden Plan einzeln ein. Die Kapitel gibt es auch im Designer als Auswertung und zusammen in der Vorlage „Großer Energiebericht“.
 
 <a name="archiv"></a>
 ### Berichtsarchiv
