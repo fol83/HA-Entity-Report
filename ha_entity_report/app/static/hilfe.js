@@ -1,5 +1,5 @@
 // Hilfe: liest hilfe/<sprache>.md. Kapitel beginnen mit „## [kennung] Titel“, Gruppen mit „# “.
-import { LANG, T, api, btn, fill, h, icon, sheet } from './teile.js';
+import { LANG, api, btn, fill, h, icon, sheet } from './teile.js';
 import { VERSION } from './sprache.js';
 import { TOUREN, starte } from './touren.js';
 const roh = (s) => document.createTextNode(s), BILD = 's/hilfe/';

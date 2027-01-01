@@ -1,6 +1,6 @@
 // Rechner für den Baustein „Rechner“: Formel aus Entitäten, Zahlen, Rechenzeichen und Klammern
 import { KOMMA } from './sprache.js';
-import { btn, de, fill, h, icon, iconBtn, sheet, toast } from './teile.js';
+import { btn, de, fill, h, icon, sheet, toast } from './teile.js';
 import { jetzt, neueSuche, roh, sucht, suchkopf, trefferBaum } from './suche.js';
 
 const istId = (v) => /^[a-z0-9_]+[.:][a-z0-9_]+$/.test(v || '') && !/^\d+\.\d*$/.test(v), ZEICHEN = { '+': '+', '-': '−', '*': '×', '/': '÷', '(': '(', ')': ')' };

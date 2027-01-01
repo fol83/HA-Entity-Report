@@ -16,7 +16,7 @@ from abrechnung import fuelle
 from grunddaten import MUSTER, MUSTER_AN, Grunddaten
 from sprache import T
 from form import datum, de, kennzahlen, marke, proz
-from pdf import BREIT, FLAECHE, H2, INK, LINIE, SOFT, S, Balken, achse, baue, kacheln, kopf, p, seite_pkw, tabelle
+from pdf import FLAECHE, H2, INK, LINIE, SOFT, S, Balken, achse, baue, kacheln, kopf, p, seite_pkw, tabelle
 
 HOCH = {1: 34 * mm, 2: 56 * mm, 3: 84 * mm}
 LUECKE = 4 * mm

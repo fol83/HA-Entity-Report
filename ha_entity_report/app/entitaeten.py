@@ -5,7 +5,7 @@ from collections import Counter
 from datetime import datetime, timedelta
 
 import ha
-from form import datum, de, mit
+from form import de, mit
 from sprache import T
 
 TYP = {"sensor": "Sensor", "binary_sensor": "Kontakt oder Melder", "light": "Licht", "switch": "Schalter", "climate": "Heizung und Klima", "cover": "Rollladen und Tor", "media_player": "Medien", "camera": "Kamera", "automation": "Automation", "script": "Skript", "scene": "Szene", "person": "Person", "zone": "Zone", "device_tracker": "Ortung", "button": "Taste", "number": "Zahl", "select": "Auswahl", "update": "Update", "event": "Ereignis",

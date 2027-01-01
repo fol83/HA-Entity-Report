@@ -204,7 +204,7 @@ When you start the app for the first time, it asks what you want to analyse. For
 
 You can change your choice at any time under **Settings, Setup**. What you deselect is only hidden, your data is kept.
 
-**Delete a single analysis:** The bin at the top next to the pencil removes an analysis from the menu. The readings are kept. Bring it back right away with “Undo” or later under “Settings, Setup”.
+**Delete a single analysis:** The bin at the top next to the pencil removes an analysis from the menu. On a phone it is behind the three dots at the top. The readings are kept. Bring it back right away with “Undo” or later under “Settings, Setup”.
 
 <a name="checkliste"></a>
 ### Checklist for the year
@@ -348,7 +348,7 @@ Meters with readings are never preselected.
 - **Tap a bar:** shows details. From a month you can open its days.
 - **Tap the legend:** hides a series and shows it again.
 - **Per month or cumulative:** cumulative shows early whether a year is getting more expensive.
-- **Pencil at the top:** rebuild the page in the designer. You can restore the original at any time.
+- **Pencil at the top (behind the three dots on a phone):** rebuild the page in the designer. You can restore the original at any time.
 
 The comparison with last year only starts on the first day that has readings in both years. The date is shown next to it.
 
@@ -873,7 +873,7 @@ If Home Assistant has matching helpers, the app uses them. Otherwise it stores t
 <a name="automatik"></a>
 ### Automatic reports
 
-Every report can have its own schedule. Tap the clock at the top, in analyses as well as in your own reports.
+Every report can have its own schedule. Tap the clock at the top, on a phone tap the three dots first. This works in analyses as well as in your own reports.
 
 <a href="../ha_entity_report/app/static/hilfe/bilder/en/automatik.webp"><img src="../ha_entity_report/app/static/hilfe/bilder/en/automatik.webp" alt="Report automation" width="640"></a>
 
